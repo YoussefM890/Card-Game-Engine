@@ -40,14 +40,29 @@ public sealed record ClockView(int Id, int? Player, double Left, double Length, 
     private static TimerDefinition? Hidden(Room room, RunningTimer timer) =>
         room.TimerDefinitions.FirstOrDefault(t => t.Id == timer.TimerId) is { } definition && TimerPlaces.Of(definition) == TimerPlaces.Hidden ? definition : null;
 
+    /// <summary>
+    /// v0.61: a short timer is nobody's clock, whatever place the game gives it: tenths of a second would only flicker. Only on a
+    /// question it limits it is one like any other.
+    /// </summary>
+    private static bool IsOnlyABeat(Room room, RunningTimer timer, int? viewer) => timer.IsShort && !(viewer is { } me && Limits(room, timer, me));
+
     /// <summary>Whether a bot on this seat acts before its end: one that is shown nowhere only counts for the player it is for.</summary>
-    public static bool Knows(Room room, RunningTimer timer, int? viewer) => Hidden(room, timer) == null || IsFor(room, timer, viewer);
+    public static bool Knows(Room room, RunningTimer timer, int? viewer) => !IsOnlyABeat(room, timer, viewer) && (Hidden(room, timer) == null || IsFor(room, timer, viewer));
+
+    /// <summary>
+    /// v0.61: whether any player sees or hears it. Nobody can hurry for one that no player knows of: it ends exactly on time
+    /// (RoomClocks.Grace), and its end is no reason for a bot to start over (BotService).
+    /// </summary>
+    public static bool IsKnown(Room room, RunningTimer timer) => room.Players.Any(p => Told(room, timer, p.Id));
+
+    private static bool HasSound(TimerDefinition hidden) => !string.IsNullOrWhiteSpace(hidden.LastSound) &&
+        !string.Equals(hidden.LastSound.Trim(), Card_Game_Engine.Engine.Appearance.SoundCatalog.None, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Whether this viewer's screen gets it. One that is shown nowhere is not seen and not heard, so nobody is told of it, but
     /// for who has it on the question they answer (there it is a clock like any other), and who hears the sound the game
     /// gives its last seconds.
     /// </summary>
-    private static bool Told(Room room, RunningTimer timer, int? viewer) => Hidden(room, timer) is not { } hidden ||
-        viewer is { } me && (Limits(room, timer, me) || !string.IsNullOrWhiteSpace(hidden.LastSound) && IsFor(room, timer, me));
+    private static bool Told(Room room, RunningTimer timer, int? viewer) => !IsOnlyABeat(room, timer, viewer) && (Hidden(room, timer) is not { } hidden ||
+        viewer is { } me && (Limits(room, timer, me) || HasSound(hidden) && IsFor(room, timer, me)));
 }

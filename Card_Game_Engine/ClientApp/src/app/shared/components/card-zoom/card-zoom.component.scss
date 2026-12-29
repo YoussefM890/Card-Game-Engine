@@ -50,6 +50,9 @@
 }
 
 .big {
+  // (a card under it, seen through it, lies in the same place)
+  position: relative;
+  isolation: isolate;
   flex: none;
   height: var(--card-height, min(50vh, 86vw * 4 / 3, 360px));
   aspect-ratio: 3 / 4;
@@ -59,6 +62,11 @@
   .left &, .right & {
     height: min(84vh, 420px);
   }
+}
+
+.big app-card {
+  position: absolute;
+  inset: 0;
 }
 
 // (as the words beside it)

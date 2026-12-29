@@ -19,7 +19,9 @@ public static partial class GameChecker
         var cardVariables = (c.Game.Variables ?? new()).Where(v => v.Scope == VariableScopeEnum.Card).Concat(c.Columns.All).ToList();
         string NameOf(CardShow show) => !string.IsNullOrWhiteSpace(show.Name) ? show.Name.Trim() : show.Variable(cardVariables)?.Shown ?? "";
         string Title(int i) => $"On the card, value {i + 1}" + (NameOf(shows[i]) is { Length: > 0 } name ? $" ({name})" : shows[i].IsState ? $" ({CardShowNames.Look(shows[i].Look).Name})" : "");
-        var kept = CardShow.Kept(shows).ToHashSet();
+        // v0.61: which of them each card shows, by its name (a game without cards: as one of them would)
+        var names = c.Game.StartingDeck.Select(card => CardNameOf(c, card)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var onCards = names.DefaultIfEmpty("").Select(card => (Name: card, Shows: CardShow.KeptOn(card, shows).ToHashSet())).ToList();
         for (var i = 0; i < shows.Count; i++)
         {
             var (show, name, at) = (shows[i], Title(i), $"/cardShows/{i}");
@@ -35,10 +37,14 @@ public static partial class GameChecker
                 continue;
             }
 
-            if (!kept.Contains(show) && (show.IsState || !string.IsNullOrWhiteSpace(show.Value)))
+            var its = onCards.Where(card => show.IsOn(card.Name)).ToList();
+            var full = its.Where(card => !card.Shows.Contains(show)).Select(card => card.Name).ToList();
+            if (show.IsComplete && full.Count > 0)
             {
-                checks.Add(new(CheckSeverityEnum.Warning, $"{name}: a card shows {CardShow.Most} values and {CardShow.MostStates} states at most, so this one is left out.", at));
-                continue;
+                var all = full.Count == its.Count && show.Cards == null;
+                checks.Add(new(CheckSeverityEnum.Warning, $"{name}: a card shows {CardShow.Most} values and {CardShow.MostStates} states at most, so this one is left out" +
+                                                          (all ? "." : $" on {Few(full)}."), all ? at : $"{at}/cards"));
+                if (full.Count == its.Count) continue;
             }
 
             if (string.IsNullOrWhiteSpace(show.Value) && !show.IsState)
@@ -54,10 +60,38 @@ public static partial class GameChecker
                 checks.Add(new(CheckSeverityEnum.Warning,
                     $"{name}: players may not see {variable.Name.Trim()}, so the cards don't show {(show.IsState ? "this state, which would tell it" : "it")}. Tick \"Players can see it\" for {variable.Name.Trim()} on the Deck page, or take it off the cards.", at));
             CheckShowNames(show, name, at, checks);
+            CheckPickedCards(show, names, name, at, checks);
         }
 
-        CheckShowPlaces(shows, kept, NameOf, Title, checks);
+        CheckShowPlaces(shows, onCards, NameOf, Title, checks);
         CheckShownNumbers(c, shows, Title, checks);
+    }
+
+    /// <summary>"Captain", "Captain and Cannon", "Captain, Cannon, Scout and 4 more".</summary>
+    private static string Few(IReadOnlyList<string> names)
+    {
+        const int most = 3;
+        if (names.Count == 1) return names[0];
+        return names.Count > most + 1 ? $"{string.Join(", ", names.Take(most))} and {names.Count - most} more" : $"{string.Join(", ", names.SkipLast(1))} and {names[^1]}";
+    }
+
+    /// <summary>
+    /// v0.61: the cards it is drawn on: some are picked, and the deck has them. (The Deck page picks from the deck's own cards
+    /// and says beside it when none is picked yet.)
+    /// </summary>
+    private static void CheckPickedCards(CardShow show, List<string> names, string name, string at, List<GameCheck> checks)
+    {
+        if (show.Cards == null) return;
+        var nobody = !names.Exists(show.IsOn);
+        if (show.Cards.Count == 0)
+        {
+            checks.Add(new(CheckSeverityEnum.Warning, $"{name}: no card is picked for it, so nobody sees it. Pick its cards, or let all cards show it (leave out cards).", $"{at}/cards"));
+            return;
+        }
+
+        foreach (var missing in show.Cards.Select(card => card?.Trim() ?? "").Distinct(StringComparer.OrdinalIgnoreCase).Except(names, StringComparer.OrdinalIgnoreCase))
+            checks.Add(new(CheckSeverityEnum.Warning, $"{name}: no card of the deck is called \"{missing}\"{(nobody ? ", so nobody sees this value" : "")}." +
+                                                      Names.CloseNames.DidYouMean(missing, names), $"{at}/cards"));
     }
 
     private static bool IsNotNormal(string? when) =>
@@ -98,8 +132,8 @@ public static partial class GameChecker
             Say("words", $"its words are {CardShowNames.LevelWords}, from above full to empty (Mighty, Strong, Hurt, Critical, Gone), so {usual}.");
     }
 
-    /// <summary>Two values in one place: the second one hides the first.</summary>
-    private static void CheckShowPlaces(List<CardShow> shows, HashSet<CardShow> kept, Func<CardShow, string> nameOf, Func<int, string> title, List<GameCheck> checks)
+    /// <summary>Two values in one place of the same card: the second one hides the first.</summary>
+    private static void CheckShowPlaces(List<CardShow> shows, List<(string Name, HashSet<CardShow> Shows)> onCards, Func<CardShow, string> nameOf, Func<int, string> title, List<GameCheck> checks)
     {
         static string? Place(CardShow show)
         {
@@ -111,10 +145,12 @@ public static partial class GameChecker
 
         for (var i = 1; i < shows.Count; i++)
             for (var j = 0; j < i; j++)
-                if (kept.Contains(shows[i]) && kept.Contains(shows[j]) && Place(shows[i]) is { } place && place == Place(shows[j]))
+                if (Place(shows[i]) is { } place && place == Place(shows[j]) &&
+                    onCards.Where(card => card.Shows.Contains(shows[i]) && card.Shows.Contains(shows[j])).Select(card => card.Name).ToList() is { Count: > 0 } both)
                 {
                     var other = nameOf(shows[j]) is { Length: > 0 } name ? name : $"value {j + 1}";
-                    checks.Add(new(CheckSeverityEnum.Warning, $"{title(i)}: it sits at the {place}, where {other} already is, so one hides the other. Give one of them another place.", $"/cardShows/{i}/at"));
+                    var where = both.Count == onCards.Count ? "" : $" on {Few(both)}";
+                    checks.Add(new(CheckSeverityEnum.Warning, $"{title(i)}: it sits at the {place}, where {other} already is{where}, so one hides the other. Give one of them another place.", $"/cardShows/{i}/at"));
                     break;
                 }
     }
@@ -124,6 +160,7 @@ public static partial class GameChecker
     {
         if (c.Game.StartingDeck.Count == 0) return;
         if (ShownAtTheStart(c) is not { } result) return; // a game that doesn't load is told about elsewhere
+        var names = c.Game.StartingDeck.Select(card => CardNameOf(c, card)).ToList();
         for (var i = 0; i < shows.Count; i++)
         {
             var show = shows[i];
@@ -136,7 +173,7 @@ public static partial class GameChecker
             }
 
             var look = CardShowNames.Look(show.Look);
-            var values = result.Cards.SelectMany(card => card.Where(v => v.Id == i + 1)).ToList();
+            var values = result.Cards.Where((_, card) => card >= names.Count || show.IsOn(names[card])).SelectMany(card => card.Where(v => v.Id == i + 1)).ToList();
             if (values.Count == 0 || !look.NeedsFull && !look.Digits) continue;
             if (values.Find(v => v.Number == null) is { } word)
                 checks.Add(new(CheckSeverityEnum.Warning,

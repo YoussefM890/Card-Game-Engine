@@ -122,7 +122,7 @@ public class NeverCheatsTests
             for (var place = 0; place < cell.Cards.Count; place++)
             {
                 var (mine, theirs) = (cell.Cards[place], other.Grid[i].Cards[place]);
-                if (room.CanSee(mine, cell, seat) && place < Room.ShownPlaces(cell)) Assert.Equal((mine.Id, mine.Name), (theirs.Id, theirs.Name));
+                if (place < room.ShownPlaces(cell, seat) && room.CanSee(mine, cell, seat)) Assert.Equal((mine.Id, mine.Name), (theirs.Id, theirs.Name));
                 else if (mine.Id != theirs.Id) elsewhere++;
             }
         }
@@ -143,17 +143,20 @@ public static class BotGames
     /// </summary>
     public const string AnyDraw = "crazy-eights-any-draw";
 
+    /// <summary>v0.61: three in a row on 9 squares (ThreeInARowGame): nothing hidden and no luck, and who plays well never loses it.</summary>
+    public const string ThreeInARow = "three-in-a-row";
+
     /// <summary>The Library's game of that name, or a game these tests keep themselves.</summary>
     public static string FileOf(string id) =>
-        id == AnyDraw ? Path.Combine(Here(), id + ".json") : Path.Combine(Simulation.LibraryGamesTests.Folder(), id + ".json");
+        id is AnyDraw ? Path.Combine(Here(), id + ".json") : Path.Combine(Simulation.LibraryGamesTests.Folder(), id + ".json");
 
     private static string Here([System.Runtime.CompilerServices.CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
 
     public static Room Start(string id, int seed)
     {
-        var file = FileOf(id);
+        var game = id == ThreeInARow ? ThreeInARowGame.Json : File.ReadAllText(FileOf(id));
         var room = new Room("bots") { Observer = new Nobody(), KeepsMemory = true, Random = new Random(seed) };
-        Assert.Empty(room.LoadGame(JsonSerializer.Deserialize<global::CreateGame>(File.ReadAllText(file), Json)!));
+        Assert.Empty(room.LoadGame(JsonSerializer.Deserialize<global::CreateGame>(game, Json)!));
         room.AllowUndo = false;
         foreach (var player in room.Players) room.Bots.Add(new BotSeat(player.Id));
         room.RuleService.FireTriggerIfFound((int)TriggerEnum.GameStart);

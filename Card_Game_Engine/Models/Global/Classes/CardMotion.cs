@@ -41,13 +41,15 @@ public enum CardMotionKindEnum
 /// (picked up, shown big) and a viewer who may see it. Swap: it changes places with a card that comes the other way.
 /// Picker: which of the move's cards (in landing order) goes round and picks up the others of the step.
 /// Sound: what the step names to be heard instead of the usual sound of its look.
+/// v0.61: Animation: how it is shown (<see cref="Card_Game_Engine.Engine.Looks.MoveLooks"/>: 2 fast, 3 glow, 4 none, 5 all at once; 0 and 1 as usual),
+/// the step's own or the game's. Hushed: it is heard with the deal it belongs to, so it makes no sound itself.
 /// </summary>
 public record CardMotion(CardMotionKindEnum Kind, int Step, int From, int? To, int Count, CardTransfer? Card,
     double Seconds = 0, List<CardTransfer>? Cards = null, int? Index = null, bool? FaceUp = null,
     List<int>? Places = null, List<int>? LandsAt = null, int Flying = 0,
     int Leaves = 0, int Travels = 0, int Lands = 0, int Part = 0, bool Spread = false, bool OffPile = false,
     List<CardTransfer>? Faces = null, bool Swap = false, int? Picker = null, Card_Game_Engine.Engine.Effects.EffectView? Effect = null,
-    string? Sound = null);
+    string? Sound = null, int Animation = 0, bool Hushed = false, int GlideMs = 0);
 
 /// <summary>
 /// v0.55: the table after one step (<see cref="CardMotion.Step"/>) as one viewer sees it: the cells that look different to
@@ -57,14 +59,20 @@ public record CardMotion(CardMotionKindEnum Kind, int Step, int From, int? To, i
 /// v0.56: Opens: hands this step dealt to while they were empty: the cards come one by one and make room for each other.
 /// v0.59: Scores: the values outside the cards (scores, plates, the scoreboard) this step changed, as this viewer reads them
 /// from now on: they change with the step, not after all of them. A step with nothing else takes no time.
+/// v0.61: Sorting: how cards that change places are shown (as <see cref="CardMotion.Animation"/>); SortSound: heard then.
+/// ValuesChange: values on its cards change, and do so once the cards have landed, also when nothing waits for it (Values 0).
 /// </summary>
 public record TableStepView(int Step, List<CellCards> Cells, bool Sorted, int Values = 0, List<int>? Opens = null,
-    List<VariableValueDto>? Scores = null);
+    List<VariableValueDto>? Scores = null, int Sorting = 0, string? SortSound = null, bool ValuesChange = false);
 
 /// <summary>A cell's cards as one viewer sees them (see <see cref="GridTransferItem"/>: the same three fields).</summary>
 public record CellCards(int Id, CardTransfer? TopCard, List<CardTransfer>? Cards, int Count)
 {
-    private IEnumerable<CardTransfer> Shown => Cards ?? (TopCard == null ? new() : new List<CardTransfer> { TopCard });
+    /// <summary>v0.61: of a pile, the cards that show through the ones on them, from the top down (GridTransferItem.Under).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<CardTransfer>? Under { get; init; }
+
+    private IEnumerable<CardTransfer> Shown => Cards ?? (TopCard == null ? Enumerable.Empty<CardTransfer>() : new List<CardTransfer> { TopCard }.Concat(Under ?? new()));
 
     /// <summary>The cards whose face this viewer sees.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -73,13 +81,17 @@ public record CellCards(int Id, CardTransfer? TopCard, List<CardTransfer>? Cards
     /// <summary>Whether a viewer can tell nothing apart from <paramref name="other"/>.</summary>
     public bool LooksLike(CellCards other) => Count == other.Count && Shown.SequenceEqual(other.Shown, CardLook.Instance);
 
-    /// <summary>The same cards, at least two of them seen, in another order.</summary>
-    public bool SortedFrom(CellCards other)
+    /// <summary>
+    /// The same cards, at least two of them seen, in another order. v0.61: one that showed nothing at all (no picture, no name,
+    /// no value, nothing behind it) is not seen changing its place, so it takes no time.
+    /// </summary>
+    public bool SortedFrom(CellCards other, Card_Game_Engine.Engine.Appearance.GamePictures? pictures)
     {
         if (Cards == null || other.Cards == null || Cards.Count != other.Cards.Count) return false;
-        var now = Cards.Where(c => c.Id != 0).Select(c => c.Id).ToList();
-        var before = other.Cards.Where(c => c.Id != 0).Select(c => c.Id).ToList();
-        return now.Count > 1 && !now.SequenceEqual(before) && now.ToHashSet().SetEquals(before);
+        var before = other.Cards.Where(c => c.Id != 0 && !c.ShowsNothing(pictures)).Select(c => c.Id).ToList();
+        var there = before.ToHashSet();
+        var now = Cards.Where(c => there.Contains(c.Id)).Select(c => c.Id).ToList();
+        return now.Count > 1 && now.Count == before.Count && !now.SequenceEqual(before);
     }
 
     private sealed class CardLook : IEqualityComparer<CardTransfer>
@@ -88,7 +100,7 @@ public record CellCards(int Id, CardTransfer? TopCard, List<CardTransfer>? Cards
 
         public bool Equals(CardTransfer? a, CardTransfer? b) =>
             a != null && b != null && a.Id == b.Id && a.IsFaceUp == b.IsFaceUp && a.Value == b.Value && a.Suit == b.Suit &&
-            a.Name == b.Name && a.Face == b.Face && a.Behind == b.Behind && a.ShowName == b.ShowName && a.Info == b.Info &&
+            a.Name == b.Name && a.Face == b.Face && a.Behind == b.Behind && a.ShowName == b.ShowName && a.Info == b.Info && a.At == b.At &&
             Card_Game_Engine.Engine.Running.TableSteps.SameShows(a.Shows, b.Shows);
 
         public int GetHashCode(CardTransfer card) => card.Id;
@@ -96,7 +108,7 @@ public record CellCards(int Id, CardTransfer? TopCard, List<CardTransfer>? Cards
 }
 
 /// <summary>A move, shuffle or pause as the engine did it (server side only).</summary>
-public class RecordedMotion
+public sealed record RecordedMotion
 {
     public CardMotionKindEnum Kind { get; init; }
     public int Step { get; init; }
@@ -126,6 +138,9 @@ public class RecordedMotion
     /// <summary>v0.56: how the maker wants the move to look, and which action of the step made it.</summary>
     public Card_Game_Engine.Engine.Looks.MoveLook Look { get; init; } = Card_Game_Engine.Engine.Looks.MoveLook.Automatic;
     public int Part { get; init; }
+
+    /// <summary>v0.61: a timer made it move, and comes again after so many milliseconds: a card that glides takes as long (0: no timer did).</summary>
+    public int GlideMs { get; init; }
     public bool Spread { get; init; }
     public bool OffPile { get; init; }
     public bool Swap { get; init; }
@@ -243,13 +258,13 @@ public static class MotionTiming
             var step = motions.Where(m => m.Step == number).ToList();
             if (motions.Any(m => m.Effect != null)) total += Aside(step);
             var shuffles = step.Any(m => m.Kind == CardMotionKindEnum.Shuffle);
+            // v0.61: how long the longest of these takes, each shown its own way
+            double Longest(CardMotionKindEnum kind, int ms) => step.Where(m => m.Kind == kind).Select(m => ms * MoveTiming.Share(m.Animation)).DefaultIfEmpty(0).Max();
             var longest = MoveTiming.StepMs(step.Where(m => m.Kind == CardMotionKindEnum.Move).ToList(),
                 steps.Where(s => s.Step == number).SelectMany(s => s.Opens ?? []).ToHashSet());
-            if (shuffles) longest = Math.Max(longest, ShuffleMs);
-            if (step.Any(m => m.Kind == CardMotionKindEnum.Flip)) longest = Math.Max(longest, FlipMs);
-            if (step.Any(m => m.Kind == CardMotionKindEnum.Peek)) longest = Math.Max(longest, MoveTiming.PeekMs);
+            longest = new[] { longest, Longest(CardMotionKindEnum.Shuffle, ShuffleMs), Longest(CardMotionKindEnum.Flip, FlipMs), Longest(CardMotionKindEnum.Peek, MoveTiming.PeekMs) }.Max();
             // A shuffle shows the new order in its own time
-            if (!shuffles && steps.Any(s => s.Step == number && s.Sorted)) longest = Math.Max(longest, SortMs);
+            if (!shuffles) longest = Math.Max(longest, steps.Where(s => s.Step == number && s.Sorted).Select(s => SortMs * MoveTiming.Share(s.Sorting)).DefaultIfEmpty(0).Max());
             // Values change once the cards have landed
             longest += steps.Where(s => s.Step == number).Sum(s => s.Values);
             // v0.59: what the step changes and moves begins as its effect touches; several touch in the same moment (the latest)

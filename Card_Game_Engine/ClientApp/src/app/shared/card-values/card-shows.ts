@@ -37,14 +37,16 @@ class ValuesOnTable {
     this.waiting.delete(drawing);
   }
 
-  /** The cards have landed: every value that changed is seen changing (or, landed at once, simply is there). */
-  release(slower: number, atOnce = false) {
+  /** The cards have landed: every value that changed is seen changing (or, landed at once, simply is there). Says whether one is another one now. */
+  release(slower: number, atOnce = false): boolean {
+    let changes = false;
     const waiting = [...this.waiting];
     this.before = null;
     this.waiting.clear();
     for (const [drawing, {shows, values}] of waiting) {
-      if (atOnce) drawing.set(shows, values); else drawing.play(shows, values, slower);
+      if (atOnce) drawing.set(shows, values); else if (drawing.play(shows, values, slower)) changes = true;
     }
+    return changes;
   }
 }
 

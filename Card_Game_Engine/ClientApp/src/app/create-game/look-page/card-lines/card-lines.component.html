@@ -1,0 +1,119 @@
+<div class="lists">
+  <section aria-labelledby="what-cards-do" class="block">
+    <header>
+      <h3 id="what-cards-do">What cards do</h3>
+      <div aria-label="Speed of all cards" class="speed" role="group">
+        <span aria-hidden="true">Speed</span>
+        @for (one of speeds; track one.id) {
+          <button (click)="setSpeed(one.id)" [attr.aria-pressed]="speed === one.id" type="button">{{ one.name }}</button>
+        }
+      </div>
+    </header>
+    <div aria-hidden="true" class="line heads">
+      <span></span><span>Animation</span><span>Sound</span><span></span>
+    </div>
+    @for (line of lines; track line.id) {
+      <div [attr.data-line]="line.id" class="item">
+        <div class="line">
+          <div class="what">
+            {{ line.name }}
+            @if (ownWords(line.id); as words) {
+              @if (own()[line.id].length === 1) {
+                <button (click)="uses.goTo(own()[line.id][0])" class="own" type="button">{{ words }}</button>
+              } @else {
+                <button [matMenuTriggerFor]="places" class="own" type="button">{{ words }}</button>
+                <mat-menu #places="matMenu">
+                  @for (place of own()[line.id]; track place.pointer) {
+                    <button (click)="uses.goTo(place)" mat-menu-item type="button">{{ place.where }}</button>
+                  }
+                </mat-menu>
+              }
+            }
+          </div>
+          @let boxes = this.boxes(line);
+          <app-line-box (picked)="setAnimation(line.id, $event)" [choices]="line.choices" [class.over-both]="boxes.length > 1" [label]="'Animation for: ' + line.name"
+                        [usual]="appsWay" [value]="animation(line.id)" caption="Animation" class="animation"/>
+          <div class="sounds">
+            @for (box of boxes; track box.event) {
+              <app-line-box (picked)="setSound(line.id, box.event, $event)" [caption]="box.caption" [class.alone]="boxes.length === 1" [event]="box.event"
+                            [label]="box.label" [silent]="!!box.silent" [sounds]="sounds()" [usual]="box.usual" [value]="heard(box.event)"/>
+            }
+          </div>
+          <button (click)="tryIt(line.id)" [attr.aria-label]="'Play: ' + line.name" class="play" type="button">
+            <mat-icon aria-hidden="true">play_arrow</mat-icon>
+          </button>
+        </div>
+        @if (!beside() && at() === line.id) {
+          <div class="under">
+            <app-line-stage/>
+            <p>{{ says }}</p>
+          </div>
+        }
+      </div>
+    }
+    <div class="item">
+      <button (click)="toggleMore()" [attr.aria-expanded]="unfolded()" aria-controls="more-cards-do" class="fold" type="button">
+        <span class="wide">4 more: a pile moves, a card slams down, burns, shatters</span>
+        <span class="narrow">4 more: piles, slams, burns, shatters</span>
+        <mat-icon aria-hidden="true">expand_more</mat-icon>
+      </button>
+    </div>
+    <div id="more-cards-do">
+      @if (unfolded()) {
+        @for (line of more; track line.id) {
+          <div [attr.data-line]="line.id" class="item">
+            <div class="line only-sound">
+              <div class="what">{{ line.name }}<small class="narrow">{{ line.where }}</small></div>
+              <span class="where">{{ line.where }}</span>
+              @for (box of boxes(line); track box.event) {
+                <app-line-box (picked)="setSound(line.id, box.event, $event)" [event]="box.event" [label]="box.label" [sounds]="sounds()" [usual]="box.usual" [value]="heard(box.event)"/>
+              }
+              <button (click)="tryIt(line.id)" [attr.aria-label]="'Play: ' + line.name" class="play" type="button">
+                <mat-icon aria-hidden="true">play_arrow</mat-icon>
+              </button>
+            </div>
+            @if (!beside() && at() === line.id) {
+              <div class="under">
+                <app-line-stage/>
+                <p>{{ says }}</p>
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+    <footer>
+      <button (click)="allApps()" type="button">Back to the app's way</button>
+      <button (click)="allNone()" type="button">Set all to None</button>
+      <button (click)="allQuiet()" type="button">Set all to No sound</button>
+    </footer>
+  </section>
+
+  <section aria-labelledby="only-sounds" class="block">
+    <h3 id="only-sounds">Sounds without an animation</h3>
+    @for (event of events; track event.id) {
+      @let name = heard(event.id);
+      <div class="item">
+        <div class="line only-sound">
+          <div class="what both">{{ event.name }}</div>
+          <app-line-box (picked)="setEvent(event.id, $event)" [event]="event.id" [label]="'Sound for: ' + event.name" [sounds]="sounds()"
+                        [usual]="sound.isSilent(event.id) ? 'The app has none' : 'The app\'s sound'" [value]="name"/>
+          <button (click)="sound.listen(name || event.id, maker.files)" [attr.aria-label]="'Play: ' + event.name" [disabled]="name === 'none' || !name && sound.isSilent(event.id)"
+                  class="play" type="button">
+            <mat-icon aria-hidden="true">play_arrow</mat-icon>
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+  <ng-content/>
+</div>
+
+@if (beside()) {
+  <section aria-labelledby="how-it-looks" class="block aside">
+    <h3 id="how-it-looks">How it looks and sounds</h3>
+    <app-line-stage/>
+    <p class="title">{{ title }}</p>
+    <p>{{ says }}</p>
+  </section>
+}

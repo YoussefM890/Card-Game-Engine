@@ -4,13 +4,13 @@ import {fileURLToPath} from 'node:url';
 
 const made = await build({
   stdin: {
-    contents: ['looks', 'moves', 'path', 'sounds', 'timing'].map(file => `export * from './${file}';`).join('\n'),
+    contents: ['animations', 'looks', 'moves', 'path', 'sounds', 'timing'].map(file => `export * from './${file}';`).join('\n'),
     resolveDir: fileURLToPath(new URL('../src/app/shared/card-moves/', import.meta.url)),
   },
   bundle: true, write: false, format: 'esm',
 });
 export const {
-  BREAKS_AT, darkness, endOf, fillHand, FLYING, heardOf, LANDS, LEAVES, meant, MOVE_MS, planStep, TRAVELS, waiting, weaveTicks, weaveWays,
+  ANIMATION_LINES, BREAKS_AT, BURNT_AT, darkness, endOf, fillHand, FLYING, heardOf, heardStill, LANDS, LEAVES, meant, MOVE_MS, normalizeAnimations, planStep, shareOf, SHOWN, sortedAsChosen, TRAVELS, waiting, weaveTicks, weaveWays,
 } = await import('data:text/javascript;base64,' + Buffer.from(made.outputFiles[0].text).toString('base64'));
 
 export const ROOM = {x: 0, y: 0, width: 1200, height: 800};

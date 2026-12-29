@@ -74,7 +74,8 @@ public static class VariableValues
         }
         catch (ArgumentException e)
         {
-            Console.WriteLine($"Invalid starting value, using the default instead: {e.Message}");
+            // (v0.61: a formula is worked out when the game starts, see StartValues)
+            if (!StartValues.IsFormula(def, players)) Console.WriteLine($"Invalid starting value, using the default instead: {e.Message}");
             return Parse(def, null, players);
         }
     }

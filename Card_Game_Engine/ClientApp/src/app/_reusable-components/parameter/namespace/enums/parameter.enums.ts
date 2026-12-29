@@ -60,6 +60,13 @@ export enum ActionParameterEnum {
   NoWinner = 47,
   /** The variable a step changes (Set Variable, Add To Variable). */
   Variable = 12,
+  /** v0.56: how the cards of a step leave, travel and land. v0.57: the sound it names. */
+  Leaves = 31,
+  Travels = 32,
+  Lands = 33,
+  Sound = 42,
+  /** v0.61: how a step shows what it does: as the game, normal, fast, glow, none. */
+  CardAnimation = 90,
   /** v0.59: a step's effect, and the animation of Show Animation. */
   Effect = 50,
   Animation = 55,

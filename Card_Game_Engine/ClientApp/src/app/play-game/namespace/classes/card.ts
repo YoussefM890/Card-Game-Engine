@@ -1,5 +1,6 @@
 import {ShownValue} from "../../../shared/card-values/model";
 import {SuitEnum} from "../../../create-game/namespace/enums/suit.enum";
+import {CardSpot} from "../../../_reusable-components/cell-cards/cell-layouts";
 
 export class Card {
   id: number
@@ -18,6 +19,8 @@ export class Card {
   info?: string | null
   /** v0.55: the values drawn on the card, for whoever sees its face. */
   shows?: ShownValue[] | null
+  /** v0.61: where it lies in a cell whose last card lies anywhere (cell-layouts.ts), the same for everybody. */
+  at?: CardSpot | null
   /** Only here, never sent: what a face-down card is called on this screen, to keep its element (nameBacks). */
   back?: string
 }

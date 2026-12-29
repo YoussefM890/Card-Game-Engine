@@ -16,6 +16,12 @@ export interface CardPlace {
 /** Which way the cards' tops point: towards the middle of the table, as players hold their cards. */
 export type Facing = 'up' | 'down' | 'left' | 'right';
 
+/** v0.61: where a card lies in its cell: how far along the room it has there, 0 to 1 from the left and from the top. */
+export interface CardSpot {
+  x: number;
+  y: number;
+}
+
 /** What a layout may know about where it sits besides its size. */
 export interface LayoutContext {
   /** The size of one square of the board, in px (a merged cell is several squares). */
@@ -39,6 +45,11 @@ export interface LayoutContext {
    * a finger can tell the cards apart.
    */
   wrap?: boolean;
+  /**
+   * v0.61, a scatter whose last card lies anywhere: the spots the server gave its cards, in their order (one without a spot
+   * lies where it always would). Missing: the last card lies in the middle.
+   */
+  spots?: (CardSpot | null | undefined)[];
 }
 
 /**
@@ -112,11 +123,28 @@ function wobble(id: number, salt: number): number {
   return ((n >>> 0) % 2000) / 1000 - 1;
 }
 
+/** v0.61: a card that lies anywhere is turned by this much at most (degrees): so it has room in a single square too. */
+const TILT = 6;
+
+/**
+ * v0.61: a card of this size at its spot: all of it, turned as it is, inside the area. How far it is turned comes from how
+ * far off the middle it lies, so it is the same on a board turned for another seat.
+ */
+function lying(spot: CardSpot, w: number, h: number, width: number, height: number): CardPlace {
+  const rotate = ((((spot.x - 0.5) ** 2 + (spot.y - 0.5) ** 2) * 97 % 1) * 2 - 1) * TILT, turn = Math.abs(rotate) * Math.PI / 180;
+  const across = w * Math.cos(turn) + h * Math.sin(turn), down = w * Math.sin(turn) + h * Math.cos(turn);
+  return {
+    x: width / 2 + (spot.x - 0.5) * Math.max(0, width - across),
+    y: height / 2 + (spot.y - 0.5) * Math.max(0, height - down),
+    width: w, height: h, rotate,
+  };
+}
+
 /**
  * A messy pile: each card a little off-centre and turned, the same way every time for the same card. Cards keep
  * the size of a card on one square, so a bigger (merged) area gives them more room to land in, not bigger cards.
  * The top card lies in the middle, nearly straight, so nobody has to guess which card is the last one played; it
- * slides to its own spot when the next card lands on it.
+ * slides to its own spot when the next card lands on it. v0.61: or it lies anywhere (`spots`), and stays there under the next.
  */
 const scatter: CellLayoutFn = (count, width, height, ids, context) => {
   const {w, h} = fit(Math.min(width, context.unitWidth), Math.min(height, context.unitHeight), 0.8, context.maxCard);
@@ -125,6 +153,7 @@ const scatter: CellLayoutFn = (count, width, height, ids, context) => {
   return ids.slice(0, count).map((id, i) => {
     // Face-down cards have no id: use their place in the pile instead.
     const key = id || 1000 + count - i;
+    if (context.spots) return lying(context.spots[i] ?? {x: (wobble(key, 1) + 1) / 2, y: (wobble(key, 2) + 1) / 2}, w, h, width, height);
     if (i === 0) return {x: width / 2, y: height / 2, width: w, height: h, rotate: wobble(key, 3) * 5};
     return {
       x: width / 2 + wobble(key, 1) * spreadX * 0.85,
@@ -256,6 +285,12 @@ export const LAYOUT_CHOICES: { value: string, display: string, description: stri
   {value: 'row', display: 'Row', description: 'A neat line along the longer side, overlapping when crowded'},
   {value: 'grid', display: 'Grid', description: 'Neat rows filling the area'},
   {value: 'cascade', display: 'Cascade', description: 'A column stepping down (solitaire)'},
+];
+
+/** v0.61: where the last card of a scatter lies, for pickers (first is the default). */
+export const LAST_CARD_CHOICES: { value: string, display: string, description: string }[] = [
+  {value: 'middle', display: 'In the middle', description: 'It lies in the middle, the ones before a little off.'},
+  {value: 'anywhere', display: 'Anywhere', description: 'It lands somewhere else each time, all of it inside the cell, and everybody sees it at the same spot. Merge squares to give it more room.'},
 ];
 
 export function placeCards(layout: string | null | undefined, count: number, width: number, height: number,

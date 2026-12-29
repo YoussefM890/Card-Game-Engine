@@ -15,6 +15,8 @@ export class GridItem {
   mergeTo?: number | null;
   /** Layout: how its cards are drawn (pile when left out). */
   layout?: string | null;
+  /** The last card of a scatter (v0.61): "anywhere" in the cell; left out = in the middle. */
+  lastCard?: string | null;
   /** Take: "any" lets players take any card (top card when left out). */
   take?: string | null;
   /** Reorder (v0.39): the players who see the cards may drag them into their own order. */
@@ -27,7 +29,7 @@ export class GridItem {
 
 /** A cell entry that says nothing (never painted, no label, not merged...): the grid can drop it. */
 export function isPlainCell(cell: GridItem): boolean {
-  return !cell.label && !cell.unused && cell.mergeTo == null && !cell.layout && !cell.take && !cell.reorder && !cell.outline && !cell.shownWhen &&
+  return !cell.label && !cell.unused && cell.mergeTo == null && !cell.layout && !cell.lastCard && !cell.take && !cell.reorder && !cell.outline && !cell.shownWhen &&
     cell.visibility == null && !cell.visibleTo?.length && !cell.visibleToTeams?.length;
 }
 

@@ -194,6 +194,31 @@ public class RoomClockTests
             Math.Round(BotService.WaitOf(table.Room, new BotSeat(-3) { DelaySeconds = 1.5 }).TotalMilliseconds)));
     }
 
+    /// <summary>
+    /// v0.61: nobody can hurry to be in time for a timer they don't know of, so one that is shown nowhere ends exactly on time. One
+    /// that is seen, or heard in its last seconds, waits a moment for what is still on its way.
+    /// </summary>
+    [Theory]
+    [InlineData("\"place\": \"hidden\", ", 30000)]
+    [InlineData("\"place\": \"hidden\", \"lastSound\": \"none\", ", 30000)]
+    [InlineData("\"place\": \"hidden\", \"lastSound\": \"bell\", ", 30750)]
+    [InlineData("\"place\": \"middle\", ", 30750)]
+    [InlineData("", 30750)]
+    public async Task A_timer_nobody_knows_of_ends_exactly_on_time(string settings, double told)
+    {
+        var table = new Table(TimerTests.Game.ReplaceLineEndings("\n").Replace("\"name\": \"Turn_Clock\"", settings + "\"name\": \"Turn_Clock\""));
+        table.Go(); // for North
+        table.Pace(-1);
+        Assert.Equal(told + 5, Math.Round(RoomClocks.WaitTime(table.Room)!.Value.TotalMilliseconds, 3));
+        table.Wall.Pass(told / 1000 - 0.01);
+        await table.Clocks.Due(table.Room);
+        Assert.Equal((0, "North"), (table.Published, table.Turn));
+        table.Wall.Pass(0.015); // (it wakes 5 ms later)
+        await table.Clocks.Due(table.Room);
+        Assert.Equal(1, table.Published);
+        Assert.NotEqual("North", table.Turn);
+    }
+
     /// <summary>One that is shown nowhere is a clock like any other on the question it limits, for who is asked, until they answered.</summary>
     [Fact]
     public void A_hidden_timer_is_seen_on_the_question_it_limits()

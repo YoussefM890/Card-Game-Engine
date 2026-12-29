@@ -261,6 +261,11 @@
   font-weight: 700;
 }
 
+// (in the middle of the table there is no room for it beside a bot's level: the seat's frame says which one it is)
+.table-top .seat-bar:has(.seat-pick) .seat-bar-name {
+  display: none;
+}
+
 .seat-bar-hint {
   color: var(--table-ink-muted);
   font-size: 14px;
@@ -269,6 +274,33 @@
 
 .seat-bar .seat-btn {
   flex: none;
+}
+
+// How well a bot plays, for the host to change
+.seat-pick {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 130px;
+  min-height: 28px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--table-ink-muted);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--table-ink);
+  font: 600 13px var(--font-body);
+  text-overflow: ellipsis;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--table-ink);
+    outline-offset: 2px;
+  }
+
+  // (the open list is the browser's own: its colours must fit each other)
+  option {
+    background: var(--surface-1);
+    color: var(--text);
+  }
 }
 
 .seat-btn {
@@ -336,7 +368,7 @@
 }
 
 @media (pointer: coarse) {
-  .seat-btn {
+  .seat-btn, .seat-pick {
     min-height: 44px;
   }
 }

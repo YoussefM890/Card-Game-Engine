@@ -40,7 +40,10 @@
     </button>
     <mat-menu #adding="matMenu">
       @if (full()) {
-        <p class="menu-note">A card shows {{ most }} values at most: more could not be read on a phone.</p>
+        <p class="menu-note">
+          A card shows {{ most }} values at most: more could not be read on a phone.
+          One that is on “These cards” only leaves room on the others.
+        </p>
       } @else {
         @for (source of free(); track source.formula) {
           <button (click)="add(source)" mat-menu-item type="button">{{ source.name }}</button>
@@ -153,6 +156,7 @@
                   <mat-label>Name</mat-label>
                   <input #called (change)="write('name', called.value)" [value]="show.name ?? ''" matInput [placeholder]="how.name">
                 </mat-form-field>
+                <ng-container [ngTemplateOutlet]="onCards"></ng-container>
               } @else {
               <mat-form-field appearance="fill" subscriptSizing="dynamic">
                 <mat-label>Value</mat-label>
@@ -185,6 +189,7 @@
                   <mat-hint>What players read when they point at the card</mat-hint>
                 </mat-form-field>
               }
+              <ng-container [ngTemplateOutlet]="onCards"></ng-container>
               <ng-container [ngTemplateOutletContext]="{name: 'Show it', options: whens, current: when(), pick: pickWhen}" [ngTemplateOutlet]="oneOf"></ng-container>
               @if (when() === 'condition') {
                 <mat-form-field appearance="fill" subscriptSizing="dynamic">
@@ -351,6 +356,29 @@
     </div>
   }
 }
+
+<!-- v0.61: on which cards it is: all of them, or the ones picked here -->
+<ng-template #onCards>
+  <ng-container [ngTemplateOutletContext]="{name: 'On', options: ons, current: onAll() ? 'all' : 'picked', pick: pickOn}" [ngTemplateOutlet]="oneOf"></ng-container>
+  @if (!onAll()) {
+    @if (nonePicked()) {
+      <p class="note" role="status">
+        <mat-icon>touch_app</mat-icon>
+        <span>{{ pickable().length ? 'Pick its cards: until then nobody sees it.' : 'The deck has no cards to pick yet.' }}</span>
+      </p>
+    }
+    @if (missing().length) {
+      <p class="note" role="status">
+        <mat-icon>help_outline</mat-icon>
+        <span>No card of the deck is called {{ missing().join(', ') }}. <button (click)="forgetMissing()" class="link" type="button">Take {{ missing().length === 1 ? 'it' : 'them' }} off this list</button></span>
+      </p>
+    }
+    @if (pickable().length) {
+      <app-card-pick (changed)="putOn($event)" [cards]="pickable()" [label]="'The cards ' + nameOf(selected()!) + ' is on'" [of]="selected()!.id"
+                     [picked]="selected()!.cards!" [shows]="allReady()"></app-card-pick>
+    }
+  }
+</ng-template>
 
 <ng-template #oneOf let-current="current" let-name="name" let-options="options" let-pick="pick">
   <div class="line">

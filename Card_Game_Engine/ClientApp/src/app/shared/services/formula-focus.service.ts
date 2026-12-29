@@ -9,6 +9,8 @@ export interface FormulaFocus {
   words: string[] | null;
   /** What the box takes (cells: the side panel shows the Board while it holds only cell numbers). */
   takes?: string | null;
+  /** v0.61: the box may ask chance (random(1, 6)). */
+  chance?: boolean;
 }
 
 /**

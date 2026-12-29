@@ -76,6 +76,9 @@ public class CardContainerService
         return _frozen = now;
     }
 
+    /// <summary>v0.61: some cell's last card lies anywhere (<see cref="GridItem.Spots"/>); most games have none.</summary>
+    public bool HasSpots { get; private set; }
+
     /// <summary>
     /// Builds the empty board: every cell with its visibility, label, layout and take setting, then the merged
     /// areas (a merged cell spans its rectangle, the squares it covers become unused). Returns the setup problems
@@ -97,6 +100,9 @@ public class CardContainerService
                     gridItem?.VisibleToTeams) { Label = gridItem?.Label, Unused = gridItem?.Unused ?? false };
                 if (CellLayouts.TryParseLayout(gridItem?.Layout, out var layout)) cell.Layout = layout;
                 else problems.Add($"Cell {cell.Id}: \"{gridItem!.Layout}\" is not a layout (pile, scatter, fan, row, grid, cascade).");
+                if (CellLayouts.TryParseLastCard(gridItem?.LastCard, out var lastCard)) cell.LastCard = lastCard;
+                else problems.Add($"Cell {cell.Id}: lastCard is \"{gridItem!.LastCard}\"; it can be middle or anywhere.");
+                if (cell is { Layout: CellLayoutEnum.Scatter, LastCard: CellLastCardEnum.Anywhere }) cell.Spots = new CardSpots();
                 if (CellLayouts.TryParseTake(gridItem?.Take, out var take)) cell.Take = take;
                 else problems.Add($"Cell {cell.Id}: take is \"{gridItem!.Take}\"; it can be top or any.");
                 cell.Reorder = gridItem?.Reorder == true;
@@ -107,6 +113,7 @@ public class CardContainerService
             }
         }
 
+        HasSpots = _grid.Any(cell => cell.Spots != null);
         var areas = CellAreas.Resolve(width, height, createGrid);
         problems.AddRange(areas.Problems);
         foreach (var area in areas.Areas)

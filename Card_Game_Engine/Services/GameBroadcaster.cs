@@ -81,13 +81,7 @@ public class GameBroadcaster
                 if (message.PlayerIds != null &&
                     (room.GetPlayerIdForUser(user.Id) is not { } playerId || !message.PlayerIds.Contains(playerId)))
                     continue;
-                await _hub.Clients.User(user.Id).SendAsync("ReceiveGameMessage",
-                    new
-                    {
-                        title = message.Title, text = message.Text, style = (int)message.Style, step = message.Step,
-                        speakerId = message.SpeakerId, color = message.Look?.Color, icon = message.Look?.Icon, sound = message.Look?.Sound,
-                        vote = message.Vote is not { } vote ? null : new { question = vote.Question, result = vote.Result?.ToString().ToLowerInvariant(), yes = vote.Yes, no = vote.No, votes = vote.Votes, outcome = vote.Outcome },
-                    });
+                await _hub.Clients.User(user.Id).SendAsync("ReceiveGameMessage", Card_Game_Engine.Engine.Running.MessageView.Of(message));
             }
         }
     }
@@ -255,9 +249,12 @@ public class GameBroadcaster
             VariantId = room.VariantId ?? "",
             VariantsLabel = room.GameFile?.VariantsLabel,
             HasHowToPlay = room.HowToPlay != null,
+            Banner = room.Said.StandsFor(playerId),
+            Said = room.Said.Last,
             Question = QuestionFor(room, playerId),
             Timers = Card_Game_Engine.Engine.Timers.TimerView.Of(room),
             Clocks = Card_Game_Engine.Engine.Timers.ClockView.Of(room, playerId),
+            GoesOn = room is { Started: true, Ended: false } && room.Timers.All.Any(t => t is { IsShort: true, Runs: true }),
             AllowUndo = room.AllowUndo,
             CanUndo = room.AllowUndo && room.LastUndo is { } undo && !room.IsDebugPaused
                       && (undo.UserId == userId || room.GetUser(userId)?.IsRoomOwner == true)

@@ -51,6 +51,16 @@ public enum CellOutlineEnum
     Never = 2,
 }
 
+/// <summary>v0.61: where the last card of a messy pile (<see cref="CellLayoutEnum.Scatter"/>) lies. Looks only.</summary>
+public enum CellLastCardEnum
+{
+    /// <summary>In the middle of the cell, nearly straight (the default).</summary>
+    Middle = 0,
+
+    /// <summary>Anywhere in the cell, somewhere else each time another card becomes the last one (<see cref="CardSpots"/>).</summary>
+    Anywhere = 1,
+}
+
 public static class CellLayouts
 {
     /// <summary>How many of a cell's cards players receive for a layout (from the top).</summary>
@@ -91,8 +101,17 @@ public static class CellLayouts
         return Enum.TryParse(text.Trim(), true, out outline) && Enum.IsDefined(outline);
     }
 
+    /// <summary>Where the last card lies, from its JSON name (any case); null or empty is the default, Middle.</summary>
+    public static bool TryParseLastCard(string? text, out CellLastCardEnum lastCard)
+    {
+        lastCard = CellLastCardEnum.Middle;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        return Enum.TryParse(text.Trim(), true, out lastCard) && Enum.IsDefined(lastCard);
+    }
+
     public static string Name(CellLayoutEnum layout) => layout.ToString().ToLowerInvariant();
     public static string Name(CellTakeEnum take) => take.ToString().ToLowerInvariant();
+    public static string Name(CellLastCardEnum lastCard) => lastCard.ToString().ToLowerInvariant();
 }
 
 /// <summary>One merged area: the cell that keeps its id and the rectangle it covers.</summary>

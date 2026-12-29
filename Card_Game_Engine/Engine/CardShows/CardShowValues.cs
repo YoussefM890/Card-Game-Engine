@@ -1,3 +1,4 @@
+using Card_Game_Engine.Engine.Appearance;
 using Card_Game_Engine.Engine.Cells;
 using Card_Game_Engine.Engine.Expressions;
 using Card_Game_Engine.Engine.Variables;
@@ -24,14 +25,31 @@ public sealed class CardShowValues
     /// <summary>What each value was when the game was loaded: Normal, unless the maker says something else.</summary>
     private readonly Dictionary<(int Card, int Show), double> _started = new();
 
+    /// <summary>As the game lists them, and v0.61: which of them each card has (by its name), kept only when some value picks its cards.</summary>
+    private readonly List<CardShow> _listed;
+    private readonly Dictionary<string, List<RoomCardShow>>? _onCards;
+
+    /// <summary>Every value at least one card shows.</summary>
     public IReadOnlyList<RoomCardShow> Shows { get; }
 
     public CardShowValues(Room room, List<CardShow>? shows)
     {
         _room = room;
-        Shows = RoomCardShow.Of(shows, room.Columns, room.Variables, room.FormulaNames, room.Functions.All);
+        _listed = shows ?? new();
+        Shows = RoomCardShow.Of(shows, room.Grid.SelectMany(cell => cell.Cards).Select(card => card.Name), room.Columns, room.Variables, room.FormulaNames, room.Functions.All,
+            AnimationCatalog.Of(room.Appearance, AnimationCatalog.Value));
+        if (_listed.Exists(show => show?.Cards != null)) _onCards = new(StringComparer.OrdinalIgnoreCase);
         if (Shows.Count == 0) return;
         foreach (var card in room.Grid.SelectMany(cell => cell.Cards)) Of(card);
+    }
+
+    /// <summary>The values drawn on this card (a card keeps its name while it is played).</summary>
+    public IReadOnlyList<RoomCardShow> On(Card card)
+    {
+        if (_onCards == null) return Shows;
+        if (_onCards.TryGetValue(card.Name, out var known)) return known;
+        var kept = CardShow.KeptOn(card.Name, _listed).ToHashSet();
+        return _onCards[card.Name] = Shows.Where(show => kept.Contains(show.Show)).ToList();
     }
 
     /// <summary>Writes on every card the board draws what it shows now.</summary>
@@ -39,26 +57,29 @@ public sealed class CardShowValues
     {
         if (Shows.Count == 0) return;
         foreach (var cell in _room.Grid)
-            foreach (var card in cell.Cards.Take(CellLayouts.ShownCount(cell.Layout)))
+            foreach (var card in cell.Cards.Take(_room.MostPlaces(cell)))
                 card.Shows = Of(card);
     }
 
     /// <summary>The same for one card that comes up though the board doesn't draw it: one from inside a pile.</summary>
     public void Refresh(Card card, GridItem cell)
     {
-        if (Shows.Count > 0 && cell.Cards.IndexOf(card) >= CellLayouts.ShownCount(cell.Layout)) card.Shows = Of(card);
+        if (Shows.Count > 0 && cell.Cards.IndexOf(card) >= _room.MostPlaces(cell)) card.Shows = Of(card);
     }
 
     /// <summary>What a card shows now. A value whose formula fails is left out, and the host is told once.</summary>
     /// <param name="problems">Where to put a failed formula's problem instead (show id → problem).</param>
-    /// <param name="hidden">For the builder: takes the ids of the values not shown now, which are then in the answer too.</param>
+    /// <param name="hidden">For the builder: takes the ids of the values not shown now (also those of other cards), which are then in the answer too.</param>
     public List<ShownValue> Of(Card card, Dictionary<int, string>? problems = null, List<int>? hidden = null)
     {
-        var values = new List<ShownValue>(Shows.Count);
+        var on = On(card);
+        var values = new List<ShownValue>(on.Count);
+        if (on.Count == 0 && hidden == null) return values;
         var context = new ExpressionContext(_room, GameSnapshot.LiveOf(_room), card: card);
-        foreach (var show in Shows)
+        foreach (var show in hidden == null ? on : Shows)
         {
             var reading = show.Show.Value ?? "";
+            var elsewhere = hidden != null && !on.Contains(show);
             try
             {
                 if (show.Show.IsState)
@@ -66,7 +87,7 @@ public sealed class CardShowValues
                     // v0.59: a state is there or it isn't
                     var isSo = string.IsNullOrWhiteSpace(reading) || Expression.Evaluate(reading, context) is var given && (given.Bool ?? NumberOf(given) > 0);
                     if (isSo && !string.IsNullOrWhiteSpace(show.Show.When)) isSo = Expression.Evaluate(reading = show.Show.When, context).AsBool();
-                    if (!isSo) hidden?.Add(show.Show.Id);
+                    if (!isSo || elsewhere) hidden?.Add(show.Show.Id);
                     if (isSo || hidden != null) values.Add(new ShownValue(show.Show.Id, null, "Yes", null, null));
                     continue;
                 }
@@ -100,7 +121,7 @@ public sealed class CardShowValues
                     there = Expression.Evaluate(when, context).AsBool();
                 }
 
-                if (!there) hidden?.Add(show.Show.Id);
+                if (!there || elsewhere) hidden?.Add(show.Show.Id);
                 else if (hidden == null) values.Add(shown);
             }
             catch (NothingYetException)
@@ -109,7 +130,8 @@ public sealed class CardShowValues
             }
             catch (Exception e) when (e is ExpressionException or ArgumentException)
             {
-                if (problems != null) problems.TryAdd(show.Show.Id, e.Message);
+                if (elsewhere) hidden!.Add(show.Show.Id); // it needn't work for a card that doesn't show it
+                else if (problems != null) problems.TryAdd(show.Show.Id, e.Message);
                 else _room.ReportFormulaProblem($"The value \"{show.Name}\" on the cards", reading, e.Message);
             }
         }
@@ -117,16 +139,43 @@ public sealed class CardShowValues
         return values;
     }
 
-    /// <summary>How long the longest change between what a card showed and shows takes to be seen (0: nothing changed).</summary>
-    public int ChangeMs(List<ShownValue>? before, List<ShownValue>? after)
+    /// <summary>
+    /// How long the longest change between what a card showed and shows takes to be seen (0: nothing one sees changing).
+    /// v0.61: Later: something changes, and it does once the step's cards have landed, also when nothing waits for it.
+    /// </summary>
+    public (int Ms, bool Later) ChangeOf(List<ShownValue>? before, List<ShownValue>? after)
     {
-        if (before == null || after == null) return 0;
-        var longest = 0;
-        foreach (var now in after)
-            if (before.Find(v => v.Id == now.Id) is { } old && (old.Number != now.Number || old.Text != now.Text))
-                longest = Math.Max(longest, Shows.First(s => s.Show.Id == now.Id).Show.DurationMs);
-        // v0.59: a state that comes or goes
-        return longest < CardShow.StateMs && Shows.Any(s => s.Show.IsState && before.Exists(v => v.Id == s.Show.Id) != after.Exists(v => v.Id == s.Show.Id)) ? CardShow.StateMs : longest;
+        if (before == null || after == null) return (0, false);
+        var (longest, later) = (0, false);
+        foreach (var show in Shows)
+        {
+            var (old, now) = (before.Find(v => v.Id == show.Show.Id), after.Find(v => v.Id == show.Show.Id));
+            // (v0.59: a state comes or goes)
+            var changes = show.Show.IsState ? old == null != (now == null) : old != null && now != null && (old.Number != now.Number || old.Text != now.Text);
+            if (!changes) continue;
+            later |= show.Show.IsState || show.Show.DurationMs > 0;
+            var ms = show.Show.IsState ? CardShow.StateMs : IsSeen(show.Show, old!, now!) ? show.Show.DurationMs : 0;
+            // v0.61: the game may show it in half the time, or let nothing wait for it
+            longest = Math.Max(longest, show.Animation switch { null => ms, AnimationCatalog.Fast => ms / 2, _ => 0 });
+        }
+
+        return (longest, later);
+    }
+
+    /// <summary>
+    /// v0.61: whether the browser draws anything while a value changes (card-values.ts: play and start). A yes/no is there or
+    /// it isn't; an amount that is simply there at once, without any effect, changes in no time.
+    /// </summary>
+    private static bool IsSeen(CardShow show, ShownValue old, ShownValue now)
+    {
+        if (old.Text == "No" || now.Text == "No") return false;
+        if (show.Travel != "instant") return true;
+        var (from, to) = (old.Number ?? 0, now.Number ?? 0);
+        if (from == to) return true; // (another word: it pops)
+        // (the number that rises off the card is only there for a plain number; left out: what the look comes with, always something)
+        return (to > from ? show.Up : show.Down) is not { } effects ||
+               effects.Any(e => e != "float" && CardShowNames.Of("up").Contains(e)) ||
+               effects.Contains("float") && old.Number != null && now.Number != null && string.IsNullOrEmpty(now.Text);
     }
 
     /// <summary>The number a value counts as, or null when it is only a word.</summary>
@@ -148,5 +197,5 @@ public sealed class CardShowValues
         value.Bool is { } yes ? yes ? "Yes" : "No" : value.Number != null && value.Def?.Type != VariableTypeEnum.Enum ? null : value.ToString();
 
     /// <summary>The settings as the browser gets them, once per loaded game.</summary>
-    public List<CardShowView> Views() => Shows.Select(s => new CardShowView(s.Show, s.Name)).ToList();
+    public List<CardShowView> Views() => Shows.Select(s => new CardShowView(s.Show, s.Name, s.Animation)).ToList();
 }

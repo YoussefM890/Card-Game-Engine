@@ -23,7 +23,7 @@ import {SignalRService} from "../shared/services/signalr.service";
 import {UserInfo} from "../shared/models/classes/user-info";
 import {NavComponent} from "../_reusable-components/nav/nav.component";
 import {generateGridDimensionsFromHeight} from "../_reusable-components/grid/namespace/functions";
-import {boardTracks, BoardTracks, tableCardHeight, trackContent, tracksBetween} from "../shared/functions/board-size";
+import {boardTracks, BoardTracks, gapsOf, hasSmallGaps, pileCardHeight, standsClose, staysTogether, tableCardHeight, trackContent, tracksBetween, usesFreeSpace} from "../shared/functions/board-size";
 import {namesOutside, rowsWithNamesUnder} from "../_reusable-components/grid/cell-names";
 import {first, map, mergeMap, Subscription} from "rxjs";
 import {TableLookDirective} from "../shared/table-look/table-look.directive";
@@ -41,8 +41,11 @@ import {BotPanelComponent} from "./bot-panel/bot-panel.component";
 import {DebugPanelComponent} from "./debug-panel/debug-panel.component";
 import {ResolvedAppearance, ThemeService} from "../shared/services/theme.service";
 import {prepareFire} from "../shared/card-moves/fire";
-import {CardMotionPlayer, EarlyCard, nameBacks, speedFactor} from "./namespace/card-motion-player";
+import {cardsOnTable} from "../shared/card-moves/pile";
+import {CardMotionPlayer, EarlyCard, nameBacks} from "./namespace/card-motion-player";
+import {speedFactor} from "../shared/card-moves/timing";
 import {DropTarget, TableDrag} from "./namespace/table-drag";
+import {MovingTaps, PressedCard} from "./namespace/moving-taps";
 import {CardWay, EarlyMoves} from "./namespace/classes/early-move";
 import {SoundService} from "../shared/services/sound.service";
 import {GamePicturesService} from "../shared/services/game-pictures.service";
@@ -60,6 +63,7 @@ import {ClockFaceComponent} from "./table-clocks/clock-face.component";
 import {TableClocksService} from "./table-clocks/table-clocks.service";
 import {plateGrowth} from "../shared/table-value/draw-timer";
 import {TableSpotComponent} from "../shared/table-value/table-spot.component";
+import {isStill, outdated, takesNoTime} from "./namespace/waiting-updates";
 import {timerTimes} from "../shared/table-value/timer-times";
 import {MessageTextComponent} from "./game-messages/message-text.component";
 import {parseMessageText} from "./game-messages/message-text";
@@ -109,6 +113,8 @@ interface BoardTap {
   up: number;
   x: number;
   y: number;
+  /** v0.61: its card moved between press and release: the action the tap starts (null: it goes to the picks under way). */
+  starts?: number | null;
 }
 
 /** What dropping a card does: a hand move, a place in its own cell, or an action it starts (and what is picked for that next). */
@@ -277,7 +283,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
    * with the dblclick event, which phones don't send reliably. `doubleAction` is the double-click action that
    * card could start when it was clicked (the answer to the first click may not have come back yet).
    */
-  private lastTap: (BoardTap & { doubleAction: number | null }) | null = null;
+  private lastTap: (BoardTap & { doubleAction: number | null, hand?: boolean }) | null = null;
   /** The last tap that did its thing, and the ones made while cards were still moving. */
   private answered: BoardTap | null = null;
   private earlyTaps: BoardTap[] = [];
@@ -335,7 +341,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     score: values => this.showScores(values),
     spotOf: (player, variable) => this.spotOf(player, variable),
     settle: () => this.settleBoard(),
-    holdValues: () => valuesOnTable.hold(new Map(this.grid.flatMap(cell => cell.cards ?? (cell.topCard ? [cell.topCard] : []))
+    holdValues: () => valuesOnTable.hold(new Map(this.grid.flatMap(cell => cardsOnTable(cell))
       .filter(card => card.id && card.isFaceUp).map(card => [card.id, card.shows ?? []]))),
     releaseValues: (slower, atOnce) => valuesOnTable.release(slower, atOnce),
     more: () => this.queue.length > 0,
@@ -359,9 +365,17 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       this.putDown();
       void card.back();
     }),
+    taken: () => this.zone.run(() => this.putDown()),
+  }));
+  /** v0.61: the taps on cards that go on between press and release. */
+  private readonly movingTaps = this.zone.runOutsideAngular(() => new MovingTaps({
+    pressed: at => this.pressedCard(at),
+    cardAt: at => this.cardUnder(at),
+    dragging: () => this.drag.holding,
+    tap: (card, spot) => this.zone.run(() => this.take({cell: card.cell, index: card.index, cardId: card.cardId, starts: card.actionId, ...spot})),
   }));
   /** The card being dragged: where it lay, and which it is (null: this player can't see it). */
-  private dragged: { cell: number, index: number, cardId: number | null } | null = null;
+  protected dragged: { cell: number, index: number, cardId: number | null } | null = null;
   private readonly pictures = inject(GamePicturesService);
   private lookSub: Subscription;
 
@@ -374,11 +388,17 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   /** Far behind (a reconnect, a hidden tab): the next update is shown at once, without its moves. */
   private skipNextAnimation = false;
   private static readonly MAX_QUEUED = 3;
+  /** v0.61: an update was drawn a moment ago: those that came meanwhile still have to get in (drawsAgain). */
+  private drawing = false;
+  /** v0.61: the next update waits for a card that glides (waitsForGlide); when each one came. */
+  private glideTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly cameAt = new WeakMap<Game, number>();
 
   constructor() {
-    // Fill the table switched on this screen (v0.41): the board is sized again
+    // Fill the table or the free space switched on this screen (v0.41, v0.61): the board is sized again
     effect(() => {
       this.panels.fillTable();
+      this.panels.freeSpace();
       untracked(() => this.positionGrid());
     });
     // The app's top bar hides or shows on a phone (the game starts, or is left): the table is measured again
@@ -443,6 +463,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.clocks.show(null);
     this.clocks.whenAnswerIsDue = null;
     this.drag.destroy();
+    this.movingTaps.destroy();
     this.motionPlayer.finish();
     this.sound.table(false);
     this.resizeObserver?.disconnect();
@@ -618,9 +639,13 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.signalrService.setTimerTime(timerId, Number(seconds));
   }
 
+  /** The start is on its way to the server: until it answers the lobby's buttons are dead, so nobody starts twice (v0.61). */
+  starting = false;
+
   startGame() {
     console.log('Starting game');
-    this.signalrService.invokeExplicitTrigger(TriggerEnum.GameStart);
+    this.starting = true;
+    this.signalrService.invokeExplicitTrigger(TriggerEnum.GameStart).finally(() => this.starting = false);
   }
 
   /** Who is in the room, for the lobby (names, and the seat each one plays). */
@@ -651,7 +676,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.signalrService.playAs(seats[0].id);
     if (seats.length > 1) this.signalrService.botsInFreeSeats();
     // The server handles one call after the other, so the seats are set when the game starts.
-    this.signalrService.invokeExplicitTrigger(TriggerEnum.GameStart);
+    this.startGame();
   }
 
   /** Copies the room's invite link (a phone offers its share sheet first). */
@@ -690,8 +715,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
    * settings say (board-size.ts; without them every square is card-shaped, 3 wide by 4 high, as before v0.39).
    */
   positionGrid() {
-    // Cards are in the air: a board that moves now would leave them flying to where their places were
-    if (this.boardHeld) {
+    // Cards are in the air: a board that moves now would leave them flying to where their places were. The same for a
+    // card in the hand: another square would slide under the finger (putDown lets the board go)
+    if (this.boardHeld || this.dragged) {
       this.sizeWaits = true;
       return;
     }
@@ -705,7 +731,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const from = this.boardEl?.getBoundingClientRect();
     // Rows keep room for a cell name under them only where one may be drawn (v0.39)
     const names = this.look?.cellNames ?? 'always';
-    const gapUnder = rowsWithNamesUnder(this.grid, this.rows, this.cols, names);
+    const close = standsClose(gapsOf(this.game?.board).height);
+    const gapUnder = rowsWithNamesUnder(this.grid, this.rows, this.cols, names, close, this.showPlates);
     // A button row that wraps (many buttons) takes more height. Buttons standing at the side take none.
     const dock = table.querySelector('.dock') as HTMLElement | null;
     if (dock) this.resizeObserver?.observe(dock);
@@ -744,13 +771,21 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const padY = px(pad?.paddingTop, 112) + px(pad?.paddingBottom, 96);
     const availableWidth = Math.max(120, table.clientWidth - padX);
     const availableHeight = Math.max(120, table.clientHeight - padY);
-    // The game's settings, with Fill the table as this player has it now (it starts at the game's own)
-    const board = {...(this.game?.board ?? {}), fill: this.panels.fillTable()};
+    // The game's settings, with Fill the table and the free space as this player has them now (they start at the game's own)
+    const board = {...(this.game?.board ?? {}), fill: this.panels.fillTable(), freeSpace: this.panels.freeSpace()};
     // With Fill the table, rows and columns get room from what they hold, and every cell but the bigger-cards ones
     // (your own hand, by default) shows the same card size (board-size.ts)
     const content = board.fill ? trackContent(this.grid, this.rows, this.cols) : null;
-    const tracks = boardTracks(this.cols, this.rows, board, gapUnder, availableWidth, availableHeight, content);
-    if (board.fill) tracks.cardHeight = tableCardHeight(tracks, this.grid);
+    // Smaller gaps than usual leave space free: what lies at no place of cards that touch uses it (v0.61)
+    const free = board.fill && usesFreeSpace(board) ? {
+      together: staysTogether(this.grid, this.rows, this.cols),
+      gapUnder: close ? rowsWithNamesUnder(this.grid, this.rows, this.cols, names, false, this.showPlates) : gapUnder,
+    } : null;
+    const tracks = boardTracks(this.cols, this.rows, board, gapUnder, availableWidth, availableHeight, content, free);
+    if (board.fill) {
+      tracks.cardHeight = tableCardHeight(tracks, this.grid);
+      tracks.pileHeight = pileCardHeight(tracks, tracks.cardHeight);
+    }
     // The same size may still stand somewhere else (a phone upright: as wide as it can be, lower under a message)
     const roomIsSame = wrap?.style.cssText === roomBefore;
     if (roomIsSame && JSON.stringify(tracks) === JSON.stringify(this.tracksAim)) return;
@@ -872,9 +907,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   /** Cells this player may pick a card up from now. */
-  get movableCells(): Set<number> {
-    return new Set(this.movesBySource.keys());
-  }
+  movableCells = new Set<number>();
 
   /** "yours": this player can act; "waiting": seated but nothing to do; "watching": no seat. */
   get turnState(): 'yours' | 'waiting' | 'watching' {
@@ -887,6 +920,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   get turnTitle(): string {
     if (this.game?.paused) return 'Paused by the host’s debugger';
+    if (this.game?.ended) return 'Game over';
     if (this.game?.question) return this.game.question.field ? 'Your answer' : 'Waiting for an answer';
     if (this.animating) return 'Cards on the move…';
     if (this.drafting) return this.picking!.actionName ?? 'Pick cards';
@@ -915,7 +949,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     }
     const buttons = this.dockTriggers.filter(t => t.available !== false).map(t => `“${t.name}”`);
     // Cards that start a player action glow (when its maker lets them): say so before the buttons
-    const cards = this.picking?.starts?.some(start => start.glow) ? 'Pick a glowing card' : '';
+    const glowing = this.picking?.starts?.filter(start => start.glow) ?? [];
+    const cards = glowing.some(start => start.cards.length) ? 'Pick a glowing card' : glowing.length ? 'Pick a glowing place' : '';
     if (buttons.length) return `${cards ? cards + ', or press' : 'Press'} ${buttons.slice(0, 2).join(' or ')}`;
     return cards;
   }
@@ -1032,6 +1067,10 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private tapped(item: GridItem, index: number | null, cardId: number | null) {
     const up = performance.now(), tap: BoardTap = {cell: item.id, index, cardId, down: this.pressedAt ?? up, up, ...this.lastPoint};
     this.pressedAt = null;
+    this.take(tap);
+  }
+
+  private take(tap: BoardTap) {
     if (!this.animating) {
       this.tapCard(tap);
       return;
@@ -1048,7 +1087,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.earlyTaps = [];
     for (const tap of taps) {
       const item = this.grid.find(cell => cell.id === tap.cell);
-      if (item?.cards && tap.cardId) tap.index = item.cards.findIndex(card => card.id === tap.cardId);
+      if (item?.cards && tap.cardId && tap.starts === undefined) tap.index = item.cards.findIndex(card => card.id === tap.cardId);
       if (item && tap.index !== -1) this.tapCard(tap);
     }
   }
@@ -1057,10 +1096,42 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.answered = tap;
     // The second tap of a double tap is on the first one's card, also when that has risen from under the finger
     const last = this.lastTap;
-    if (last && tap.down - last.up <= DOUBLE_TAP_MS && Math.hypot(tap.x - last.x, tap.y - last.y) <= SAME_SPOT &&
-      this.cardIdAt(last.cell, last.index!) === last.cardId) tap = {...tap, cell: last.cell, index: last.index, cardId: last.cardId};
+    const again = !!last && tap.down - last.up <= DOUBLE_TAP_MS && Math.hypot(tap.x - last.x, tap.y - last.y) <= SAME_SPOT &&
+      this.cardIdAt(last.cell, last.index!) === last.cardId;
+    if (tap.starts !== undefined && !(again && last!.cardId === tap.cardId)) {
+      this.pickMenu = this.lastTap = null;
+      this.clearHint();
+      void this.signalrService.pickCard(tap.cell, tap.index, tap.cardId, tap.starts, false);
+      return;
+    }
+    if (again) tap = {...tap, cell: last!.cell, index: last!.index, cardId: last!.cardId};
     const cell = this.grid.find(item => item.id === tap.cell);
     if (cell) this.boardClick(cell, tap.index, tap.cardId, tap);
+  }
+
+  /** The card at a place on the screen, as its click would name it. */
+  private cardUnder(at: Element | null): { cell: number, index: number, cardId: number | null } | null {
+    const el = at?.closest<HTMLElement>('[data-cell-id]');
+    const cell = el && this.boardEl?.contains(el) ? this.grid.find(item => item.id === Number(el.dataset['cellId'])) : undefined;
+    const placed = at?.closest<HTMLElement>('.placed');
+    const index = !cell ? null : cell.cards ? placed ? Number(placed.dataset['index']) : null : cell.topCard ? 0 : null;
+    return cell && index !== null ? {cell: cell.id, index, cardId: this.cardIdAt(cell.id, index)} : null;
+  }
+
+  /**
+   * The same for a card the player sees, when one tap on it is one pick of that card. boardClick has the other things a click
+   * can be: a hand move, a menu, a square that is meant and not its card. (A hand the player may put in order: a card that
+   * went along with the pointer was dragged there.)
+   */
+  private pressedCard(at: Element | null): PressedCard | null {
+    const card = this.cardUnder(at), cell = this.grid.find(item => item.id === card?.cell), picking = this.picking;
+    if (!card?.cardId || !cell || !picking || cell.canReorder || !this.game?.started || this.game.ended) return null;
+    const {index, cardId} = card, isIt = (one: { cell: number, index: number }) => one.cell === cell.id && one.index === index;
+    if (this.drafting)
+      return picking.canPickCells.includes(cell.id) && !picking.canPick.some(isIt) ? null : {cell: cell.id, index, cardId, actionId: null};
+    const starts = picking.starts.filter(start => start.startsWith === ActionStartEnum.Click && start.cards.some(isIt));
+    if (starts.length !== 1 || this.selectedCellId !== null || this.handMovable(cell, index, cardId)) return null;
+    return {cell: cell.id, index, cardId, actionId: starts[0].actionId};
   }
 
   /**
@@ -1083,10 +1154,13 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       : cardId !== null && cell.cards ? this.handMoveCard(cell, cardId) : this.handMoveCell(cell);
     // A card already in hand going to this cell: the drop comes first.
     const dropping = this.selectedCellId !== null && this.selectedCellId !== cell.id && !!this.layOn(cell.id);
-    const actions = index === null || dropping ? [] : this.startsFor(cell.id, index, ActionStartEnum.Click);
+    const actions = dropping ? [] : this.startsFor(cell.id, index, ActionStartEnum.Click);
     if (actions.length === 0) {
+      // v0.61: a last card that lies anywhere is taken by itself: the room beside it is only a place to put cards
+      if (index === null && !dropping && this.selectedCellId !== cell.id && cell.lastCard === 'anywhere' && cell.count) return;
       // v0.56: a card that can't be played says so
       if (index !== null && !dropping && this.selectedCellId === null && this.isRefused(cell, index, cardId)) this.refuse(cell.id, index);
+      if (index !== null && !dropping && this.lastTap) this.lastTap.hand = this.handMovable(cell, index, cardId);
       handMove();
       return;
     }
@@ -1121,10 +1195,14 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     if (move && !this.animating) move();
   }
 
-  /** The actions of this kind (click / double click) the server says this card can start now. */
-  private startsFor(cell: number, index: number, kind: ActionStartEnum): { actionId: number, name: string }[] {
-    return (this.picking?.starts ?? [])
-      .filter(start => start.startsWith === kind && start.cards.some(c => c.cell === cell && c.index === index))
+  /**
+   * The actions of this kind (click / double click) the server says this card can start now; where none takes the card, or
+   * no card was clicked (index null), those that start with the cell (v0.61).
+   */
+  private startsFor(cell: number, index: number | null, kind: ActionStartEnum): { actionId: number, name: string }[] {
+    const starts = (this.picking?.starts ?? []).filter(start => start.startsWith === kind);
+    const byCard = starts.filter(start => start.cards.some(c => c.cell === cell && c.index === index));
+    return (byCard.length ? byCard : starts.filter(start => start.cells?.includes(cell)))
       .map(start => ({actionId: start.actionId, name: start.name}));
   }
 
@@ -1139,7 +1217,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   /**
    * The second click of a double click on this card starts its double-click action (if it has one) and drops the
    * card the first click may have picked up by hand. The action: one the card could start before any picking (as
-   * it was at the first click, or now), or, with this card the one picked, one the picking bar offers.
+   * it was at the first click, or now), or, with this card the one picked, one the picking bar offers. No such action:
+   * the card may be thrown (throwCard).
    */
   private isDoubleClick(cell: number, index: number, tap: BoardTap): boolean {
     const last = this.lastTap;
@@ -1155,7 +1234,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const actionId = (!this.drafting ? this.startsFor(cell, index, ActionStartEnum.DoubleClick)[0]?.actionId : null)
       ?? (onlyThis ? this.picking?.quick?.[0]?.actionId : null)
       ?? last!.doubleAction;
-    if (actionId === null || actionId === undefined) return false;
+    if (actionId === null || actionId === undefined) return !!last!.hand && !this.drafting && this.throwCard(cell, index, last!.cardId);
     this.selectedCellId = null;
     this.pickedCardId = null;
       this.pickedIndex = null;
@@ -1163,6 +1242,24 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.clearHint();
     this.updateItemStyles();
     this.pick(cell, index, this.cardIdAt(cell, index), actionId, true);
+    return true;
+  }
+
+  /**
+   * v0.61: a double click throws a card that has one place to go and one way to lie there (its first click only picked it
+   * up, or put it down). With several places it is in the hand after it, so the table shows them. With a way to lie to
+   * choose, the second click is a click like any other: clicks go through the ways.
+   */
+  private throwCard(cell: number, index: number, cardId: number | null): boolean {
+    // (an update between the two clicks may have put another card there, or ended the turn)
+    const item = this.grid.find(one => one.id === cell);
+    if (!item || this.cardIdAt(cell, index) !== cardId || !this.handMovable(item, index, cardId)) return false;
+    const places = this.movesBySource.get(cell)!, ways = places.map(place => this.waysToLie(place));
+    if (ways.some(way => way.length !== 1)) return false;
+    this.clearHint();
+    this.select(cell, index, cardId);
+    if (places.length === 1) this.moveCard(cell, places[0].to, ways[0][0]);
+    else this.selectFirstActiveOption();
     return true;
   }
 
@@ -1388,22 +1485,69 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   listenToGameObject() {
     this.signalrService.game$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((gameObject: Game) => {
       this.queue.push(gameObject);
+      this.cameAt.set(gameObject, performance.now());
       if (this.queue.length > PlayGameComponent.MAX_QUEUED) {
         // Too far behind to replay everything: land what's moving and jump to the latest state.
         this.queue = [this.queue[this.queue.length - 1]];
         this.skipNextAnimation = true;
         this.motionPlayer.finish();
       }
-      if (!this.animating) this.playNext();
+      if (this.animating || this.waitsForGlide()) return;
+      // (one that takes time starts at once, and what comes with any waits for its steps)
+      if (this.drawing && takesNoTime(gameObject)) this.holdSteps(this.queue[0]);
+      else this.playNext();
     });
+  }
+
+  /** The messages and sounds that come with an update wait until it is shown. */
+  private holdSteps(update: Game) {
+    const numbers = [...update.motions ?? [], ...update.steps ?? []].map(one => one.step);
+    if (numbers.length) this.clock.set(Math.min(...numbers) - 1);
+  }
+
+  /**
+   * v0.61: a timer's next step is here while the cards it lets go on still glide: its table is drawn right before they arrive
+   * (Glides.wait), so they go on without a stop. Until then the player's taps count as ever.
+   */
+  private waitsForGlide(): boolean {
+    const next = this.queue[0], ms = next ? this.motionPlayer.glides.wait(next.motions ?? [], isStill(next)) : 0;
+    if (!ms) return false;
+    this.holdSteps(next);
+    this.glideTimer ??= this.zone.runOutsideAngular(() => setTimeout(() => {
+      this.glideTimer = null;
+      if (this.queue.length && !this.animating && !this.gone) this.zone.run(() => this.playNext());
+    }, ms));
+    return true;
+  }
+
+  /**
+   * v0.61: a game that goes on by itself can send tables faster than a slow phone draws them. While one is drawn the next ones
+   * wait outside; drawn one by one the phone would fall seconds behind. So all of them get in first, and then only the newest is
+   * drawn (outdated).
+   */
+  private drawsAgain() {
+    if (this.drawing) return;
+    this.drawing = true;
+    this.zone.runOutsideAngular(() => setTimeout(() => {
+      this.drawing = false;
+      if (this.queue.length && !this.animating && !this.gone && !this.waitsForGlide()) this.zone.run(() => this.playNext());
+    }));
+  }
+
+  /** An update has landed: a moment worth a picture for the game's card in My games? */
+  private landed(update: Game) {
+    this.pictures.settled(this.tableEl?.nativeElement ?? null, !!update.started, !!update.ended,
+      (update.grid ?? []).filter(cell => cell.topCard).length, !!update.goesOn);
   }
 
   /**
    * Shows the next queued update. With card moves to play, the board goes through the update step by step (it shows
    * what was true at each one, card-motion-player; its scores too, v0.59), and only then do buttons and legal moves update.
-   * Meanwhile the player's clicks wait.
+   * Meanwhile the player's clicks wait. One in which nothing takes time is drawn once (v0.61).
    */
   private async playNext() {
+    const before = this.queue.splice(0, outdated(this.queue)); // (v0.61: not drawn by themselves, but counted; what glides goes all the way)
+    before.forEach(update => this.landed(update));
     const gameObject = this.queue.shift();
     if (!gameObject) {
       this.animating = false;
@@ -1419,16 +1563,15 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     // A game that hasn't started (the lobby after Save & play or a game loaded from the Library) starts a fresh
     // log: the last game's moves name cells this game may not have.
     if (!gameObject.started) this.feed = [];
-    this.logMotions(motions);
+    this.logMotions([...before, gameObject].flatMap(update => update.motions ?? []));
     const steps = gameObject.steps ?? [];
     // The steps are played on the table they started from: one this screen has not shown yet just appears
     const sameTable = !!this.game && this.grid.length === gameObject.grid.length &&
       this.cols === gameObject.width && this.rows === gameObject.height;
-    // (a step that only changes a score is nothing to watch)
-    const animate = (motions.length > 0 || steps.filter(step => step.cells.length).length > 1 || steps.some(step => step.values)) && sameTable && !this.skipNextAnimation && this.flies;
+    const flies = sameTable && !this.skipNextAnimation && this.flies;
     this.skipNextAnimation = false;
 
-    if (animate) {
+    if (flies && !(takesNoTime(gameObject) && (isStill(gameObject) || !!this.game!.started === !!gameObject.started))) {
       this.animating = true;
       this.clocks.hold(gameObject);
       this.tellMoving();
@@ -1482,23 +1625,39 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
         this.applyState(gameObject);
       });
     } else {
+      const updates = [...before, gameObject].map(update => update.motions ?? []), moved = updates.some(one => one.length);
+      const setOff = flies && moved ? this.motionPlayer.still(updates, speedFactor(this.look.animationSpeed), performance.now() - (this.cameAt.get(gameObject) ?? 0)) : null;
+      if (moved) this.letGo(updates.flat());
       this.applyState(gameObject);
+      this.cdr.detectChanges();
+      if (setOff) this.zone.runOutsideAngular(setOff);
     }
-    // This update has landed: a moment worth a picture for the game's card in My games? (Counted per update,
-    // not only when nothing is queued: with fast bots the next move always arrives before the board rests.)
+    // (Counted per update, not only when nothing is queued: with fast bots the next move always arrives before the board rests.)
     this.cdr.detectChanges();
-    this.pictures.settled(this.tableEl?.nativeElement ?? null, !!gameObject.started, !!gameObject.ended,
-      (gameObject.grid ?? []).filter(cell => cell.topCard).length);
-    if (this.queue.length === 0) {
+    this.landed(gameObject);
+    this.drawsAgain();
+    const waits = this.queue.length > 0 && this.waitsForGlide();
+    if (this.queue.length === 0 || waits) {
       this.animating = false;
       this.tellMoving();
-      this.clock.set(ALL_STEPS);
+      if (!waits) this.clock.set(ALL_STEPS);
       this.zone.run(() => this.catchUpTaps());
       // (an update without moves plays nothing: a card that left on a tap still has to go home)
       void this.motionPlayer.home().then(() => this.tellMoving());
     } else {
       await this.playNext();
     }
+  }
+
+  /** A card picked up in a cell whose cards just moved, or a choice of what to do with one there, is put away. */
+  private letGo(motions: CardMotion[]) {
+    const moved = new Set(motions.flatMap(m => [m.from, m.to]));
+    if (this.pickMenu && moved.has(this.pickMenu.cell)) this.pickMenu = null;
+    if (this.selectedCellId === null || !moved.has(this.selectedCellId)) return;
+    this.selectedCellId = null;
+    this.pickedCardId = null;
+    this.pickedIndex = null;
+    this.selectedVisibilityOption = null;
   }
 
   /** Whether cards are on their way: an update plays, or one left on a tap. */
@@ -1522,8 +1681,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const now = new Map(cells.map(cell => [cell.id, cell]));
     this.grid = this.grid.map(item => {
       const cell = now.get(item.id);
-      return cell ? {...item, topCard: cell.topCard ?? undefined, cards: cell.cards, count: cell.count} : item;
+      return cell ? {...item, topCard: cell.topCard ?? undefined, cards: cell.cards, under: cell.under, count: cell.count} : item;
     });
+    this.motionPlayer.glides.keep(this.grid);
     // Inside Angular (the moves play outside it): a card drawn here is clicked later
     this.zone.run(() => this.cdr.detectChanges());
   }
@@ -1561,6 +1721,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.timerTimes = timerTimes(gameObject.timers);
     this.panels.playing.set(gameObject.name ?? '');
     this.panels.gameFills.set(gameObject.board?.fill !== false);
+    this.panels.gameFreeSpace.set(gameObject.board?.freeSpace !== false);
+    this.panels.smallGaps.set(hasSmallGaps(gameObject.board));
     this.panels.gameOn.set(!!gameObject.started);
     if (!gameObject.ended) {
       this.winCardHidden = false;
@@ -1570,8 +1732,10 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const last = new Map(this.grid.map(cell => [cell.id, cell]));
     for (const cell of gameObject.grid) if (cell.cards) nameBacks(last.get(cell.id)?.cards, cell.cards);
     this.grid = [...gameObject.grid];
+    this.motionPlayer.glides.keep(this.grid);
     this.manualTriggers = gameObject.manualTriggers;
     this.movesBySource = new Map((gameObject.moves ?? []).map((m: MoveSource) => [m.from, m.targets]));
+    this.movableCells = new Set(this.movesBySource.keys());
     this.cardsBySource = new Map((gameObject.moves ?? []).filter((m: MoveSource) => m.cardIds)
       .map((m: MoveSource) => [m.from, new Set(m.cardIds!)]));
     this.positionsBySource = new Map((gameObject.moves ?? []).filter((m: MoveSource) => m.positions?.length)
@@ -1639,7 +1803,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     }
     if (this.pickMenu && (!picking || this.drafting)) this.pickMenu = null;
     this.pickGlow = glow.size ? glow : null;
-    this.pickCells = picking?.canPickCells?.length && this.drafting ? new Set(picking.canPickCells) : null;
+    const cells = this.drafting ? picking?.canPickCells ?? [] : (picking?.starts ?? []).filter(start => start.glow).flatMap(start => start.cells ?? []);
+    this.pickCells = cells.length ? new Set(cells) : null;
     this.chosen = this.chosenOf(picking);
   }
 
@@ -1748,7 +1913,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.zone.runOutsideAngular(() => {
       const gone = this.flies && !this.animating ? cards.map(way => {
         const card = this.motionPlayer.take(way.from, way.place, this.look, speedFactor(this.look.animationSpeed));
-        card?.flyTo(way.to);
+        card?.flyTo(way.to, way.fast);
         return card;
       }).filter(card => !!card) : [];
       this.awaitAnswer(gone, ask());
@@ -1777,7 +1942,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private isRefused(cell: GridItem, index: number, cardId: number | null): boolean {
     if (!this.game?.started || this.game.ended || this.handMovable(cell, index, cardId)) return false;
     const starts = this.picking?.starts ?? [];
-    if (starts.some(start => start.cards.some(card => card.cell === cell.id && card.index === index))) return false;
+    if (starts.some(start => start.cells?.includes(cell.id) || start.cards.some(card => card.cell === cell.id && card.index === index))) return false;
     return !!cell.mine || !!this.refusalAt(cell.id, index) || this.cardsBySource.has(cell.id) || starts.some(start => start.cards.some(card => card.cell === cell.id));
   }
 
@@ -1809,8 +1974,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private cardsToDrag(): Map<number, Set<number>> | null {
     const found = new Map<number, Set<number>>();
     for (const cell of this.grid) {
-      // (the top card of an open pile can't be taken away: nobody has told what lies under it)
-      const covers = !cell.cards && !!cell.topCard?.isFaceUp && (cell.count ?? 1) > 1;
+      // (the top card of an open pile can't be taken away: nobody has told what lies under it, unless it shows through)
+      const covers = !cell.cards && !!cell.topCard?.isFaceUp && (cell.count ?? 1) > 1 && !cell.under;
       const places = cell.cards ? cell.cards.map((_, i) => i) : cell.topCard && !covers ? [0] : [];
       const can = places.filter(index => this.dropTargets(cell.id, index).length > 0);
       if (can.length) found.set(cell.id, new Set(can));
@@ -1884,6 +2049,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.selectedVisibilityOption = null;
     this.updateItemStyles();
     this.cdr.detectChanges();
+    if (this.sizeWaits && !this.gone) this.positionGrid();
   }
 
   private dropCard(target: DropTarget, place: number | null, card: EarlyCard) {

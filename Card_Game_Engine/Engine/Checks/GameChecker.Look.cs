@@ -32,12 +32,14 @@ public static partial class GameChecker
             checks.Add(new(CheckSeverityEnum.Warning, $"The table's shade is {look.TableShade}; it goes from 0 (the picture as it is) to 90 (nearly black)."));
         foreach (var (what, sound) in look?.Sounds ?? new())
         {
-            var known = SoundCatalog.Events.FirstOrDefault(e => e.Id == what);
+            var known = SoundCatalog.Heard.FirstOrDefault(e => e.Id == what);
             if (known == null)
                 checks.Add(new(CheckSeverityEnum.Warning,
-                    $"The look has a sound for \"{what}\", which is nothing the app makes a sound for ({string.Join(", ", SoundCatalog.Events.Select(e => e.Id))})."));
+                    $"The look has a sound for \"{what}\", which is nothing the app makes a sound for ({string.Join(", ", SoundCatalog.Heard.Select(e => e.Id))})."));
             else CheckSound(c, $"The sound for \"{known.Name}\"", sound, "the app's own is heard", checks);
         }
+
+        foreach (var problem in AnimationCatalog.Problems(look)) checks.Add(new(CheckSeverityEnum.Warning, problem));
 
         if (look?.Music is { Length: > 0 } music && music != SoundCatalog.None)
         {
@@ -69,11 +71,14 @@ public static partial class GameChecker
         }
     }
 
+    /// <summary>What a deck card is called: its own name, else made from its rank and suit.</summary>
+    private static string CardNameOf(Context c, Models.CreateGame.Classes.Card card) =>
+        string.IsNullOrWhiteSpace(card.Name) ? c.Columns.CardName(card.Value, card.Suit) : card.Name.Trim();
+
     /// <summary>"Ghost" (and 3 more).</summary>
     private static string FirstOf(Context c, IReadOnlyList<Models.CreateGame.Classes.Card> cards)
     {
-        var name = string.IsNullOrWhiteSpace(cards[0].Name) ? c.Columns.CardName(cards[0].Value, cards[0].Suit) : cards[0].Name!.Trim();
-        return $"\"{name}\"{(cards.Count > 1 ? $" (and {cards.Count - 1} more)" : "")}";
+        return $"\"{CardNameOf(c, cards[0])}\"{(cards.Count > 1 ? $" (and {cards.Count - 1} more)" : "")}";
     }
 
     /// <summary>
@@ -125,7 +130,7 @@ public static partial class GameChecker
 
         var formula = PickedValue.WithoutBraces(value);
         var before = checks.Count(x => x.Severity == CheckSeverityEnum.Error);
-        CheckFormula(c, name, formula, checks);
+        CheckFormula(c, name, formula, checks, chance: step is ActionDefinition);
         if (checks.Count(x => x.Severity == CheckSeverityEnum.Error) > before) return;
         var gives = Expression.TypeOf(formula, c.Schema, c.FormulaNames, words: c.Words);
         if (gives.Kind is not (FormulaKind.Unknown or FormulaKind.Text or FormulaKind.Choice))
@@ -165,7 +170,7 @@ public static partial class GameChecker
                 CheckSound(c, $"{name}: the sound", value, step.Id switch
                 {
                     (int)ActionEnum.ShowMessage => "the usual message sound is heard",
-                    (int)ActionEnum.MoveCard or (int)ActionEnum.SwapCards => "the usual sound is heard",
+                    (int)ActionEnum.MoveCard or (int)ActionEnum.SwapCards or (int)ActionEnum.ShuffleDeck or (int)ActionEnum.SortCards or (int)ActionEnum.TurnCards => "the usual sound is heard",
                     _ => "nothing is heard there",
                 }, checks);
                 break;

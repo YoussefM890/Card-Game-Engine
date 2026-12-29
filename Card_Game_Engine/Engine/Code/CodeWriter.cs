@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Card_Game_Engine.Engine.CardShows;
+using Card_Game_Engine.Engine.Expressions;
 using Card_Game_Engine.Engine.Variables;
 using Card_Game_Engine.Models.CreateGame.Classes;
 using Card_Game_Engine.Models.Global.Classes;
@@ -311,7 +312,8 @@ public sealed partial class CodeWriter
         var args = new List<string> { $"rows={_game.Height}", $"columns={_game.Width}" };
         if (_file["board"] is JsonObject board)
         {
-            args.Add($"fill={(Bool(board["fill"]) ? "True" : "False")}");
+            // (a file that leaves it out fills the table)
+            args.Add($"fill={(board["fill"] == null || Bool(board["fill"]) ? "True" : "False")}");
             args.AddRange(Keywords(board, typeof(Appearance.BoardSettings), "/board", "fill"));
         }
 
@@ -631,9 +633,10 @@ public sealed partial class CodeWriter
                 var byNumber = definition.Options.FirstOrDefault(o => o.Id.ToString(CultureInfo.InvariantCulture) == initial.Trim());
                 var option = (definition.Scope != VariableScopeEnum.Card ? byNumber : null) // (as VariableValues.Start reads it)
                              ?? definition.Options.FirstOrDefault(o => string.Equals(o.Name, initial.Trim(), StringComparison.OrdinalIgnoreCase))
-                             ?? byNumber
-                             ?? definition.Options.FirstOrDefault();
-                args.Add($"start={(option != null ? Str(option.Name) : Str(initial))}");
+                             ?? byNumber;
+                // (v0.61: one worked out when the game starts: list("Red", "Blue").random)
+                if (option == null && StartValues.IsFormula(definition, _game.Players ?? new())) args.Add($"start={_values.FormulaCode(initial)}");
+                else args.Add($"start={((option ?? definition.Options.FirstOrDefault()) is { } first ? Str(first.Name) : Str(initial))}");
             }
         }
         else if (initial != null)
@@ -661,7 +664,7 @@ public sealed partial class CodeWriter
             int.TryParse(part, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var id) && _names.Players.TryGetValue(id, out var name) ? name
             : _game.Players.FirstOrDefault(p => string.Equals(p.Role.Trim(), part, StringComparison.OrdinalIgnoreCase)) is { } player ? _names.Players[player.Id]
             : null).ToList();
-        if (parts.Any(p => p == null)) return Str(text);
+        if (parts.Any(p => p == null)) return parts.Count == 1 && Expression.LooksLikeFormula(text) ? _values.FormulaCode(text) : Str(text); // (v0.61: a starting value worked out)
         return list ? "[" + string.Join(", ", parts) + "]" : parts.Count == 1 ? parts[0]! : Str(text);
     }
 

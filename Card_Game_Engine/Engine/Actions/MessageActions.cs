@@ -49,6 +49,9 @@ public record GameMessage(string? Title, string Text, MessageStyleEnum Style, Li
 
     /// <summary>v0.60: a vote that is over, with who voted what (null: a message with words).</summary>
     public Running.VoteShown? Vote { get; init; }
+
+    /// <summary>v0.61: which message of the room it is (<see cref="Room.Say"/>).</summary>
+    public int Number { get; init; }
 }
 
 /// <summary>A message's own color (#rrggbb), drawing (<see cref="CardShows.CardShowNames.Figures"/>) and sound; null: as every message.</summary>
@@ -164,7 +167,7 @@ public class ShowMessageAction : IActionHandler
             if (speaker == null) style = MessageStyleEnum.Toast;
         }
 
-        room.PendingMessages.Add(new GameMessage(title, text, style, Recipients(action, room, context, formulas),
+        room.Say(new GameMessage(title, text, style, Recipients(action, room, context, formulas),
             room.MotionStep, speaker) { Look = LookOf(action, room, formulas) });
     }
 

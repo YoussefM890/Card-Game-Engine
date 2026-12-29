@@ -121,7 +121,7 @@ export class FormulaWalkerComponent {
     }
     const steps = this.steps();
     const text = steps.length ? steps.join('.') + '.' : '';
-    const found = await this.complete.at(text, text.length, field.table, field.locals, !steps.length, field.words);
+    const found = await this.complete.at(text, text.length, field.table, field.locals, !steps.length, field.words, null, field.chance);
     if (asked !== this.asked) return;
     this.items.set(found?.items ?? []);
   }

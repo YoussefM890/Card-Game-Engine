@@ -468,7 +468,7 @@ export class AddEditManualTriggerComponent implements OnInit, DraftPage {
     return this.picksOf(action).controls as FormGroup[];
   }
 
-  /** A click or double click starts by picking a card, so such an action gets its first pick if it has none. */
+  /** A click or double click starts by picking a card (a click also a cell, v0.61), so such an action gets its first pick if it has none. */
   onStartsWithChange(action: AbstractControl, start: ActionStartEnum) {
     if (start !== ActionStartEnum.Button && this.picksOf(action).length === 0) this.addPick(action);
   }
@@ -492,14 +492,14 @@ export class AddEditManualTriggerComponent implements OnInit, DraftPage {
     picks.insert(to, pick);
   }
 
-  /** A click or a double click picks a card first, so pick 1 must be a cards pick (the game check says so too). */
+  /** A click picks a card or a cell first, a double click a card: pick 1 must fit (the game check says so too). */
   startNeedsCards(action: AbstractControl): string | null {
     const start = action.get('startsWith').value;
     if (start === ActionStartEnum.Button) return null;
     const how = start === ActionStartEnum.DoubleClick ? 'A double click' : 'A click';
     const picks = this.picksOf(action);
     if (picks.length === 0) return `${how} on a card needs pick 1 to be cards.`;
-    if (this.isCellPick(picks.at(0))) return `${how} on a card picks that card first: give pick 1 a Cards name.`;
+    if (start === ActionStartEnum.DoubleClick && this.isCellPick(picks.at(0))) return `${how} on a card picks that card first: give pick 1 a Cards name.`;
     return null;
   }
 

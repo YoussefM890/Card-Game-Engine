@@ -1,4 +1,4 @@
-<div [formGroup]="actionForm()" [attr.data-row-table]="rowTableMark(actionForm().get('each')?.value)" class="action step-body">
+<div data-chance="yes" [formGroup]="actionForm()" [attr.data-row-table]="rowTableMark(actionForm().get('each')?.value)" class="action step-body">
   <div class="sentence"><app-clamped-sentence [text]="sentence || 'Choose what happens…'"></app-clamped-sentence></div>
   <div class="controls">
   <mat-form-field appearance="outline" class="compact-field action-select">
@@ -49,7 +49,7 @@
       <button (click)="addParameter()" class="add-param-btn" type="button">+ Option</button>
     }
     @if (looks.length && !noEffect) {
-      <app-looks [looks]="looks" [settings]="parametersArray"></app-looks>
+      <app-looks [line]="line" [looks]="looks" [settings]="parametersArray"></app-looks>
     }
   </div>
 </div>

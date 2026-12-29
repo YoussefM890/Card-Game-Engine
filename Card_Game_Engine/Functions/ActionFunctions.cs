@@ -36,6 +36,11 @@ public class ActionFunctions
         // v0.56: who saw each card where it lay, for a look that shows the cards on their way
         var shows = action.Look.Travels is MoveLooks.PicksUp or MoveLooks.ShownBig;
         Dictionary<Card, (HashSet<int> Seers, bool Spectators)> seen = new(ReferenceEqualityComparer.Instance);
+        // (asked before any of them leaves: a card under a see-through one is seen as long as that lies on it)
+        void Lies(GridItem cell, IEnumerable<Card> cards)
+        {
+            if (shows) foreach (var card in cards) seen[card] = _room.ShownTo(card, cell, cell.Cards.FindIndex(c => ReferenceEquals(c, card)));
+        }
 
         // Get the player ID of the user who invoked this action (for Private visibility)
         int? currentPlayerId = userId != null ? _room.GetPlayerIdForUser(userId) : null;
@@ -45,6 +50,7 @@ public class ActionFunctions
             // The cards of a pick: exactly those that still lie in this cell, in the order they were picked.
             var fromGridItem = _grid[fromPositions[0]];
             var untouched = fromGridItem.Cards.ToList();
+            Lies(fromGridItem, untouched.Where(card => cardIds.Contains(card.Id)));
             foreach (var id in cardIds)
             {
                 var card = fromGridItem.Cards.FirstOrDefault(c => c.Id == id);
@@ -64,6 +70,7 @@ public class ActionFunctions
             var card = fromGridItem.Cards.FirstOrDefault(c => c.Id == cardId)
                        ?? throw new ArgumentException($"Card {cardId} is not at {fromPositions[0]}.");
             places[card] = fromGridItem.Cards.FindIndex(c => ReferenceEquals(c, card));
+            Lies(fromGridItem, new[] { card });
             fromGridItem.Cards.Remove(card);
             origins[card] = fromPositions[0];
             movedCards.Add(card);
@@ -94,6 +101,7 @@ public class ActionFunctions
 
                 var taken = candidates.Take(cardsToMove).ToList();
                 var untouched = fromGridItem.Cards.ToList();
+                Lies(fromGridItem, taken);
                 foreach (var card in taken)
                 {
                     places[card] = untouched.FindIndex(c => ReferenceEquals(c, card));
@@ -138,8 +146,6 @@ public class ActionFunctions
 
             foreach (var card in cardsToInsert)
             {
-                if (shows && origins.TryGetValue(card, out var lay))
-                    seen[card] = _room.ShownTo(card, _grid[lay], places.GetValueOrDefault(card));
                 SetVisibility(card, action.CardVisibility, toGridItem, currentPlayerId, action.VisibleTo,
                     action.VisibleToTeams);
 
@@ -168,7 +174,10 @@ public class ActionFunctions
                     Landed = CellLayouts.ShowsSeveral(toGridItem.Layout)
                         ? group.Select(c => new LandedCard(CardTransfer.Of(c), _room.PlayersWhoSee(c, toGridItem),
                             _room.CanSee(c, toGridItem, null))).ToList()
-                        : null,
+                        // (v0.61: those that show through the ones they lie under fly with their faces too; the top one is the move's own card)
+                        : _room.MostPlaces(toGridItem) > 1 && group.Any(c => !ReferenceEquals(c, toGridItem.Cards[0]))
+                            ? group.Select(c => Landed(c, toGridItem)).ToList()
+                            : null,
                     CardIds = group.Select(c => c.Id).ToList(),
                     Look = action.Look, Part = _room.MotionPart, Spread = CellLayouts.ShowsSeveral(_grid[group.Key].Layout),
                     OffPile = !CellLayouts.ShowsSeveral(_grid[group.Key].Layout) && _grid[group.Key].Cards.Count > 0,
@@ -184,6 +193,13 @@ public class ActionFunctions
     private void Warn(string text)
     {
         if (!_room.RuleService.OnlyToFirstMove && !_room.IsPretend) Console.WriteLine($"Warning: {text}");
+    }
+
+    /// <summary>v0.61: a card that landed on a pile, with who sees its face there: on top of it, or through what lies on it.</summary>
+    private LandedCard Landed(Card card, GridItem pile)
+    {
+        var (seers, spectators) = _room.ShownTo(card, pile, pile.Cards.FindIndex(one => ReferenceEquals(one, card)));
+        return new LandedCard(CardTransfer.Of(card), seers, spectators);
     }
 
     /// <summary>
@@ -304,19 +320,20 @@ public class ActionFunctions
         }
     }
 
-    public void ShuffleDeck(List<int> positions)
+    public void ShuffleDeck(List<int> positions, MoveLook? look = null)
     {
         foreach (var position in positions)
         {
             var gridItem = _grid[position];
-            var shuffledCards = gridItem.Cards.OrderBy(_ => _room.Random.Next()).ToList();
+            var shuffledCards = _room.Chance.Shuffled(gridItem.Cards);
             gridItem.Cards.Clear();
             gridItem.Cards.AddRange(shuffledCards);
+            gridItem.Spots?.Forget(); // v0.61: a shuffled pile lies anew
             if (shuffledCards.Count > 1)
                 _room.PendingMotions.Add(new RecordedMotion
                 {
                     Kind = CardMotionKindEnum.Shuffle, Step = _room.MotionStep, From = position,
-                    Count = shuffledCards.Count,
+                    Count = shuffledCards.Count, Look = look ?? MoveLook.Automatic,
                 });
         }
     }

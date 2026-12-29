@@ -27,7 +27,7 @@ public class WhatCountsTests
           "variables": [{{Variable(1, "Gold")}}, {{Variable(2, "Mud")}}, {{Variable(3, "Dust")}}, {{Variable(4, "Presses", 0)}}],
           "manualTriggers": [{"id": -1, "name": "Gold", "visibleTo": [-1, -2]}, {"id": -2, "name": "Mud", "visibleTo": [-1, -2]}, {"id": -3, "name": "Dust", "visibleTo": [-1, -2]}],
           "rules": [{{Press(1, "Gold")}}, {{Press(2, "Mud")}}, {{Press(3, "Dust")}},
-            {"description": "Over", "triggers": [{"id": 4, "parameters": [{"id": 13, "value": "game.Presses >= 20"}]}], "rules": [],
+            {"description": "Over", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Presses >= 20"}, {"id": 11, "value": "1"}]}], "rules": [],
              "actions": [{"id": 12, "parameters": [{"id": 9, "value": "Over"}{{settings}}]}]}]
         }
         """;

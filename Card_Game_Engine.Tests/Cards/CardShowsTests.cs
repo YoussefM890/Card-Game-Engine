@@ -368,4 +368,134 @@ public class CardShowsTests
         // everybody reads the same number on a card
         Assert.Contains(Told("""{"id": 1, "value": "this.Attack + me.cards.count", "name": "Attack"}"""), m => m.Contains("On the card, value 1 (Attack)"));
     }
+
+    // ---- v0.61: on which cards of the deck a value is drawn (5 and 7 of Hearts, 6 and 8 of Spades)
+
+    private const string Picked = """{"id": 1, "value": "this.Health", "look": "liquid", "cards": ["5 of Hearts", " 6 of spades "]}""";
+
+    private static string On(string show, params string[] cards) => show.Replace("}", $", \"cards\": {JsonSerializer.Serialize(cards)}}}");
+
+    [Fact]
+    public void A_value_is_drawn_on_the_cards_picked_for_it_only()
+    {
+        var room = Table(Picked, """{"id": 2, "value": "this.Attack"}""");
+        Move(room, 3, 1, 4);
+        var cards = room.GetTransferGrid("watcher")[1].Cards!;
+        Assert.Equal(new[] { "1 2", "1 2", "2", "2" }, cards.OrderBy(c => c.Id).Select(c => string.Join(" ", c.Shows!.Select(v => v.Id))));
+        // a change nobody sees takes no time on the board
+        room.Table.Sent();
+        Set(room, 1, "1", "1");
+        Assert.Equal(CardShow.UsualDuration, room.GetTransferSteps("watcher").Last().Values);
+        Assert.Equal(new double?[] { 1, 1 }, room.GetTransferGrid("watcher")[1].Cards!.SelectMany(c => c.Shows!.Where(v => v.Id == 1)).Select(v => v.Number));
+    }
+
+    [Fact]
+    public void A_state_is_on_its_cards_only()
+    {
+        var room = Table(On("""{"id": 1, "look": "iced", "when": "this.Asleep"}""", "7 of Hearts"));
+        Move(room, 3, 1, 4);
+        Set(room, 4, "1", "true");
+        Assert.Equal(new[] { 3 }, room.GetTransferGrid("watcher")[1].Cards!.Where(c => c.Shows is { Count: > 0 }).Select(c => c.Id));
+    }
+
+    [Fact]
+    public void Without_picked_cards_every_card_shows_it_and_with_none_no_card()
+    {
+        Assert.Equal(4, CardShowReport.For(File(Health)).Hidden.Count(h => h.Count == 0));
+        Assert.Equal(4, CardShowReport.For(File(On(Health))).Hidden.Count(h => h.Count == 1));
+        Assert.DoesNotContain("cards", CodeWriter.Write(Node(Health)).Split('\n').Single(l => l.StartsWith("on_card(")));
+    }
+
+    [Fact]
+    public void The_builder_gets_the_value_of_the_other_cards_too_marked_as_hidden()
+    {
+        var result = CardShowReport.For(File(Picked));
+        Assert.All(result.Cards, card => Assert.Equal(3, card.Single().Number));
+        Assert.Equal(new[] { 0, 0, 1, 1 }, result.Hidden.Select(h => h.Count));
+        // what can't be worked out for a card that doesn't show it is no problem
+        var only = On("""{"id": 1, "value": "10 / (this.Rank - 7)"}""", "5 of Hearts");
+        Assert.Empty(CardShowReport.For(File(only)).Problems);
+        Assert.Single(CardShowReport.For(File(only.Replace("5 of", "7 of"))).Problems);
+        Assert.DoesNotContain(GameChecker.Check(File(only)), c => c.Message.StartsWith("On the card"));
+    }
+
+    [Fact]
+    public void Four_values_fit_on_each_card_not_in_the_game()
+    {
+        string Value(int id, params string[] cards) => On($$"""{"id": {{id}}, "value": "this.Attack + {{id}}", "look": "number", "x": {{id}}}""", cards);
+        string All(int id) => $$"""{"id": {{id}}, "value": "this.Attack + {{id}}", "look": "number", "x": {{id}}}""";
+        const string five = "5 of Hearts", six = "6 of Spades";
+        // three on the 5, three on the 6, and two on every card: the second of those has no room on them
+        var shows = new[] { Value(1, five), Value(2, five), Value(3, five), Value(4, six), Value(5, six), Value(6, six), All(7), All(8) };
+        var room = Table(shows);
+        Move(room, 3, 1, 4);
+        Assert.Equal(new[] { "1 2 3 7", "4 5 6 7", "7 8", "7 8" },
+            room.GetTransferGrid("watcher")[1].Cards!.OrderBy(c => c.Id).Select(c => string.Join(" ", c.Shows!.Select(v => v.Id))));
+        Assert.Contains(Told(shows), m => m == "/cardShows/7/cards On the card, value 8: a card shows 4 values and 6 states at most, so this one is left out on 5 of Hearts and 6 of Spades.");
+        // a fifth on every card is left out as before, whatever the cards
+        var every = Enumerable.Range(1, 5).Select(All).ToArray();
+        Assert.Equal(4, Table(every).CardShows!.Shows.Count);
+        Assert.Contains(Told(every), m => m == "/cardShows/4 On the card, value 5: a card shows 4 values and 6 states at most, so this one is left out.");
+    }
+
+    [Fact]
+    public void The_checker_tells_what_is_wrong_with_the_picked_cards()
+    {
+        Assert.Empty(Told(Picked));
+        Assert.Contains(Told(On(Health)), m => m.StartsWith("/cardShows/0/cards") && m.Contains("no card is picked for it, so nobody sees it"));
+        Assert.Contains(Told(On(Health, "5 of Heart", "6 of Spades")), m => m.StartsWith("/cardShows/0/cards On the card, value 1 (Health): no card of the deck is called \"5 of Heart\". Did you mean 5 of Hearts"));
+        Assert.Contains(Told(On(Health, "Dragon")), m => m.EndsWith("no card of the deck is called \"Dragon\", so nobody sees this value."));
+        // a word or a bar without a full counts only on its own cards
+        const string kind = """{"id": 1, "value": "if(this.Rank = 6, this.Kind, 3)", "look": "bar"}""";
+        Assert.Contains(Told(On(kind, "6 of Spades")), m => m.Contains("it shows words"));
+        Assert.DoesNotContain(Told(On(kind, "5 of Hearts")), m => m.Contains("it shows words"));
+    }
+
+    [Fact]
+    public void Two_values_may_share_a_place_on_different_cards()
+    {
+        const string attack = """{"id": 2, "value": "this.Attack", "look": "badge"}""";
+        Assert.Empty(Told(On(Health, "5 of Hearts"), On(attack, "6 of Spades", "7 of Hearts")));
+        Assert.Contains(Told(On(Health, "5 of Hearts"), attack), m => m.StartsWith("/cardShows/1/at") && m.Contains("where Health already is on 5 of Hearts, so"));
+    }
+
+    [Fact]
+    public void In_code_the_picked_cards_are_written_and_read_by_name()
+    {
+        var file = Node(Picked.Replace(" 6 of spades ", "6 of Spades"), On("""{"id": 2, "value": "this.Attack", "look": "badge", "at": "top"}"""));
+        var code = CodeWriter.Write(file);
+        Assert.Equal(new[] { "on_card(this.Health, look=liquid, cards=[\"5 of Hearts\", \"6 of Spades\"])", "on_card(this.Attack, look=badge, at=top, cards=[])" }, OnCard(code));
+        var back = CodeReader.Read(code);
+        Assert.Empty(back.Problems);
+        Assert.Equal(JsonSerializer.Serialize(Shows(file), Json), JsonSerializer.Serialize(Shows(back.Game), Json));
+        // as people write it too: one alone, and names as bare words
+        List<string>? Read(string cards) => Shows(CodeReader.Read(CodeWriter.Write(Node()) + $"\non_card(this.Health, cards={cards})").Game).Single().Cards;
+        Assert.Equal(new[] { "Extra Life" }, Read("\"Extra Life\""));
+        Assert.Equal(new[] { "Extra Life", "Scout" }, Read("[Extra_Life, \"Scout\"]"));
+        Assert.Null(Read("None"));
+        Assert.Contains("cards= takes the names of cards", Assert.Single(CodeReader.Read(CodeWriter.Write(Node()) + "\non_card(this.Health, cards=[7])").Problems).Message);
+        Assert.Contains("cards=[\"Captain\", \"Cannon\"]", CodeReference.Text);
+    }
+
+    [Fact]
+    public void An_answer_changes_the_one_on_the_same_cards_or_adds_one_for_others()
+    {
+        var file = Node(On(Health, "5 of Hearts"), On("""{"id": 2, "value": "this.Health", "look": "bar"}""", "6 of Spades"));
+        List<CardShow> Lay(string answer)
+        {
+            var result = CodeChanges.Apply(file, answer);
+            Assert.Empty(result.Problems);
+            return Shows(result.File!);
+        }
+
+        string Said(IEnumerable<CardShow> shows) => string.Join("; ", shows.Select(s => $"{s.Id} {s.Look} {string.Join(", ", s.Cards ?? new() { "all" })}"));
+        Assert.Equal("1 liquid 5 of Hearts; 2 number 6 of Spades", Said(Lay("on_card(this.Health, look=number, cards=[\"6 of Spades\"])")));
+        Assert.Equal("1 liquid 5 of Hearts, 7 of Hearts; 2 bar 6 of Spades", Said(Lay("on_card(this.Health, look=liquid, cards=[\"5 of Hearts\", \"7 of Hearts\"])")));
+        Assert.Equal("1 liquid 5 of Hearts; 2 bar 6 of Spades; 3 number 8 of Spades", Said(Lay("on_card(this.Health, look=number, cards=[\"8 of Spades\"])")));
+        // and a way to play has its own cards
+        var way = CodeChanges.Apply(file, "way_to_play(\"All\", \"Every card.\")\n\non_card(this.Health, look=bar, cards=[\"6 of Spades\", \"8 of Spades\"])");
+        Assert.Empty(way.Problems);
+        var played = Card_Game_Engine.Engine.Variants.VariantMerge.Apply(file, way.File!["variants"]![0]!["changes"]!.AsObject()).Game!;
+        Assert.Equal("1 liquid 5 of Hearts; 2 bar 6 of Spades, 8 of Spades", Said(Shows(played)));
+    }
 }

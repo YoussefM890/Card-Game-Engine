@@ -37,7 +37,10 @@ public static partial class GameChecker
                 continue;
             }
 
-            if (Expression.BuiltInFunctions.Contains(name.ToLowerInvariant()))
+            if (name.Equals("random", StringComparison.OrdinalIgnoreCase)) // v0.61: a game from before may have one, and it goes on as it did
+                checks.Add(new(CheckSeverityEnum.Warning, $"{title}: every game has a function random(from, to) now, a number by chance. This game's own is the one " +
+                                                          "that counts here. Give it another name to have both."));
+            else if (Expression.BuiltInFunctions.Contains(name.ToLowerInvariant()))
                 Error($"{title}: every game already has a function named {name.ToLowerInvariant()}(). Give this one another name.");
             if (functions.Count(f => string.Equals((f.Name ?? "").Trim(), name, StringComparison.OrdinalIgnoreCase)) > 1)
                 Error($"Two functions are named {name}. Give each function a name of its own.");
@@ -56,7 +59,8 @@ public static partial class GameChecker
 
             foreach (var twice in locals.GroupBy(l => l.Name.ToLowerInvariant()).Where(g => g.Key.Length > 0 && g.Count() > 1))
                 Error($"{title}: \"{twice.First().Name}\" names more than one of its inputs and parts. Give each its own name.");
-            if (checks.Count > before) continue;
+            if (checks.Skip(before).Any(x => !(x.Severity == CheckSeverityEnum.Warning && name.Equals("random", StringComparison.OrdinalIgnoreCase)))) continue;
+            before = checks.Count;
 
             // Types, and the formulas as any formula is checked (unknown variables, tables read without a row)
             // Each with the formula it is in (v0.50: the missing-name error keeps its "Go to")
@@ -124,7 +128,7 @@ public static partial class GameChecker
             return; // a game that can't be set up says so elsewhere
         }
 
-        var context = new ExpressionContext(room, GameSnapshot.LiveOf(room), room.Players.FirstOrDefault()?.Id);
+        var context = new ExpressionContext(room, GameSnapshot.LiveOf(room), room.Players.FirstOrDefault()?.Id).Drawing();
         foreach (var function in functions)
         {
             var loaded = room.Functions.Find(function.Name);
@@ -141,6 +145,10 @@ public static partial class GameChecker
                 catch (NothingYetException)
                 {
                     // reads something no rule has set yet: fine before the game starts
+                }
+                catch (ChanceException)
+                {
+                    // chance between two sample values (random(1, n) with n = 0): the game gives it others
                 }
                 catch (ExpressionException e)
                 {

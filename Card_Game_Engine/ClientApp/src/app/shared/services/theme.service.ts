@@ -15,10 +15,17 @@ export interface Appearance {
   animationSpeed?: string | null;
   /** v0.57: how much darker the game's own table picture is drawn, 0 to 90 (left out: as its text needs). */
   tableShade?: number | null;
-  /** v0.57: what the app makes a sound for (SOUND_EVENTS) → the sound played there: a file of the game's, one of the app's, "none". */
+  /** v0.57: what the app makes a sound for (SOUND_EVENTS, and what cards do besides: CARD_MOMENTS) → the sound played there: a file of the game's, one of the app's, "none". */
   sounds?: Record<string, string> | null;
+  /** v0.61: what the cards do (card-moves/animations.ts, ANIMATION_LINES) → how it is shown; left out: the app's way. */
+  animations?: Record<string, string> | null;
   /** v0.57: the tune at the table: a file of the game's, "none", or left out (the app's). */
   music?: string | null;
+  /**
+   * v0.57: resting the mouse on a card, or holding it with a finger, shows it big (CardZoomService). On unless switched off: by
+   * the player for themselves, or (v0.61) by the game for everybody at its table. A game only ever says false.
+   */
+  cardZoom?: boolean;
 }
 
 /** v0.57: how long the mouse rests on a card before it is shown big: what a player may choose, in seconds. */
@@ -29,8 +36,6 @@ export interface PlayerAppearance extends Appearance {
   reduceMotion?: boolean;
   /** Pointing at a card in a hand, row or column shows it fully, over its neighbours. Off unless chosen. */
   showHoveredCard?: boolean;
-  /** v0.57: resting the mouse on a card, or holding it with a finger, shows it big (CardZoomService). On unless switched off. */
-  cardZoom?: boolean;
   /** v0.57: how long the mouse rests on a card before that, in seconds (CARD_ZOOM_AFTER; left out: its usual). */
   cardZoomAfter?: number | null;
   /** Where the names of the table's cells show: "always" (left out), "empty" (only in empty cells) or "off". */
@@ -113,6 +118,8 @@ export interface ResolvedAppearance {
   reduceMotion: boolean;
   showHoveredCard: boolean;
   cardZoom: boolean;
+  /** v0.61: the game at the table has it off, whatever the player chose. */
+  cardZoomOffHere: boolean;
   cardZoomAfter: number;
   cellNames: CellNames;
 }
@@ -206,7 +213,8 @@ export class ThemeService {
       animationSpeed: pick(ANIMATION_SPEEDS, player.animationSpeed, game?.animationSpeed) ?? 'normal',
       reduceMotion: !!player.reduceMotion,
       showHoveredCard: !!player.showHoveredCard,
-      cardZoom: player.cardZoom !== false,
+      cardZoom: player.cardZoom !== false && game?.cardZoom !== false,
+      cardZoomOffHere: game?.cardZoom === false,
       cardZoomAfter: Math.min(CARD_ZOOM_AFTER.max, Math.max(CARD_ZOOM_AFTER.min, Number(player.cardZoomAfter) || CARD_ZOOM_AFTER.usual)),
       cellNames: CELL_NAMES.find(option => option.id === player.cellNames)?.id ?? 'always',
     };

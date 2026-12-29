@@ -28,6 +28,8 @@ export class AppearancePickerComponent {
   @Input() value: Appearance = {};
   /** What "Default" means here, e.g. "Game's choice" or "Theme's choice". */
   readonly defaultLabel = input('Default');
+  /** v0.61: a game chooses the speed of its cards with their animations (Look & sound). */
+  readonly speed = input(true);
   readonly valueChange = output<Appearance>();
 
   readonly themes: ThemeOption[] = THEMES;

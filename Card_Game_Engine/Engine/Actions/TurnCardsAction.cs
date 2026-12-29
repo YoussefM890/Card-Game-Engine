@@ -78,6 +78,7 @@ public class TurnCardsAction : IActionHandler
                     new("0", "No", "The others notice nothing"),
                 },
             },
+            Looks.MoveLooks.AnimationParameter(), Looks.MoveLooks.SoundParameter("Heard as the cards turn over"),
         },
     };
 
@@ -98,6 +99,7 @@ public class TurnCardsAction : IActionHandler
         var which = RetrievalUtils.GetStringParameterValue(parameters, P.Which);
         var me = context.UserId != null ? room.GetPlayerIdForUser(context.UserId) : null;
         var notice = RetrievalUtils.GetIntParameterValue(parameters, P.OthersNotice) != 0;
+        var look = Looks.MoveLooks.Of(action, context, "Turn Cards");
 
         // Cells somebody looked into without the others being told at which cards, and who sees what was looked at anyway
         var lookedInto = new Dictionary<int, (HashSet<int> Knows, bool Spectators)>();
@@ -119,8 +121,9 @@ public class TurnCardsAction : IActionHandler
                 Kind = CardMotionKindEnum.Flip, Step = room.MotionStep, From = cellId, To = cellId, Count = 1,
                 Index = cell.Cards.IndexOf(card), TopCard = CardTransfer.Of(card),
                 SeenBy = after, SeenBySpectators = afterSpectators,
-                SeenBefore = before, SeenBeforeBySpectators = beforeSpectators,
-                Under = cell.Cards.IndexOf(card) >= Room.ShownPlaces(cell) && (beforeSpectators || afterSpectators),
+                SeenBefore = before, SeenBeforeBySpectators = beforeSpectators, Look = look,
+                Under = (beforeSpectators || afterSpectators) && cell.Cards.IndexOf(card) is > 0 and var lies &&
+                        room.Players.Select(p => (int?)p.Id).Append(null).Any(viewer => lies >= room.ShownPlaces(cell, viewer)),
             });
             // v0.56: somebody sees it now who did not, and others still don't: they see that it was looked at
             if (!notice || after.All(before.Contains)) continue;
@@ -140,7 +143,7 @@ public class TurnCardsAction : IActionHandler
         void Peek(int? place, int cellId, HashSet<int> knows, bool spectators) => room.PendingMotions.Add(new RecordedMotion
         {
             Kind = CardMotionKindEnum.Peek, Step = room.MotionStep, From = cellId, To = cellId, Count = 1, Index = place,
-            SeenBy = knows, SeenBySpectators = spectators,
+            SeenBy = knows, SeenBySpectators = spectators, Look = look,
         });
     }
 }

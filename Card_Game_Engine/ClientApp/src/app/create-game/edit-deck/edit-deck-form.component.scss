@@ -75,3 +75,153 @@
   font-size: 14px;
   color: var(--text-muted);
 }
+
+// v0.61: the same cards as one: the checkbox and the line above the cards, the number on a card, and How many in its form
+.group-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  min-height: 40px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.many-mark {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  min-width: 26px;
+  padding: 2px 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text);
+  font: 700 13px/1.3 var(--font-body);
+  text-align: center;
+  pointer-events: none;
+}
+
+.how-many {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+
+  .tool-title {
+    margin: 0 6px 0 0;
+  }
+
+  // (never apart: on a narrow phone they go under the words together)
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  input {
+    width: 64px;
+    height: 40px;
+    padding: 0 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-1);
+    color: var(--text);
+    font: 600 16px var(--font-body);
+    text-align: center;
+    // (the buttons beside it do what the browser's small arrows would)
+    appearance: textfield;
+
+    &::-webkit-inner-spin-button {
+      appearance: none;
+    }
+
+    &:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+
+    &.wrong-number {
+      border-color: var(--danger);
+      outline-color: var(--danger);
+    }
+  }
+
+  .hint {
+    flex: 1 0 100%;
+    margin: 0;
+
+    // (nothing said: no gap either, but it stays there to be read out when it speaks)
+    &:empty {
+      margin-top: -8px;
+    }
+
+    &.warn {
+      color: var(--danger);
+    }
+  }
+}
+
+.round-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface-1);
+  color: var(--text);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+// v0.61: the values a card has on it: each on or off
+.values-on {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 14px 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: var(--surface-1);
+    color: var(--text-muted);
+    font: 600 14px var(--font-body);
+    cursor: pointer;
+
+    &.on {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 16%, var(--surface-1));
+      color: var(--text);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}

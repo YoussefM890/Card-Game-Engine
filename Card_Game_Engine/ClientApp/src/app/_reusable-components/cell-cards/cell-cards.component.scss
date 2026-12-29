@@ -101,6 +101,24 @@
   animation: reorder-lift 0.42s ease;
 }
 
+// v0.61: the game shows it fast, or not at all (the play screen sets data-pace while it draws the new order).
+.placed.reordering.quick {
+  transition-duration: 0.21s;
+  animation-duration: 0.21s;
+}
+
+// v0.61: a card that showed nothing until now (cell-cards.component, showsNow) has nothing to slide: it is there.
+// Also when a sort put it there: this stands below the rules of .reordering, which weigh the same.
+.placed.shows-now {
+  transition: none;
+  animation: none;
+}
+
+:host([data-pace="0"]) .placed {
+  transition: none;
+  animation: none;
+}
+
 @keyframes reorder-lift {
   50% {
     translate: 0 -22%;

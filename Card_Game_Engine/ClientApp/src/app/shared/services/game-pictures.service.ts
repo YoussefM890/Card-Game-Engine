@@ -29,15 +29,20 @@ export class GamePicturesService {
   /** Settled updates since the first deal (-1: not dealt yet). */
   private sinceDeal = -1;
   private endTaken = false;
+  /** v0.61: the game goes on by itself several times a second. Taking a picture holds the page up, on a phone for seconds, so it waits. */
+  private goesOn = false;
+  /** A picture that waits for the game to rest. */
+  private owed = false;
   private pictures: Blob[] = [];
   /** Pictures are taken one after another: a moment that settles while one is being taken waits its turn. */
   private queue: Promise<unknown> = Promise.resolve();
 
   /**
    * The play screen calls this whenever the board has settled (every move has landed).
-   * `started` / `ended` are the game's own flags; `cellsWithCards` how many cells hold cards now.
+   * `started` / `ended` are the game's own flags; `cellsWithCards` how many cells hold cards now; `goesOn`: a short timer runs.
    */
-  settled(table: HTMLElement | null, started: boolean, ended: boolean, cellsWithCards: number) {
+  settled(table: HTMLElement | null, started: boolean, ended: boolean, cellsWithCards: number, goesOn = false) {
+    this.goesOn = goesOn && !ended;
     const entryId = this.myGames.currentEntryId;
     if (!table || !entryId) return;
 
@@ -56,15 +61,16 @@ export class GamePicturesService {
       this.entryId = entryId;
       this.recording = true;
       this.sinceDeal = -1;
-      this.endTaken = false;
+      this.endTaken = this.owed = false;
       this.pictures = [];
     }
     if (!this.recording) return;
     // Games that deal with a button start on a table holding only the deck: count from the first real deal.
     if (this.sinceDeal >= 0 || cellsWithCards >= 2) this.sinceDeal++;
 
-    const takeNow = ended ? !this.endTaken : SHOT_AT_UPDATES.includes(this.sinceDeal);
-    if (!takeNow) return;
+    const due = ended ? !this.endTaken : SHOT_AT_UPDATES.includes(this.sinceDeal) || this.owed;
+    this.owed = due && this.goesOn;
+    if (!due || this.owed) return;
     if (ended) this.endTaken = true;
     this.queue = this.queue.then(() => this.take(table, entryId));
   }
@@ -76,6 +82,10 @@ export class GamePicturesService {
     // After the browser has painted the settled board, and without holding up the next move
     await new Promise(resolve => setTimeout(() => 'requestIdleCallback' in window
       ? (window as any).requestIdleCallback(resolve, {timeout: 2000}) : resolve(undefined), 250));
+    if (this.goesOn) {
+      this.owed = true;
+      return;
+    }
     try {
       const blob = await this.capture(table);
       if (!blob || this.entryId !== entryId) return;
@@ -93,6 +103,7 @@ export class GamePicturesService {
       pixelRatio: Math.min(1, WIDTH / rect.width),
       cacheBust: false,
       skipFonts: true,
+      includeStyleProperties: stylesInUse(table),
       // The end-of-game card would hide the final table; tooltips and menus would look odd; a message (toast,
       // banner, speech bubble) is of one moment and not part of how the game looks
       filter: node => !(node instanceof HTMLElement &&
@@ -101,6 +112,36 @@ export class GamePicturesService {
     });
     return new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.8));
   }
+}
+
+/** The style settings any style sheet or element of the page uses. One list for the page's life: the copy keeps the first list it gets. */
+const inUse: string[] = ['transform', 'opacity', 'filter'];
+
+/**
+ * What the picture has to copy of every element. All settings a browser knows (about 400) for each of some hundred
+ * elements freeze the table for seconds, and the ones no style ever sets look the same without being copied.
+ */
+function stylesInUse(table: HTMLElement): string[] {
+  const names = new Set(inUse);
+  const add = (style?: CSSStyleDeclaration) => {
+    for (const name of Array.from(style ?? [])) if (!name.startsWith('--')) names.add(name);
+  };
+  const read = (rules: CSSRuleList) => {
+    for (const rule of Array.from(rules) as any[]) {
+      add(rule.style);
+      if (rule.cssRules) read(rule.cssRules);
+    }
+  };
+  for (const sheet of Array.from(document.styleSheets)) {
+    try {
+      read(sheet.cssRules);
+    } catch {
+      // A style sheet from another site can't be read (a web font's: it only names the font)
+    }
+  }
+  table.querySelectorAll<HTMLElement>('[style]').forEach(element => add(element.style));
+  inUse.push(...Array.from(names).slice(inUse.length));
+  return inUse;
 }
 
 function whenVisible(): Promise<void> {

@@ -4,8 +4,8 @@ using Card_Game_Engine.Models.Global.Classes;
 namespace Card_Game_Engine.Engine.Running;
 
 /// <summary>
-/// A copy of everything playing changes: the board with its cards, variable values, started/ended, and the rules
-/// still waiting to run. Putting it back (<see cref="Restore"/>) returns the game exactly there, with everything a
+/// A copy of everything playing changes: the board with its cards, variable values, started/ended, what was said, and the
+/// rules still waiting to run. Putting it back (<see cref="Restore"/>) returns the game exactly there, with everything a
 /// move set off undone. Used by Undo, the debugger's Step back, and saved for nothing else (players, rules and
 /// buttons don't change while playing).
 /// </summary>
@@ -42,6 +42,12 @@ public sealed class GameState
     /// <summary>v0.60: the timers that were started, with what was left of each.</summary>
     private List<Card_Game_Engine.Engine.Timers.RunningTimer> _timers = new();
 
+    /// <summary>v0.61: how often chance had been asked: what came after it comes again (<see cref="Chance"/>).</summary>
+    private long _chance;
+
+    /// <summary>v0.61: what the game had said, with the banner at the top of each player's table.</summary>
+    private Said _said = Said.Nothing;
+
     /// <summary>v0.58: what each seat knew of the cards when this was saved, to read only.</summary>
     public Card_Game_Engine.Engine.Bots.SeatMemory? Memory => _memory;
 
@@ -57,7 +63,7 @@ public sealed class GameState
         room.EndText,
         room.Won,
         room.RuleService.Current?.Copy(),
-        room.Log.Step) { _memory = room.Memory?.Copy(), _ending = room.Ending, _timers = room.Timers.Saved() };
+        room.Log.Step) { _memory = room.Memory?.Copy(), _ending = room.Ending, _timers = room.Timers.Saved(), _chance = room.Chance.Asked, _said = room.Said };
 
     /// <summary>The values as they were, to read only.</summary>
     public VariableStore Values => _variables;
@@ -72,6 +78,8 @@ public sealed class GameState
         room.RestoreEnd(_ended, _endTitle, _endText, _won, _ending);
         room.RuleService.Current = _run?.Copy();
         if (timers) room.Timers.PutBack(_timers);
+        room.Chance.PutBack(_chance);
+        room.TakeBackMessages(_said);
         room.Log.RestoreStep(_logStep);
         if (!room.IsPretend) room.Memory = _memory?.Copy();
         // The board jumps there: nothing to animate (but first it plays what it was sent: AnimationBusyUntil stays).

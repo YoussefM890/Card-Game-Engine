@@ -107,7 +107,7 @@ internal static class StressTestChecks
                                          (a.Id != SetVariable || (a.Parameters.FirstOrDefault(p => p.Id == (int)ActionParameterEnum.Value)?.Value ?? "")
                                          .Trim().ToLowerInvariant() is var value && value != start &&
                                          !(start == "false" && value == "no") && !(start == "true" && value == "yes")));
-            if (!isSet)
+            if (!isSet && !StartValues.IsFormula(variable, game.Players ?? new()))
                 checks.Add(new(CheckSeverityEnum.Tip,
                     $"Yes/No variable \"{variable.Name}\" is never set by any rule, so it stays " +
                     $"\"{(variable.InitialValue == "true" ? "Yes" : "No")}\". If it marks something done once (a swap, " +

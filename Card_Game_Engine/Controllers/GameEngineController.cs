@@ -305,6 +305,9 @@ public class GameEngineController : Hub
         await room.Gate.WaitAsync();
         try
         {
+            // v0.61: a game starts once: a second press (a double click, or a page that has not heard of the start yet)
+            // would run its start again on the table it has just set up. Restart and the lobby set it up anew first.
+            if (triggerId == (int)TriggerEnum.GameStart && room.Started) return;
             if (await RefusedWhilePaused(room)) return;
             // Buttons (negative ids) only work for players who see them and while their condition holds.
             if (triggerId < 0)

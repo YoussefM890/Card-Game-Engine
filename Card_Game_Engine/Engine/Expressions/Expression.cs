@@ -114,6 +114,23 @@ public class ExpressionContext
     {
         var copy = Copy();
         copy.Row = row;
+        copy.MayDraw = false; // (a table's cell is worked out again each time something reads it)
+        return copy;
+    }
+
+    /// <summary>
+    /// v0.61: whether chance may be asked here (random(1, 6), list.random). Only what is worked out once, when it is needed, says
+    /// so: a step's boxes, a start value, a timer's time. Everything else is worked out again and again (a condition, a look, what
+    /// counts for bots) and would give something else each time: chance is refused wherever nobody said that it may be asked.
+    /// </summary>
+    public bool MayDraw { get; private set; }
+
+    /// <summary>v0.61: the same context where chance may be asked (<see cref="MayDraw"/>).</summary>
+    public ExpressionContext Drawing()
+    {
+        if (MayDraw) return this;
+        var copy = Copy();
+        copy.MayDraw = true;
         return copy;
     }
 
@@ -153,7 +170,15 @@ public class ExpressionContext
     /// current card, row, current player or named items: a function reads those only as inputs, so its answer
     /// depends on its inputs and the game alone.
     /// </summary>
-    public ExpressionContext ForFunction() => new(Room, State, Me, picks: Picks, picking: Picking) { InFunction = true };
+    public ExpressionContext ForFunction() => new(Room, State, Me, picks: Picks, picking: Picking) { InFunction = true, MayDraw = MayDraw };
+
+    /// <summary>The same with the function's inputs.</summary>
+    public ExpressionContext ForFunction(IReadOnlyList<string> names, IReadOnlyList<ExprValue> values)
+    {
+        var inside = ForFunction();
+        for (var i = 0; i < values.Count; i++) inside.Locals = new FormulaLocal(names[i], values[i]) { Next = inside.Locals };
+        return inside;
+    }
 
     /// <summary>The same context for one owner of a variable (its player or team).</summary>
     public ExpressionContext ForOwner(VariableDefinition def, int owner) => def.Scope switch
@@ -299,8 +324,9 @@ public class ExprValue
     public bool IsPlayer => Kind == ValueKind.Player || Def?.Type == VariableTypeEnum.Player;
 
     public static ExprValue OfCard(Card? card) => new() { Kind = ValueKind.Card, Card = card, IsNothing = card == null };
-    public static ExprValue OfCell(int cell) => new() { Kind = ValueKind.Cell, Number = cell };
-    public static ExprValue OfPlayer(int id) => new() { Kind = ValueKind.Player, Text = id.ToString(CultureInfo.InvariantCulture), Def = PlayerDef };
+    public static ExprValue OfCell(int cell) => cell is >= 0 and < Most ? Cells[cell] : new() { Kind = ValueKind.Cell, Number = cell };
+    public static ExprValue OfPlayer(int id) => id is >= 0 and < MostPlayers ? People[id] : Person(id);
+    private static ExprValue Person(int id) => new() { Kind = ValueKind.Player, Text = id.ToString(CultureInfo.InvariantCulture), Def = PlayerDef };
     public static ExprValue OfTeam(string name) => new() { Kind = ValueKind.Team, Text = name };
 
     /// <summary>The row of a table a row value is (null: not a row).</summary>
@@ -389,8 +415,17 @@ public class ExprValue
         _ => Number != null || Bool != null ? ToString() : $"\"{ToString()}\"",
     };
 
-    public static ExprValue Of(double n) => new() { Number = n };
-    public static ExprValue Of(bool b) => new() { Bool = b };
+    public static ExprValue Of(double n) => n is >= -1 and < Most && n == (int)n && (n != 0 || !double.IsNegative(n)) ? Whole[(int)n + 1] : new() { Number = n };
+    public static ExprValue Of(bool b) => b ? Yes : No;
+
+    // Yes, no, small numbers and cells are what nearly every formula works with, and a value never changes once made: one of each
+    // is enough (a bot that thinks works out thousands of formulas a second, and all those values had to be cleared away again)
+    private const int Most = 256;
+    private static readonly ExprValue Yes = new() { Bool = true }, No = new() { Bool = false };
+    private static readonly ExprValue[] Whole = Enumerable.Range(-1, Most + 1).Select(n => new ExprValue { Number = n }).ToArray();
+    private const int MostPlayers = 32;
+    private static readonly ExprValue[] People = Enumerable.Range(0, MostPlayers).Select(Person).ToArray();
+    private static readonly ExprValue[] Cells = Enumerable.Range(0, Most).Select(n => new ExprValue { Kind = ValueKind.Cell, Number = n }).ToArray();
     public static ExprValue OfText(string t) => new() { Text = t };
 
     /// <summary>A stored variable value, typed by its definition.</summary>
@@ -1153,6 +1188,14 @@ public static partial class Expression
 
         private Node ParseArgument()
         {
+            // v0.61: here.path(up, until c => c.count > 0)
+            if (Peek is { Kind: TokenKind.Word } word && word.Text.ToLowerInvariant() is "until" or "while" && _pos + 2 < _tokens.Count &&
+                _tokens[_pos + 1].Kind == TokenKind.Word && _tokens[_pos + 2].Kind == TokenKind.Arrow)
+            {
+                _pos++;
+                return Made(new Stop(string.Equals(word.Text, "until", StringComparison.OrdinalIgnoreCase), (Lambda)ParseArgument()));
+            }
+
             if (Peek is not { Kind: TokenKind.Word } item || _pos + 1 >= _tokens.Count || _tokens[_pos + 1].Kind != TokenKind.Arrow)
                 return ParseExpression();
             _pos += 2;
@@ -1430,6 +1473,10 @@ public static partial class Expression
             // the rank of an empty pile, and a 1 was not above one.
             if (def is { Type: VariableTypeEnum.Enum } && (a.IsNothing || b.IsNothing))
                 return a.IsNothing && b.IsNothing ? (0, true) : (a.AsNumber().CompareTo(b.AsNumber()), false);
+
+            // v0.61: no cell (past the edge of the board) is no cell of the board
+            if (a is { Kind: ValueKind.Cell, IsNothing: true } || b is { Kind: ValueKind.Cell, IsNothing: true })
+                return (null, a.IsNothing && b.IsNothing);
 
             if (def != null)
             {
@@ -1731,7 +1778,7 @@ public static partial class Expression
         public static readonly string[] Known =
         {
             "max", "min", "sum", "avg", "count", "cards", "rank", "suit", "abs", "total", "adds", "odd", "even", "mod",
-            "from", "players", "teams", "if", "range", "list", "cell",
+            "from", "players", "teams", "if", "range", "list", "cell", "random",
         };
 
         public Call(string name, List<Node> args) => (_name, _args) = (name, args);
@@ -1816,6 +1863,10 @@ public static partial class Expression
                     for (var n = first; n <= last; n++) numbers.Add(ExprValue.Of(n));
                     return ExprValue.OfList(numbers, FormulaType.Number);
                 }
+                case "random":
+                    // random(1, 6): a whole number from 1 to 6 by chance (a game from before v0.61 may have a function of that name)
+                    if (context.Room.Functions.Find(_name) is { } own) return Asked(own, _args.Select(a => EvalTyped(a, context)).ToList(), context);
+                    return RandomNumber(_args, context);
                 case "list":
                 {
                     // list(9, 10, 11): a list of the values given (a list among them gives its items)
@@ -2002,6 +2053,7 @@ public static partial class Expression
 
         public override FormulaType Infer(TypeEnv env)
         {
+            if (_name == "random") return env.Schema.Function(_name) != null ? env.OfCall(_name, _args) : env.OfRandom(_args);
             var types = _args.Select((a, i) => a is Lambda each
                 ? _name is "total" or "adds" && i == 0 ? env.EachCard(each, _name) : env.Misplaced(each)
                 : _name is "list" or "if" ? env.Typed(a) : a.Infer(env)).ToList();

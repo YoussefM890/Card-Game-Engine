@@ -14,7 +14,20 @@ public static partial class Expression
             var parser = new Parser(Tokenize(text), text);
             var root = parser.ParseExpression();
             parser.ExpectEnd();
-            return OnlyNumbers(root) ? root.Evaluate(null!).AsNumber() : null;
+            return FixedNumber(root);
+        }
+        catch (Exception e) when (e is ExpressionException or NullReferenceException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The same for a part of a formula.</summary>
+    private static double? FixedNumber(Node part)
+    {
+        try
+        {
+            return OnlyNumbers(part) ? part.Evaluate(null!).AsNumber() : null;
         }
         catch (Exception e) when (e is ExpressionException or NullReferenceException)
         {

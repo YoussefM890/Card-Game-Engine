@@ -246,7 +246,7 @@ public static class CellMoves
     /// <summary>A cell that says nothing: the grid leaves it out.</summary>
     private static bool IsPlain(JsonObject cell) =>
         cell["visibility"] == null && cell["mergeTo"] == null && !IsUnused(cell) && Text(cell["label"]) is not { Length: > 0 } &&
-        Text(cell["layout"]) is not { Length: > 0 } && Text(cell["take"]) is not { Length: > 0 } && cell["reorder"]?.ToString() != "true" &&
+        Text(cell["layout"]) is not { Length: > 0 } && Text(cell["lastCard"]) is not { Length: > 0 } && Text(cell["take"]) is not { Length: > 0 } && cell["reorder"]?.ToString() != "true" &&
         Text(cell["outline"]) is not { Length: > 0 } && Text(cell["shownWhen"]) is not { Length: > 0 };
 
     /// <summary>What a cell doesn't say itself (its label, who sees it, how its cards lie, which may be taken) it takes from a part of it.</summary>
@@ -262,7 +262,7 @@ public static class CellMoves
 
         Take("label", "label");
         Take("visibility", SeenBy);
-        Take("layout", "layout", "reorder");
+        Take("layout", "layout", "lastCard", "reorder");
         Take("take", "take");
         Take("outline", "outline");
         Take("shownWhen", "shownWhen");
@@ -341,6 +341,7 @@ public static class CellMoves
             {
                 Names = FormulaNames,
                 HoldsACell = cells.Contains,
+                OwnColumn = Card_Game_Engine.Engine.Tables.GameTables.ColumnsOfCells(TableList).Contains,
                 NewNumber = newNumber,
             };
         }

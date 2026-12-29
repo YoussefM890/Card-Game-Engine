@@ -26,6 +26,19 @@ public static class SoundCatalog
     };
 
     /// <summary>
+    /// v0.61: what cards do that the app has no sound of its own for: a game may put one on it all the same
+    /// (<see cref="GameAppearance.Sounds"/>). Left out: silent, but cards that are dealt or turned over are heard as one that slides.
+    /// </summary>
+    public static readonly IReadOnlyList<AppSound> Moments = new AppSound[]
+    {
+        new("card.deal", "Cards are dealt"), new("card.turn", "A card turns over"), new("card.sort", "Cards are put in order"),
+        new("card.value", "A number on a card changes"),
+    };
+
+    /// <summary>Everything a game may put a sound on.</summary>
+    public static IEnumerable<AppSound> Heard => Events.Concat(Moments);
+
+    /// <summary>
     /// Sounds a game names: in its rules, messages, effects and moves, or for one of the events. Of some there are several,
     /// numbered. A game keeps the name (fire_1), so one that is here stays and a new one gets the next number.
     /// </summary>

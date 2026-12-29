@@ -13,6 +13,8 @@ export class GridItem {
   topCard?: Card
   /** Layouts that show several cards: the cards from the top down (null for a pile). */
   cards?: Card[] | null
+  /** v0.61: of a pile, the cards that show through the ones on them, which have nothing behind them, from the top down (null: none). */
+  under?: Card[] | null
   /** How many cards the cell holds. */
   count?: number
   label?: string | null
@@ -25,6 +27,8 @@ export class GridItem {
   coveredBy?: number | null
   /** Layout name (scatter, fan, row, grid, cascade); null = pile. */
   layout?: string | null
+  /** v0.61: "anywhere" when the last card of a scatter lies anywhere (each card then says where); null = in the middle. */
+  lastCard?: string | null
   /** "any": players may take any card of this cell. */
   take?: string | null
   /** v0.39: this viewer may drag the cell's cards into their own order (sent by the server). */

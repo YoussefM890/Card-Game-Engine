@@ -68,7 +68,8 @@ export const listed = (words: string[]): string =>
 /** What a new rule starts with: 10 seconds, or half of the time of a timer that is that short. */
 export function usualLeft(timer: TimerDefinition | null): string {
   const seconds = plainNumber(timer?.time);
-  return seconds !== null && seconds > 1 && seconds <= 10 ? String(Math.floor(seconds / 2)) : '10';
+  if (seconds === null || seconds <= 0 || seconds > 10) return '10';
+  return String(seconds >= 2 ? Math.floor(seconds / 2) : Math.round(seconds * 50) / 100);
 }
 
 /** Every step that starts it says for how long, and it is no question's limit: its own time counts nowhere (the engine: TimerActionParams.StepsSayTheTime). */

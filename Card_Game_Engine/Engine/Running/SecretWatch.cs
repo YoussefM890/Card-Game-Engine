@@ -80,8 +80,8 @@ public sealed partial class SecretWatch : IDisposable
         {
             var place = cell.Cards.FindIndex(c => c.Id == id);
             if (place < 0) continue;
-            // Of a pile only the top card shows
-            Seen = !_room.CanSee(cell.Cards[place], cell, _player) || (place > 0 && !CellLayouts.ShowsSeveral(cell.Layout));
+            // Of a pile only the top card shows, and what shows through it
+            Seen = !_room.CanSee(cell.Cards[place], cell, _player) || (place > 0 && place >= _room.ShownPlaces(cell, _player));
             return;
         }
     }

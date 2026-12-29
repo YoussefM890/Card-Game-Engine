@@ -61,6 +61,14 @@ export const MOVE_MS = {
   peek: 1100,
 } as const;
 
+/** v0.61: so long a card glides that no timer made move, in ms at normal speed (MoveTiming.GlideMs). Nothing waits for it. */
+export const GLIDE_MS = 300;
+
+/** "slow" / "normal" / "fast" as a time multiplier (same as the server). */
+export function speedFactor(speed: string | null | undefined): number {
+  return speed === 'slow' ? 1.6 : speed === 'fast' ? 0.55 : 1;
+}
+
 /** A card that shatters trembles for this share of its time, then it breaks. */
 export const BREAKS_AT = .2;
 /** Nothing is left of a burning card after this share of its time. Then the light goes out and the last sparks fly. */

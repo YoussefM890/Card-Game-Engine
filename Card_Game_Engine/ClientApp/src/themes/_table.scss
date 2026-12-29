@@ -110,8 +110,9 @@
   }
 }
 
-// A pile of such cards has no edges of paper under its top one
-.pile-edge:has(+ app-card .see-through),
+// A pile of such cards has no edges of paper under its top one (v0.61: nor under the lowest one that shows through it)
+.grid-item:not(.through) > .pile-edge:has(+ app-card .see-through),
+.pile-edge:has(~ .under > app-card:last-of-type .see-through),
 .pile-edge:has(+ app-card .card.sideways) {
   visibility: hidden;
 }
@@ -262,11 +263,21 @@
     animation: card-value-low 0.9s ease-in-out infinite;
   }
 
+  // With nothing behind the card there is no card to cut a look of the whole card to its shape (v0.61)
+  .see-through > &:not(.outside) {
+    border-radius: 8%/6%;
+  }
+
   &.outside {
     inset: auto;
     overflow: visible;
     z-index: 2;
   }
+}
+
+// v0.61: a card with a frame (--frame: how thick, on a card 100 wide and 133 high): its picture stands inside it
+.framed > :first-child {
+  scale: calc(1 - var(--frame) / 50) calc(1 - var(--frame) * 0.015);
 }
 
 // v0.59: what a card is just now, frozen or asleep (shared/card-values/card-states.ts). Only shifted and faded, never drawn again.

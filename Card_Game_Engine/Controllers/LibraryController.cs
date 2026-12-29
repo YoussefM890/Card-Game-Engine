@@ -5,7 +5,9 @@ using Card_Game_Engine.Engine.Checks;
 using Card_Game_Engine.Engine.Files;
 using Card_Game_Engine.Engine.Variants;
 using Card_Game_Engine.Engine.Variables;
+using Card_Game_Engine.Models.Global;
 using Card_Game_Engine.Models.Global.Classes;
+using Card_Game_Engine.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Card_Game_Engine.Controllers;
@@ -43,6 +45,10 @@ public partial class LibraryController : ControllerBase
 
     [HttpGet("can-add")]
     public object CanAdd() => new { canAdd = SourceFolder != null };
+
+    /// <summary>v0.61: what is wrong with each game that doesn't work any more, by its id (empty: all work).</summary>
+    [HttpGet("problems")]
+    public Task<Dictionary<string, string>> Problems([FromServices] LibraryHealth health) => Task.Run(health.Problems);
 
     public record AddRequest(string Title, string? Description, List<string>? Tags, JsonElement Game,
         List<string>? Pictures)
@@ -117,6 +123,7 @@ public partial class LibraryController : ControllerBase
                 .Where(t => t!.GetValue<string>().Length > 0).ToArray()),
             ["pictures"] = new JsonArray(pictures.Select(p => (JsonNode?)p).ToArray()),
             ["added"] = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+            ["updated"] = AppVersion.Now,
         };
         if (seats.Max() > seats.Min()) entry["playersMax"] = seats.Max();
         var existing = index.Select((n, i) => (n, i)).FirstOrDefault(x => x.n?["id"]?.GetValue<string>() == id);

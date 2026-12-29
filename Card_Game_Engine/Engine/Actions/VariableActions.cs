@@ -74,10 +74,13 @@ internal static class VariableActionParams
         AppliesToScopes = new() { VariableScopeEnum.Team }, // v0.53
     };
 
-    /// <summary>The formula context of an action: the live state, "me" = the player who acted.</summary>
+    /// <summary>
+    /// The formula context of an action: the live state, "me" = the player who acted. A step's box may ask chance (v0.61), so a
+    /// step works each box out once each time it runs: what it needs twice it keeps.
+    /// </summary>
     public static ExpressionContext Formulas(ActionContext context) =>
-        new(context.Room, GameSnapshot.LiveOf(context.Room),
-            context.UserId != null ? context.Room.GetPlayerIdForUser(context.UserId) : null);
+        new ExpressionContext(context.Room, GameSnapshot.LiveOf(context.Room),
+            context.UserId != null ? context.Room.GetPlayerIdForUser(context.UserId) : null).Drawing();
 
     /// <summary>The variable an action names, or throws with a readable message.</summary>
     public static VariableDefinition GetVariable(Action action, Room room, string actionName)

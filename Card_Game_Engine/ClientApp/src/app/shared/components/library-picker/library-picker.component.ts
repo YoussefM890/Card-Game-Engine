@@ -7,6 +7,8 @@ import {MatTooltip} from "@angular/material/tooltip";
 import {DialogHeaderComponent} from "../../../_reusable-components/dialog-header/dialog-header.component";
 import {LibraryGame, LibraryService} from "../../services/library.service";
 import {GameThumbComponent} from "../game-thumb/game-thumb.component";
+import {LibraryStateComponent} from "../library-state/library-state.component";
+import {findInLibrary, searchWords} from "../../functions/game-search";
 
 /** What the host chose: a library game, to play as it is or to change in the builder. */
 export interface LibraryPick {
@@ -20,7 +22,7 @@ export interface LibraryPick {
  */
 @Component({
   selector: 'app-library-picker',
-  imports: [FormsModule, MatDialogContent, MatButton, MatIcon, MatTooltip, DialogHeaderComponent, GameThumbComponent],
+  imports: [FormsModule, MatDialogContent, MatButton, MatIcon, MatTooltip, DialogHeaderComponent, GameThumbComponent, LibraryStateComponent],
   template: `
     <app-dialog-header icon="collections_bookmark" title="Ready-made games"></app-dialog-header>
     <mat-dialog-content class="content">
@@ -34,7 +36,7 @@ export interface LibraryPick {
       }
       <div class="games">
         @for (game of shown(); track game.id) {
-          <article class="game">
+          <article [class.old]="library.problems()?.[game.id]" class="game">
             <app-game-thumb [pictures]="library.pictureUrls(game)" class="thumb"></app-game-thumb>
             <div class="about">
               <h3>{{ game.title }}</h3>
@@ -43,6 +45,7 @@ export interface LibraryPick {
                 @for (tag of game.tags; track tag) {
                   <span class="tag">{{ tag }}</span>
                 }
+                <app-library-state [game]="game"></app-library-state>
               </div>
               <p>{{ game.description }}</p>
             </div>
@@ -77,6 +80,8 @@ export interface LibraryPick {
     }
     .thumb { border-radius: 8px; overflow: hidden; }
     .about { min-width: 0; }
+    .old .thumb, .old h3, .old p { opacity: 0.5; }
+    .old .thumb { filter: grayscale(0.6); }
     h3 { margin: 0 0 2px; font-size: 16px; }
     .meta { font-size: 12px; opacity: 0.8; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .tag { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border-strong); }
@@ -95,11 +100,7 @@ export class LibraryPickerComponent implements OnInit {
 
   searchText = '';
   search = signal('');
-  shown = computed(() => {
-    const text = this.search().trim().toLowerCase();
-    return this.library.games().filter(g => !text ||
-      [g.title, g.description, ...(g.tags ?? [])].some(part => part.toLowerCase().includes(text)));
-  });
+  shown = computed(() => findInLibrary(this.library.games(), {words: searchWords(this.search()), players: null, tag: null}));
 
   ngOnInit() {
     this.library.load();

@@ -89,12 +89,23 @@
             </mat-form-field>
           }
 
+          <!-- v0.61: a starting value written as a formula, worked out once when the game starts -->
+          @if (isStartWritten(variable)) {
+            <mat-form-field appearance="fill">
+              <mat-label>{{ variable.value.type === types.Cell ? 'Starting cell' : 'Starting value' }}</mat-label>
+              <input appFormulaInk data-chance="yes" formControlName="initialValue" matInput [inkTakes]="startTakes(variable)"
+                     [placeholder]="startExample(variable)" spellcheck="false">
+              <app-formula-switch (switched)="switchStart(variable)" [formula]="true" matSuffix pickTip="A plain value instead"/>
+              <mat-hint>{{ isOption(variable) ? 'The host chooses it: pick a value' : 'Once, as the game starts' }}</mat-hint>
+            </mat-form-field>
+          } @else {
           <!-- Each editor has its own field, so the label always sits correctly -->
           @switch (variable.value.type) {
             @case (types.Number) {
               <mat-form-field appearance="fill">
                 <mat-label>Starting value</mat-label>
                 <input formControlName="initialValue" matInput type="number">
+                @if (!isOption(variable)) { <app-formula-switch (switched)="switchStart(variable)" matSuffix [writeTip]="'Write a formula instead, e.g. ' + startExample(variable)"/> }
               </mat-form-field>
             }
             @case (types.Boolean) {
@@ -104,6 +115,7 @@
                   <mat-option value="true">Yes</mat-option>
                   <mat-option value="false">No</mat-option>
                 </mat-select>
+                @if (!isOption(variable)) { <app-formula-switch (switched)="switchStart(variable)" matSuffix [writeTip]="'Write a formula instead, e.g. ' + startExample(variable)"/> }
               </mat-form-field>
             }
             @case (types.Enum) {
@@ -114,6 +126,7 @@
                     <mat-option [value]="'' + option.id">{{ option.name }}</mat-option>
                   }
                 </mat-select>
+                @if (!isOption(variable)) { <app-formula-switch (switched)="switchStart(variable)" matSuffix [writeTip]="'Write a formula instead, e.g. ' + startExample(variable)"/> }
               </mat-form-field>
             }
             @case (types.Player) {
@@ -125,6 +138,7 @@
                     <mat-option [value]="'' + player.id">{{ player.role }}</mat-option>
                   }
                 </mat-select>
+                @if (!isOption(variable)) { <app-formula-switch (switched)="switchStart(variable)" matSuffix [writeTip]="'Write a formula instead, e.g. ' + startExample(variable)"/> }
               </mat-form-field>
             }
             @case (types.PlayerList) {
@@ -136,6 +150,7 @@
                     <mat-option [value]="'' + player.id">{{ player.role }}</mat-option>
                   }
                 </mat-select>
+                <app-formula-switch (switched)="switchStart(variable)" matSuffix [writeTip]="'Write a formula instead, e.g. ' + startExample(variable)"/>
               </mat-form-field>
             }
             @case (types.Cell) {
@@ -146,9 +161,11 @@
                         matTooltip="Choose on the board" type="button">
                   <mat-icon>grid_on</mat-icon>
                 </button>
+                <app-formula-switch (switched)="switchStart(variable)" matSuffix [writeTip]="'Write a formula instead, e.g. ' + startExample(variable)"/>
                 <mat-hint>Empty = no cell</mat-hint>
               </mat-form-field>
             }
+          }
           }
         </div>
 

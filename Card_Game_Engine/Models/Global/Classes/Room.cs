@@ -74,6 +74,27 @@ public class Room
     /// <summary>Messages rules sent since the last game update; sent (and cleared) with the next one.</summary>
     public List<Card_Game_Engine.Engine.Actions.GameMessage> PendingMessages { get; } = new();
 
+    /// <summary>v0.61: what the game said so far, and what of it stands at the top of the table.</summary>
+    public Said Said { get; private set; } = Said.Nothing;
+
+    /// <summary>Counts the messages of this room. Never back, also not by Undo: a number is one message for good.</summary>
+    private int _messages;
+
+    /// <summary>The game says something: it goes out with the next game update.</summary>
+    public void Say(Card_Game_Engine.Engine.Actions.GameMessage message)
+    {
+        message = message with { Number = ++_messages };
+        PendingMessages.Add(message);
+        Said = Said.With(message, Players.Select(p => p.Id));
+    }
+
+    /// <summary>Back to what was said then (Undo, Step back); what came after it and wasn't sent yet never is.</summary>
+    internal void TakeBackMessages(Said said)
+    {
+        Said = said;
+        PendingMessages.RemoveAll(m => m.Number > said.Last);
+    }
+
     /// <summary>v0.57: sounds rules asked for (Play Sound), waiting for the next game update like the messages.</summary>
     public List<Card_Game_Engine.Engine.Actions.GameSound> PendingSounds { get; } = new();
 
@@ -185,6 +206,11 @@ public class Room
     /// <summary>Where the room's chance comes from (shuffles, bots, random seats): Simulate's seed gives each game its own.</summary>
     public Random Random { get; set; } = Random.Shared;
 
+    /// <summary>v0.61: the same chance as formulas ask it (random(1, 6), .random), which comes again when a move is taken back.</summary>
+    public Chance Chance => _chance ??= new Chance(this);
+
+    private Chance? _chance;
+
     // ---- Bots that think ahead (v0.58) ----
 
     /// <summary>
@@ -295,7 +321,7 @@ public class Room
             Rules = Rules, _rulePaths = _rulePaths, _ruleNumbers = _ruleNumbers,
             Players = Players, ManualTriggers = ManualTriggers, Modules = Modules, Teams = Teams, Variables = Variables,
             Columns = Columns, Permissions = Permissions, Functions = Functions, FormulaNames = FormulaNames,
-            GameName = GameName, Appearance = Appearance, Board = Board, SavedGame = SavedGame, TimerDefinitions = TimerDefinitions,
+            GameName = GameName, Appearance = Appearance, Pictures = Pictures, Board = Board, SavedGame = SavedGame, TimerDefinitions = TimerDefinitions,
         };
         foreach (var (id, value) in Options) pretend.Options[id] = value;
         foreach (var (id, value) in TimerTimes) pretend.TimerTimes[id] = value;
@@ -377,6 +403,9 @@ public class Room
     /// <summary>The timers that were started, and the room's time they run on: it passes only while the game goes on (Services/RoomClocks).</summary>
     public Card_Game_Engine.Engine.Timers.RunningTimers Timers { get; private set; } = new(new Card_Game_Engine.Engine.Timers.GameTime());
 
+    /// <summary>v0.61: the cards timers moved just now: a tap still counts for a card that went on while the tap was on its way.</summary>
+    public Card_Game_Engine.Engine.Picks.TimerMoves TimerMoves { get; private set; } = new();
+
     /// <summary>Another clock under the room's time (tests move one by hand).</summary>
     public void UseClock(Func<DateTime> wall) => Timers = new(new Card_Game_Engine.Engine.Timers.GameTime(wall));
 
@@ -414,6 +443,8 @@ public class Room
         if (Timer(timerId) is not { } timer || !HostMaySet(timer)) return "The time of that timer can't be changed.";
         if (double.IsNaN(seconds) || seconds < 0 || seconds > Card_Game_Engine.Engine.Timers.TimerDefinition.MostSeconds)
             return $"{timer.Shown}: choose a time up to 24 hours, or no limit.";
+        if (seconds is > 0 and < Card_Game_Engine.Engine.Timers.TimerDefinition.ShortUnder)
+            return $"{timer.Shown}: choose a second or more, or no limit.";
         if (seconds != 0 && seconds != timer.PlainSeconds && StepsSayTheTime(timer))
             return $"{timer.Shown}: the game says how long it runs each time it starts. Choose that, or no limit.";
         if (seconds == timer.PlainSeconds) TimerTimes.Remove(timerId);
@@ -690,8 +721,11 @@ public class Room
             setupProblems.Add($"The deck can't be set up, so the game has no cards: {e.Message}");
         }
 
+        LayLastCards();
         GameNumber++;
+        Said = Said.Nothing;
         PendingMotions.Clear();
+        TimerMoves = new();
         Table.Forget(); // (AnimationBusyUntil stays: the browsers still play what they were sent, then this)
 
         Players = createGame.Players;
@@ -711,6 +745,7 @@ public class Room
         Ended = false;
         AllowUndo = createGame.AllowUndo;
         _undo.Clear();
+        Chance.Forget();
         Log.Clear();
         Debugger?.ClearHistory();
         RuleService.StartOver();
@@ -733,17 +768,18 @@ public class Room
         Notes.Clear();
         NotesChanged = true;
         Appearance = createGame.Appearance;
-        Board = createGame.Board;
+        Board = Card_Game_Engine.Engine.Appearance.BoardSettings.ForTable(createGame.Board);
         // Kept as cleaned, so a restart or the host's reload gets the same pictures back
         file.Pictures = createGame.Pictures = Pictures = Card_Game_Engine.Engine.Appearance.GamePictures.Clean(createGame.Pictures, setupProblems);
         file.Files = createGame.Files = Files = Card_Game_Engine.Engine.Files.GameFiles.Clean(createGame.Files, setupProblems);
         file.Effects = createGame.Effects = Effects = Card_Game_Engine.Engine.Effects.GameEffects.Clean(createGame.Effects, setupProblems);
         setupProblems.AddRange(openingProblems);
         FormulaNames = Expression.MultiWordNames(Players, Teams, Variables.Concat(Columns.All));
-        ResetVariables();
+        PlainStarts();
         (CardValues, var problems) = CardValueTable.Build(this);
         setupProblems.AddRange(problems);
         SetCardInfo();
+        StartValues.WorkOut(this, starting: false); // (a formula may read the cards' values)
         CardShows = new Card_Game_Engine.Engine.CardShows.CardShowValues(this, createGame.CardShows);
         _playerCells = PlayerCells.Of(this);
         return setupProblems;
@@ -895,7 +931,15 @@ public class Room
     /// Puts every variable back to its starting value (at game creation and at Game Start). An option starts with
     /// the value chosen in the lobby; a Player option set to Random gets a random seat each time.
     /// </summary>
-    public void ResetVariables()
+    /// <param name="starting">The game starts now: a starting value that asks chance (v0.61, random(1, 6)) is worked out, once.</param>
+    public void ResetVariables(bool starting = false)
+    {
+        PlainStarts();
+        StartValues.WorkOut(this, starting);
+    }
+
+    /// <summary>Every variable at its plain starting value, the options at what the host chose.</summary>
+    private void PlainStarts()
     {
         VariableValues = VariableStore.Initial(Variables, Players, Teams);
         foreach (var def in Variables.Where(Asking.IsOption))
@@ -974,6 +1018,7 @@ public class Room
                 OwnerId = OwnerOf(item),
                 TopCard = cards.TopCard,
                 Cards = cards.Cards,
+                Under = cards.Under,
                 Count = cards.Count,
                 Label = item.Label,
                 Unused = item.Unused,
@@ -981,6 +1026,7 @@ public class Room
                 SpanRows = item.SpanRows,
                 CoveredBy = item.CoveredBy,
                 Layout = item.Layout == CellLayoutEnum.Pile ? null : CellLayouts.Name(item.Layout),
+                LastCard = item.Spots == null ? null : CellLayouts.Name(item.LastCard),
                 Take = item.Take == CellTakeEnum.Top ? null : CellLayouts.Name(item.Take),
                 CanReorder = CanReorder(item, playerId),
                 Quiet = !item.Unused && IsQuiet(item),
@@ -997,15 +1043,24 @@ public class Room
     {
         // A face-down card is sent without anything that identifies it (not even its id, which would let
         // a player follow a card they saw earlier): the browser only learns there is a card.
-        CardTransfer Seen(Card card) =>
-            DetermineCardVisibility(card, item, playerId) ? CardTransfer.Of(card) : CardTransfer.FaceDown();
+        CardTransfer Seen(Card card)
+        {
+            var seen = DetermineCardVisibility(card, item, playerId) ? CardTransfer.Of(card) : CardTransfer.FaceDown();
+            seen.At = item.Spots?.Of(card.Id); // (it says where a card lies, never which one: CardSpots)
+            return seen;
+        }
 
         var topCard = item.Cards.FirstOrDefault();
         // Layouts that spread the cards out get as many as they show, from the top (each by the same rule).
         var shown = CellLayouts.ShowsSeveral(item.Layout)
             ? item.Cards.Take(CellLayouts.ShownCount(item.Layout)).Select(Seen).ToList()
             : null;
-        return new CellCards(item.Id, topCard == null ? null : shown?[0] ?? Seen(topCard), shown, item.Cards.Count);
+        // v0.61: of a pile those that show through the cards on them
+        var through = shown == null ? ShownPlaces(item, playerId) : 1;
+        return new CellCards(item.Id, topCard == null ? null : shown?[0] ?? Seen(topCard), shown, item.Cards.Count)
+        {
+            Under = through > 1 ? item.Cards.Take(through).Skip(1).Select(Seen).ToList() : null,
+        };
     }
 
     /// <summary>
@@ -1015,9 +1070,10 @@ public class Room
     public List<TableStepView> GetTransferSteps(string userId)
     {
         var playerId = GetPlayerIdForUser(userId);
-        var moved = PendingMotions.Select(m => m.Step).ToHashSet();
-        var steps = new List<TableStepView>(Table.Pending.Count);
-        foreach (var step in Table.Pending)
+        var played = Card_Game_Engine.Engine.Looks.Staging.Of(this);
+        var moved = played.Motions.Select(m => m.Step).ToHashSet();
+        var steps = new List<TableStepView>(played.Steps.Count);
+        foreach (var step in played.Steps)
         {
             var cells = new List<CellCards>();
             var sorted = false;
@@ -1029,7 +1085,7 @@ public class Room
                 var after = CardsOf(change.After, playerId);
                 if (after.LooksLike(before)) continue;
                 cells.Add(after);
-                sorted |= after.SortedFrom(before);
+                sorted |= after.SortedFrom(before, Pictures);
                 foreach (var card in before.Seen) had[card.Id] = card;
                 if (Opens(change)) (opens ??= new()).Add(change.After.Id);
             }
@@ -1047,9 +1103,10 @@ public class Room
             }
 
             // A card this viewer saw before the step and still sees, telling other numbers
-            var changing = CardShows is not { Shows.Count: > 0 } shows ? 0 : cells.SelectMany(c => c.Seen)
-                .Where(card => had.ContainsKey(card.Id)).Select(card => shows.ChangeMs(had[card.Id].Shows, card.Shows)).DefaultIfEmpty(0).Max();
-            steps.Add(new TableStepView(step.Step, cells, sorted, changing, opens, scores is { Count: > 0 } ? scores : null));
+            var changes = CardShows is not { Shows.Count: > 0 } shows ? new() : cells.SelectMany(c => c.Seen)
+                .Where(card => had.ContainsKey(card.Id)).Select(card => shows.ChangeOf(had[card.Id].Shows, card.Shows)).ToList();
+            steps.Add(new TableStepView(step.Step, cells, sorted, changes.Select(c => c.Ms).DefaultIfEmpty(0).Max(), opens, scores is { Count: > 0 } ? scores : null,
+                step.Sorting?.Animation ?? 0, sorted ? step.Sorting?.Sound : null, changes.Any(c => c.Later)));
         }
 
         return MotionTiming.ValueTimes(steps);
@@ -1134,8 +1191,9 @@ public class Room
         // Too much to watch: the board jumps to the end, so there is nothing to play
         if (Table.TooMany) return new();
         var playerId = GetPlayerIdForUser(userId);
-        var motions = new List<CardMotion>(PendingMotions.Count);
-        foreach (var motion in PendingMotions)
+        var played = Card_Game_Engine.Engine.Looks.Staging.Of(this);
+        var motions = new List<CardMotion>(played.Motions.Count);
+        foreach (var motion in played.Motions)
         {
             if (motion.Kind == CardMotionKindEnum.Flip)
             {
@@ -1144,7 +1202,7 @@ public class Room
                 var after = playerId is { } a ? motion.SeenBy.Contains(a) : motion.SeenBySpectators;
                 if (before != after)
                     motions.Add(new CardMotion(motion.Kind, motion.Step, motion.From, motion.To, 1, motion.Under ? null : motion.TopCard,
-                        Index: motion.Index, FaceUp: after));
+                        Index: motion.Index, FaceUp: after, Sound: motion.Look.Sound, Animation: motion.Look.Animation));
                 continue;
             }
 
@@ -1153,13 +1211,13 @@ public class Room
                 // Only for those who see the card neither before nor after: that it was looked at, never what it is
                 if (playerId is { } o ? !motion.SeenBefore.Contains(o) && !motion.SeenBy.Contains(o)
                         : !motion.SeenBeforeBySpectators && !motion.SeenBySpectators)
-                    motions.Add(new CardMotion(motion.Kind, motion.Step, motion.From, motion.To, 1, null, Index: motion.Index));
+                    motions.Add(new CardMotion(motion.Kind, motion.Step, motion.From, motion.To, 1, null, Index: motion.Index, Animation: motion.Look.Animation));
                 continue;
             }
 
             if (motion.Effect is { } effect)
             {
-                if (effect.View(this, playerId, on => LaysAt(on, motion.Step)) is { } view)
+                if (effect.View(this, playerId, on => LaysAt(on, motion.Step, played.Steps)) is { } view)
                     motions.Add(new CardMotion(motion.Kind, motion.Step, -1, null, 0, null, Part: motion.Part, Effect: view));
                 continue;
             }
@@ -1172,23 +1230,24 @@ public class Room
                 (playerId is { } id ? landed.SeenBy.Contains(id) : landed.SeenBySpectators)
                     ? landed.Card
                     : CardTransfer.FaceDown()).ToList();
-            var (places, landsAt) = PlacesOf(motion);
+            var (places, landsAt) = PlacesOf(motion, played.Steps);
             motions.Add(new CardMotion(motion.Kind, motion.Step, motion.From, motion.To, motion.Count, card,
                 motion.Seconds, cards, Places: places, LandsAt: landsAt, Flying: motion.Flying,
                 Leaves: motion.Look.Leaves, Travels: motion.Look.Travels, Lands: motion.Look.Lands, Part: motion.Part,
                 Spread: motion.Spread, OffPile: motion.OffPile, Swap: motion.Swap,
                 Faces: motion.Shown?.Select(shown =>
                     (playerId is { } v ? shown.SeenBy.Contains(v) : shown.SeenBySpectators) ? shown.Card : CardTransfer.FaceDown()).ToList(),
-                Picker: motion.Picker, Sound: motion.Look.Sound));
+                Picker: motion.Picker, Sound: motion.Look.Sound, Animation: motion.Look.Animation, Hushed: motion.Look.Hushed,
+                GlideMs: motion.Look.Animation == Card_Game_Engine.Engine.Looks.MoveLooks.Glides ? motion.GlideMs : 0));
         }
 
         return motions;
     }
 
     /// <summary>v0.59: where the card of an effect lay before its step: the effect plays first, then what else the step does.</summary>
-    private (int Cell, int Place) LaysAt(Card_Game_Engine.Engine.Effects.EffectOn on, int step)
+    private static (int Cell, int Place) LaysAt(Card_Game_Engine.Engine.Effects.EffectOn on, int step, IReadOnlyList<Card_Game_Engine.Engine.Running.TableStep> steps)
     {
-        foreach (var change in Table.Pending.FirstOrDefault(s => s.Step == step)?.Cells ?? new())
+        foreach (var change in steps.FirstOrDefault(s => s.Step == step)?.Cells ?? new())
             if (change.Before.Cards.FindIndex(card => card.Id == on.CardId) is var place && place >= 0) return (change.Before.Id, place);
         return (on.Cell!.Value, on.Place);
     }
@@ -1197,9 +1256,9 @@ public class Room
     /// Where a move's cards lay before its step and lie after it (places in the cell, 0 = top, never which cards they
     /// are). One action may make several moves, so this is read off the table around the whole step.
     /// </summary>
-    private (List<int>? From, List<int>? To) PlacesOf(RecordedMotion motion)
+    private static (List<int>? From, List<int>? To) PlacesOf(RecordedMotion motion, IReadOnlyList<Card_Game_Engine.Engine.Running.TableStep> steps)
     {
-        var changes = Table.Pending.FirstOrDefault(s => s.Step == motion.Step)?.Cells;
+        var changes = steps.FirstOrDefault(s => s.Step == motion.Step)?.Cells;
         List<int>? Find(GridItem? cell) => cell == null
             ? null
             : motion.CardIds.Select(id => cell.Cards.FindIndex(card => card.Id == id)).ToList();
@@ -1211,11 +1270,19 @@ public class Room
     }
 
     /// <summary>
-    /// How many cards of a cell, from the top, its picture on a board has: every card of a spread-out cell (up to its
-    /// most), the top card of a pile. What lies under them nobody is shown, whatever their visibility (see CardsOf).
+    /// How many cards of a cell, from the top, are on this viewer's board (null = a spectator): every card of a spread-out cell
+    /// (up to its most), the top card of a pile and what shows through it (v0.61, <see cref="SeeThrough"/>). What lies under
+    /// them the viewer is not shown, whatever its visibility (see CardsOf).
     /// </summary>
-    public static int ShownPlaces(GridItem cell) =>
-        Math.Min(cell.Cards.Count, CellLayouts.ShowsSeveral(cell.Layout) ? CellLayouts.ShownCount(cell.Layout) : 1);
+    public int ShownPlaces(GridItem cell, int? playerId)
+    {
+        if (cell.Cards.Count < 2 || CellLayouts.ShowsSeveral(cell.Layout)) return Math.Min(cell.Cards.Count, CellLayouts.ShownCount(cell.Layout));
+        return !SeeThrough.May(cell.Cards[0], Pictures) ? 1 : SeeThrough.Shown(cell.Cards, Pictures, card => CanSee(card, cell, playerId));
+    }
+
+    /// <summary>v0.61: the most cards of a cell that anybody may be shown now.</summary>
+    public int MostPlaces(GridItem cell) => CellLayouts.ShowsSeveral(cell.Layout)
+        ? Math.Min(cell.Cards.Count, CellLayouts.ShownCount(cell.Layout)) : SeeThrough.MayShow(cell.Cards, Pictures);
 
     /// <summary>v0.60: how fast cards move for this person: a player's own choice, else the game's (who only watches keeps nobody waiting).</summary>
     public string? MoveSpeedOf(string userId) =>
@@ -1233,13 +1300,14 @@ public class Room
     };
 
     /// <summary>
-    /// v0.56: whose board shows the card's face when it lies at this place of the cell (0 = top): of a pile only the top card
-    /// is there to see, whatever the visibility of those under it.
+    /// v0.56: whose board shows the card's face where it lies in the cell (<paramref name="place"/>, 0 = top): of a pile only the
+    /// top card and what shows through it are there to see, whatever the visibility of those under them.
     /// </summary>
-    public (HashSet<int> Players, bool Spectators) ShownTo(Card card, GridItem cell, int place) =>
-        place >= (CellLayouts.ShowsSeveral(cell.Layout) ? CellLayouts.ShownCount(cell.Layout) : 1)
-            ? (new(), false)
-            : (PlayersWhoSee(card, cell), CanSee(card, cell, null));
+    public (HashSet<int> Players, bool Spectators) ShownTo(Card card, GridItem cell, int place)
+    {
+        bool Shown(int? viewer) => place < ShownPlaces(cell, viewer) && CanSee(card, cell, viewer);
+        return place < 0 || place >= MostPlaces(cell) ? (new(), false) : (Players.Where(p => Shown(p.Id)).Select(p => p.Id).ToHashSet(), Shown(null));
+    }
 
     /// <summary>The players who see the card face up where it lies.</summary>
     public HashSet<int> PlayersWhoSee(Card card, GridItem cell)
@@ -1295,7 +1363,28 @@ public class Room
         var card = cards[from];
         cards.RemoveAt(from);
         cards.Insert(to, card);
+        ThrowAnew(Grid[cellId]);
+        LayLastCards();
         return true;
+    }
+
+    /// <summary>
+    /// v0.61: after every change of the table: where another card is the last one of a cell now, it lies somewhere else
+    /// (<see cref="CardSpots"/>). Nobody looks at a pretend room.
+    /// </summary>
+    public void LayLastCards()
+    {
+        if (IsPretend || !CardContainerService.HasSpots) return;
+        foreach (var cell in Grid) cell.Spots?.Lay(cell.Cards);
+    }
+
+    /// <summary>
+    /// v0.61: the cards of this cell were put in another order where they lie. When somebody may not see them all, every one
+    /// gets a new spot, whatever the order is now: one that stayed where it was would be known again.
+    /// </summary>
+    public void ThrowAnew(GridItem cell)
+    {
+        if (cell.Spots != null && !cell.Cards.All(card => CanSee(card, cell, null))) cell.Spots.Forget();
     }
 
     private bool SeesSpecific(List<int> players, List<int> teams, int? playerId) =>

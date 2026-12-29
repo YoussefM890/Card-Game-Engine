@@ -29,6 +29,6 @@ public sealed record WayBack(int Player, GameState To, GameState Start, HashSet<
 
     /// <summary>Who sees which card on the board now.</summary>
     public static HashSet<(int Player, int Card)> FacesOn(Room room) => room.Grid
-        .SelectMany(cell => cell.Cards.Take(CellLayouts.ShowsSeveral(cell.Layout) ? CellLayouts.ShownCount(cell.Layout) : 1)
-            .SelectMany(card => room.PlayersWhoSee(card, cell).Select(player => (player, card.Id)))).ToHashSet();
+        .SelectMany(cell => room.Players.SelectMany(player => cell.Cards.Take(room.ShownPlaces(cell, player.Id))
+            .Where(card => room.CanSee(card, cell, player.Id)).Select(card => (player.Id, card.Id)))).ToHashSet();
 }

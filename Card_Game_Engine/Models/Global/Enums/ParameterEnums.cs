@@ -128,4 +128,7 @@ public enum ActionParameterEnum
 
     /// <summary>Call a Vote: the choices or players nobody can vote for.</summary>
     LeaveOut = 80,
+
+    /// <summary>v0.61: how a step's cards move, turn, swap, ... (Engine/Looks/MoveLooks): as the game, normal, fast, glow, none. Looks only.</summary>
+    CardAnimation = 90,
 }

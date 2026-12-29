@@ -323,12 +323,15 @@ public class NameTests(ITestOutputHelper output)
         foreach (var check in after) output.WriteLine($"  check {check.Severity}: {check.Message}");
         // v0.49: a choice that was also a variable's name (a Phase "Turn" and game.Turn) is warned about; with every name
         // made unique that warning is gone, by design
+        // v0.61: what is said of Player 1 isn't said again of the Player 2 a way to play adds; of "Zq1" and Player 2 it is (Aim Test)
         static bool SharedWord(GameCheck c) => c.Message.Contains("is also the name of");
+        static bool OncePerSeat(GameCheck c) => c.Message.StartsWith("Variant ") && c.Message.Contains("has no cell only they can see");
         // v0.60: a called suit or color with another name than the cards' own no longer matches them: the rename said so
         // (Unsure), and the checker says it about a function that compares the two
-        bool ToldBefore(GameCheck c) => unsure > 0 && c.Message.Contains("is not a choice of variable");
-        var expected = before.Where(c => !SharedWord(c)).Select(c => c.Severity).OrderBy(s => s).ToList();
-        Assert.Equal(expected, after.Where(c => !ToldBefore(c)).Select(c => c.Severity).OrderBy(s => s));
+        // v0.61: the same for a column's name that stayed as it was, because another table has one of that name (Snake)
+        bool ToldBefore(GameCheck c) => unsure > 0 && (c.Message.Contains("is not a choice of variable") || c.Message.Contains(": A row of "));
+        var expected = before.Where(c => !SharedWord(c) && !OncePerSeat(c)).Select(c => c.Severity).OrderBy(s => s).ToList();
+        Assert.Equal(expected, after.Where(c => !ToldBefore(c) && !OncePerSeat(c)).Select(c => c.Severity).OrderBy(s => s));
 
         // The bots play the game with the renames that need no person: a word that is also another thing's name
         // may be copied from one to the other by name (a variable takes a card's suit), and a person decides those
@@ -340,7 +343,7 @@ public class NameTests(ITestOutputHelper output)
         }
 
         changed = safe.Deserialize<global::CreateGame>(Json)!;
-        Assert.Equal(expected, GameChecker.Check(changed).Where(c => !SharedWord(c)).Select(c => c.Severity).OrderBy(s => s));
+        Assert.Equal(expected, GameChecker.Check(changed).Where(c => !SharedWord(c) && !OncePerSeat(c)).Select(c => c.Severity).OrderBy(s => s));
         // A fixed seed (v0.53): see CellMovesTests.A_shuffled_Library_game_plays_the_same_and_shuffles_back
         var games = name == "rummy-51" ? 1 : 10;
         var report = Simulator.Run(changed, new SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300, VaryOptions: true, Seed: 3));

@@ -183,7 +183,7 @@ public class CodeReaderTests
         var read = CodeReader.Read(CodeWriter.Write(json));
         Assert.True(read.Ok, string.Join("\n", read.Problems));
         var game = JsonSerializer.Deserialize<CreateGame>(read.Game.ToJsonString(), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
-        var games = name == "rummy-51" ? 1 : 60; // a Rummy 51 bot game can take minutes when the whole suite runs
+        var games = Simulation.LibraryGamesTests.GamesOf(name, 60); // a Rummy 51 bot game can take minutes when the whole suite runs
         var options = new Card_Game_Engine.Engine.Simulation.SimulationOptions(Games: games, MaxMoves: 20000, TimeLimitSeconds: 300, VaryOptions: true);
         var report = Card_Game_Engine.Engine.Simulation.Simulator.Run(game, options);
         // Rummy 51: a random bot game can run past the time limit, from its own file too (LibraryGamesTests and
@@ -202,7 +202,7 @@ public class CodeReaderTests
             Assert.Empty(problems);
             Assert.Empty(warnings);
             var more = Card_Game_Engine.Engine.Simulation.Simulator.Run(played!,
-                new Card_Game_Engine.Engine.Simulation.SimulationOptions(Games: name == "rummy-51" ? 1 : 30, MaxMoves: 20000, TimeLimitSeconds: 300, VaryOptions: true));
+                new Card_Game_Engine.Engine.Simulation.SimulationOptions(Games: Simulation.LibraryGamesTests.GamesOf(name, 30), MaxMoves: 20000, TimeLimitSeconds: 300, VaryOptions: true));
             if (name == "rummy-51") Assert.Equal(0, more.Stuck + more.Crashed);
             else Assert.Equal(more.Games, more.Finished);
         }

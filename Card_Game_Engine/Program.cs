@@ -33,6 +33,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 });
 
 builder.Services.AddSingleton<RoomsService>();
+builder.Services.AddSingleton<LibraryHealth>();     // whether each Library game still works
 builder.Services.AddSingleton<IUserIdProvider, PlayerIdentity>(); // people keep their seat across reconnects
 builder.Services.AddHostedService<DroppedPlayersSweep>();         // removes people who dropped and never came back
 builder.Services.AddSingleton<GameBroadcaster>();   // sends game state (used by the hub and by bots)

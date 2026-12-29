@@ -69,7 +69,7 @@ public partial class RuleService
             }
 
             if (!_room.IsPretend) _room.Seats.GameStarts();
-            _room.ResetVariables();
+            _room.ResetVariables(starting: true);
             _room.Started = true;
             startBefore = GameSnapshot.CopyOf(_room);
         }
@@ -274,7 +274,7 @@ public partial class RuleService
             // v0.52: name the rules that kept starting each other (those that ran again and again at the end)
             var looping = LoopingRules(run);
             Console.WriteLine($"Room {_room.Id}: more than {MaxChainedActions} chained actions, stopped: {looping}.");
-            _room.PendingMessages.Add(new Card_Game_Engine.Engine.Actions.GameMessage(
+            _room.Say(new Card_Game_Engine.Engine.Actions.GameMessage(
                 "Rules stopped",
                 $"The rules ran more than {MaxChainedActions} actions in a row: {looping}, so they were stopped. " +
                 "Make one of them wait for a value the others' changes can't give (the checker names such rules).",
@@ -299,7 +299,9 @@ public partial class RuleService
             run.GroupBefore = null;
         }
 
-        before = run.GroupBefore ?? GameSnapshot.CopyOf(_room);
+        // (v0.61: only what a rule or the debugger compares with later is worth a copy of everything)
+        var watched = _room.Debugger != null || AnyRuleWatches();
+        before = run.GroupBefore ?? (watched ? GameSnapshot.CopyOf(_room) : GameSnapshot.LiveOf(_room));
         if (run.Group != null) run.GroupBefore = before;
 
         // Each action is its own animation step on the board; those of one "at the same time" block are one step (v0.56)
@@ -320,6 +322,7 @@ public partial class RuleService
         var valuesBefore = run.WayBack == null ? null : _room.VariableValues.Frozen();
         _room.Table.Before();
         ExecuteAction(next, run.UserId);
+        _room.LayLastCards();
         if (run.WayBack is { } way && !KeepsWayBack(run, way, next, valuesBefore!)) run.WayBack = null; // v0.59
         if (run.WayBack == null) ForgetTimeUsed(run);
         _room.Table.After(_room.MotionStep);
@@ -344,8 +347,21 @@ public partial class RuleService
         run.Group = null;
         run.GroupBefore = null;
 
-        if (!run.OnlyTells) QueueTriggered(run, before);
+        if (!run.OnlyTells && watched) QueueTriggered(run, before);
         return true;
+    }
+
+    /// <summary>
+    /// v0.61: whether any rule starts by itself when something changes. Where all of them start with the game or a player's
+    /// action, a step sets off nothing. (Rules inside others are looked at when they are reached, without the state before.)
+    /// </summary>
+    private bool AnyRuleWatches()
+    {
+        foreach (var rule in _room.Rules)
+        foreach (var trigger in rule.Triggers)
+            if (trigger.Id != (int)TriggerEnum.GameStart && EngineRegistry.GetTrigger(trigger.Id) != null)
+                return true;
+        return false;
     }
 
     /// <summary>Queues the rules whose triggers match the change from <paramref name="before"/> to now.</summary>

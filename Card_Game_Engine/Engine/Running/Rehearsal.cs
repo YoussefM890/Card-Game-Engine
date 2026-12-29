@@ -5,8 +5,11 @@ using Card_Game_Engine.Models.Global.Classes;
 
 namespace Card_Game_Engine.Engine.Running;
 
-/// <summary>A card on its way: the cell and the place it leaves (0 = the top), and the cell it goes to.</summary>
-public sealed record CardWay(int From, int Place, int To);
+/// <summary>
+/// A card on its way: the cell and the place it leaves (0 = the top), and the cell it goes to. v0.61: Fast: it flies twice as
+/// fast (<see cref="MoveLooks.Quick"/>).
+/// </summary>
+public sealed record CardWay(int From, int Place, int To, bool Fast = false);
 
 /// <summary>
 /// What a tap would move first (v0.56): a card (or a cell, Index null) clicked for an action, the confirm of the picks
@@ -116,7 +119,11 @@ public sealed class Rehearsal
         }
 
         foreach (var start in PickEngine.View(stage, player)?.Starts ?? new())
-        foreach (var card in start.Cards) yield return (card.Cell, card.Index, start.ActionId, start.StartsWith == (int)ActionStartEnum.DoubleClick, true);
+        {
+            foreach (var card in start.Cards) yield return (card.Cell, card.Index, start.ActionId, start.StartsWith == (int)ActionStartEnum.DoubleClick, true);
+            foreach (var cell in start.Cells) yield return (cell, null, start.ActionId, false, true);
+        }
+
         foreach (var button in stage.ManualTriggers.Where(t => t.IsButton && t.Picks.Count == 0 && stage.IsManualTriggerAvailable(t, player)))
             yield return (null, null, button.Id, false, true);
     }
@@ -154,15 +161,16 @@ public sealed class Rehearsal
         }
 
         // Only cards that set off at once, with nothing before them (a pause, a shuffle, a card turning over)
-        var motions = stage.PendingMotions;
+        var motions = Staging.Of(stage).Motions;
         if (_chance.Used || watch.Seen || motions.Count == 0 || motions.Any(m => m.Kind != CardMotionKindEnum.Move || m.Swap || Special(m.Look))) return null;
-        var cards = motions.SelectMany(m => m.CardIds.Select(id => (Id: id, m.To))).ToList();
+        var cards = motions.SelectMany(m => m.CardIds.Select(id => (Id: id, m.To, Fast: m.Look.Animation == MoveLooks.Quick))).ToList();
         if (cards.Count > MostCards || cards.Any(c => c.To == null || !lay.ContainsKey(c.Id))) return null;
-        return cards.Select(c => new CardWay(lay[c.Id].Cell, lay[c.Id].Place, c.To!.Value)).ToList();
+        return cards.Select(c => new CardWay(lay[c.Id].Cell, lay[c.Id].Place, c.To!.Value, c.Fast)).ToList();
     }
 
     /// <summary>A look that doesn't begin with a card flying off to where it goes.</summary>
-    private static bool Special(MoveLook look) => look.Vanishes || look.Travels is MoveLooks.PicksUp or MoveLooks.ShownBig;
+    private static bool Special(MoveLook look) =>
+        look.Vanishes || look.Travels is MoveLooks.PicksUp or MoveLooks.ShownBig || MoveLooks.IsInstant(look.Animation);
 
     /// <summary>The stage as the game is now.</summary>
     private static void Set(Room stage, Moment moment, int player, Draft? draft)

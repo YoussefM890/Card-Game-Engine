@@ -11,7 +11,18 @@ namespace Card_Game_Engine.Engine.Timers;
 /// </summary>
 public sealed class TimerDefinition
 {
-    public const double LeastSeconds = 1, MostSeconds = 24 * 60 * 60;
+    /// <summary>
+    /// v0.61: 0.2 seconds, five times a second. With less a tap (0.1 s to the server and back) comes a step late, most phones
+    /// can't draw each step any more, and one room keeps too much of a small server busy. One that says less runs this long.
+    /// </summary>
+    public const double LeastSeconds = 0.2, MostSeconds = 24 * 60 * 60;
+
+    /// <summary>
+    /// v0.61: one that runs shorter than this is a short timer (<see cref="RunningTimer.IsShort"/>), the beat of a game that
+    /// goes on by itself: nobody can read or answer it, so it is shown nowhere, makes no sound and ends without a grace (as one
+    /// the game shows nowhere does: <see cref="ClockView.IsKnown"/>).
+    /// </summary>
+    public const double ShortUnder = 1;
 
     public int Id { get; set; }
 
@@ -86,10 +97,10 @@ public sealed class TimerDefinition
 
     /// <summary>
     /// The host may set another time in the lobby. Also where the game says 0 (no limit): then the host can switch the clock on.
-    /// (Whether that would change anything hangs on the rules: Room.HostMaySet.)
+    /// (Whether that would change anything hangs on the rules: Room.HostMaySet.) v0.61: not of a short one, which players know nothing of.
     /// </summary>
     [JsonIgnore]
-    public bool HostMaySet => HostSets != false && PlainSeconds is >= 0;
+    public bool HostMaySet => HostSets != false && PlainSeconds is 0 or >= ShortUnder;
 
     /// <summary>Whether this is the timer a step, a question or a formula names (its id or its name).</summary>
     public bool Is(string? named) => named != null && (named.Trim() == Id.ToString() ||

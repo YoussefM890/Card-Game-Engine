@@ -58,7 +58,7 @@ public class BrokenRuleTests
         Assert.Contains(game.Room.PendingProblems, p => p.Contains("Move Cards"));
     }
 
-    private static TestGame FormulaGame(string condition) => new($$"""
+    private static TestGame ConditionGame(string condition) => new($$"""
         {
           "width": 2, "height": 1, "startingPosition": 0,
           "modules": ["variables"],
@@ -67,15 +67,15 @@ public class BrokenRuleTests
           "startingDeck": [{"value": 5, "suit": 1}, {"value": 6, "suit": 4}],
           "rules": [
             {"triggers": [{"id": 0, "parameters": []}], "actions": [{"id": 6, "parameters": [{"id": 12, "value": "1"}, {"id": 9, "value": "1"}]}], "rules": []},
-            {"description": "Score", "triggers": [{"id": 4, "parameters": [{"id": 13, "value": "{{condition}}"}]}],
+            {"description": "Score", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "{{condition}}"}, {"id": 11, "value": "1"}]}],
              "actions": [{"id": 2, "parameters": [{"id": 1, "value": "0"}, {"id": 2, "value": "1"}]}], "rules": []}]
         }
         """);
 
     [Fact]
-    public void The_formula_trigger_understands_new_style_formulas()
+    public void A_condition_over_a_variable_and_a_cell_starts_its_rule()
     {
-        var game = FormulaGame("game.Phase = 1 and cards(1) = 0");
+        var game = ConditionGame("game.Phase = 1 and cards(1) = 0");
         game.Room.RuleService.FireTriggerIfFound(0);
         Assert.Single(game.Room.Grid[1].Cards);
         Assert.Empty(game.Room.PendingProblems);
@@ -84,9 +84,9 @@ public class BrokenRuleTests
     [Fact]
     public void A_formula_that_gives_no_true_or_false_is_reported_not_thrown()
     {
-        var game = FormulaGame("{not a condition}");
+        var game = ConditionGame("{not a condition}");
         game.Room.RuleService.FireTriggerIfFound(0);
         Assert.Empty(game.Room.Grid[1].Cards);
-        Assert.Contains(game.Room.PendingProblems, p => p.Contains("Score"));
+        Assert.Contains(game.Room.PendingProblems, p => p.Contains("A rule's condition") && p.Contains("not a condition"));
     }
 }

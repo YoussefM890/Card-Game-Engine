@@ -61,7 +61,7 @@ public sealed class FormulaSchema
 
     public GameFunction? Function(string name) => Functions.FirstOrDefault(f => Same(f.Name, name));
 
-    private readonly Dictionary<GameFunction, FormulaType> _answers = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<GameFunction, (FormulaType Gives, bool Chance)> _answers = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<GameFunction> _working = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>
@@ -70,24 +70,33 @@ public sealed class FormulaSchema
     /// itself never ends, which the checker says. Unknown (fits anywhere) when the formula can't be read or its
     /// type can't be told.
     /// </summary>
-    public FormulaType AnswerOf(GameFunction function)
+    public FormulaType AnswerOf(GameFunction function) => Told(function).Gives;
+
+    /// <summary>
+    /// v0.61: whether a function asks chance (random(1, 6), list.random), itself or through one it calls: then it may be asked only
+    /// where they may.
+    /// </summary>
+    public bool AsksChance(GameFunction function) => Told(function).Chance;
+
+    /// <summary>What a function answers, and whether it asks chance for it.</summary>
+    internal (FormulaType Gives, bool Chance) Told(GameFunction function)
     {
         if (_answers.TryGetValue(function, out var known)) return known;
-        if (!_working.Add(function)) return FormulaType.Calling;
-        FormulaType gives;
+        if (!_working.Add(function)) return (FormulaType.Calling, false);
+        (FormulaType Gives, bool Chance) told;
         try
         {
-            gives = Expression.AnswerType(function, this);
+            told = Expression.AnswerType(function, this);
         }
         finally
         {
             _working.Remove(function);
         }
 
-        if (ReferenceEquals(gives, FormulaType.Calling)) gives = FormulaType.Unknown;
+        if (ReferenceEquals(told.Gives, FormulaType.Calling)) told.Gives = FormulaType.Unknown;
         // Worked out while another function was still open, it may lean on that one's unfinished answer: not kept
-        if (_working.Count == 0) _answers[function] = gives;
-        return gives;
+        if (_working.Count == 0) _answers[function] = told;
+        return told;
     }
 
     /// <summary>The column a name means ("Seats.Hand", or "Hand" when one table has it); null: none, or two do.</summary>
@@ -113,7 +122,8 @@ public sealed class FormulaSchema
         return string.Join(", ", kind switch
         {
             FormulaKind.Card => _columns.All.Select(c => c.Name).Concat(Own(VariableScopeEnum.Card)).Append("cell"),
-            FormulaKind.Cell => new[] { "cards", "top", "count" }.Concat(Columns(ColumnTypeEnum.Cell, ColumnTypeEnum.Cells)),
+            FormulaKind.Cell => new[] { "cards", "top", "count" }.Concat(Columns(ColumnTypeEnum.Cell, ColumnTypeEnum.Cells)).Concat(Expression.PlaceWords)
+                .Distinct(StringComparer.OrdinalIgnoreCase), // (v0.61: a column of the game's own with such a name comes first)
             FormulaKind.Timer => Card_Game_Engine.Engine.Timers.TimerDefinition.Has.Split(", "), // v0.60
             FormulaKind.Player => new[] { "name", "team", "next", "previous" }.Concat(Timers.Where(t => t.Each).Select(t => t.Name.Trim())).Concat(Own(VariableScopeEnum.Player, VariableScopeEnum.Team)).Concat(Columns(ColumnTypeEnum.Player, ColumnTypeEnum.Players)),
             FormulaKind.Team => new[] { "name", "players" }.Concat(Own(VariableScopeEnum.Team)).Concat(Columns(ColumnTypeEnum.Team)),
@@ -224,7 +234,10 @@ public static partial class Expression
                 if (!string.IsNullOrWhiteSpace(function.Name) && !string.IsNullOrWhiteSpace(function.Formula) &&
                     System.Text.RegularExpressions.Regex.IsMatch(text, $@"(?<![\p{{L}}\p{{N}}_]){System.Text.RegularExpressions.Regex.Escape(function.Name.Trim())}\s*\(",
                         System.Text.RegularExpressions.RegexOptions.IgnoreCase) && called.Add(function.Name.Trim()))
+                {
                     todo.Enqueue(function.Formula);
+                    foreach (var part in function.With ?? new()) if (!string.IsNullOrWhiteSpace(part.Formula)) todo.Enqueue(part.Formula); // (v0.61)
+                }
         }
 
         return read;
@@ -308,6 +321,12 @@ public static partial class Expression
     /// </summary>
     public static (List<FunctionPiece> Parts, FunctionPiece Answer) FunctionPieces(GameFunction function, FormulaSchema schema)
     {
+        var (parts, answer, _) = PiecesOf(function, schema);
+        return (parts, answer);
+    }
+
+    private static (List<FunctionPiece> Parts, FunctionPiece Answer, bool Chance) PiecesOf(GameFunction function, FormulaSchema schema)
+    {
         var env = new TypeEnv(schema) { InFunction = true };
         var locals = new List<string>();
         foreach (var input in function.Inputs)
@@ -347,14 +366,19 @@ public static partial class Expression
             locals.Add(part.Name.Trim());
         }
 
-        return (parts, Piece(function.Formula));
+        var answer = Piece(function.Formula);
+        return (parts, answer, env.Chance != null);
     }
 
-    /// <summary>The type a function's formula gives (<see cref="FormulaSchema.AnswerOf"/>, which keeps it).</summary>
-    internal static FormulaType AnswerType(GameFunction function, FormulaSchema schema) => FunctionPieces(function, schema).Answer.Type;
+    /// <summary>The type a function's formula gives, and whether it asks chance (<see cref="FormulaSchema.Told"/>, which keeps it).</summary>
+    internal static (FormulaType Gives, bool Chance) AnswerType(GameFunction function, FormulaSchema schema)
+    {
+        var (_, answer, chance) = PiecesOf(function, schema);
+        return (answer.Type, chance);
+    }
 
     /// <summary>What is known while a formula's types are told: the game, the named values in reach, what was found.</summary>
-    private sealed class TypeEnv
+    private sealed partial class TypeEnv
     {
         private readonly List<(string Name, FormulaType Type)> _locals = new();
 
@@ -515,7 +539,9 @@ public static partial class Expression
             for (var i = 0; i < Math.Min(given.Count, function.Inputs.Count); i++)
                 if (FormulaType.Parse(function.Inputs[i].Type) is { } wanted && !wanted.Takes(given[i]))
                     Problems.Add($"{function.Signature()}: \"{function.Inputs[i].Name.Trim()}\" takes {wanted.Words}, and it is given {given[i].Words}.");
-            return Schema.AnswerOf(function);
+            var (gives, chance) = Schema.Told(function);
+            if (chance) Chance ??= $"{function.Name.Trim()}()";
+            return gives;
         }
 
         /// <summary>What is asked after a dot: it must be something that kind of value has.</summary>
@@ -549,6 +575,7 @@ public static partial class Expression
 
             var of = Typed(on);
             if (key == "of" && IsVariable(of)) _whoseSaid.Add(on);
+            if (key == "random" && args.Count == 0 && on is Call { Name: "list", Parts.Count: 0 }) Problems.Add(NothingToChoose);
             return OfValue(of, name, key, args);
         }
 
@@ -576,6 +603,11 @@ public static partial class Expression
                 return FormulaType.Unknown;
             }
 
+            // v0.61: here.up, here.path(left, until c => ...), here.row (the game's own column of that name comes first)
+            if (of.Kind == FormulaKind.Cell && Schema.Keyed(name, ColumnTypeEnum.Cell, ColumnTypeEnum.Cells) == null &&
+                Member.InferPlace(this, name, key, args) is { } place)
+                return place;
+
             foreach (var arg in args)
             {
                 if (arg is Lambda each) Each(each, FormulaType.Unknown);
@@ -595,6 +627,8 @@ public static partial class Expression
             switch (of.Kind)
             {
                 case FormulaKind.Unknown:
+                    // (v0.61: a list, as far as can be told: only a name of the game's own would be something else)
+                    if (key == "random" && !Schema.Variables.Any(v => Names.OneName.SameWords(v.Name, name)) && Schema.Tables.All(t => t.Column(name) == null)) Chance ??= ".random";
                     return FormulaType.Unknown;
                 case FormulaKind.Card:
                     return Schema.Owned(name, VariableScopeEnum.Card) is { } ofCard ? DefType(ofCard)
@@ -632,7 +666,7 @@ public static partial class Expression
                 }
                 default:
                     Problems.Add($"\".{name}\" is asked of {of.Words}, and only a list, a card, a cell, a row, a player or a side has something after a dot." +
-                                 (key is "cards" or "top" && of.Kind == FormulaKind.Number ? $" For a cell by its number write cell(17).{key}." : ""));
+                                 ((key is "cards" or "top" || Ways.Has(key)) && of.Kind == FormulaKind.Number ? $" For a cell by its number write cell(17).{key}." : ""));
                     return FormulaType.Unknown;
             }
         }
@@ -745,6 +779,12 @@ public static partial class Expression
                 case "flat":
                     None();
                     return item.Kind == FormulaKind.List ? item : list;
+                case "random" when args.Count > 0 || !HoldsOwnRandom(item, name): // v0.61
+                    Chance ??= ".random";
+                    if (args.Count == 0) return item;
+                    if (Value() is { } several && Hard(several)) Problems.Add($".random() takes how many to choose, and it is given {several.Words}.");
+                    else if (args.Count == 1 && FixedNumber(args[0]) is { } written && ManyProblem(written) is { } wrong) Problems.Add(wrong);
+                    return list;
                 case "cards":
                     None();
                     if (item.Kind is not (FormulaKind.Cell or FormulaKind.Number or FormulaKind.Unknown))

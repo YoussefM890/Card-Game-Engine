@@ -32,6 +32,15 @@ public sealed class Guess
     /// <summary>For the place of each hidden card: which card lies there in this guess.</summary>
     private readonly Dictionary<int, Face> _now = new();
 
+    /// <summary>
+    /// v0.61: there is nothing to guess: the seat knows every value, and the cards it doesn't see it remembers, or they all look the same
+    /// (the marks left in a pile). It is a matter of which cards are unknown, never of how they really lie.
+    /// </summary>
+    public bool Nothing { get; private set; } = true;
+
+    private static bool Alike(List<Card> cards) => cards.Count < 2 || cards.TrueForAll(c =>
+        c.FaceValue == cards[0].FaceValue && c.Suit == cards[0].Suit && c.Name == cards[0].Name && c.Info == cards[0].Info && c.PinnedValues.Count == 0);
+
     /// <summary>The card lying, in this guess, where this one really lies.</summary>
     public int Of(int cardId) => _now.TryGetValue(cardId, out var face) ? face.Id : cardId;
 
@@ -70,7 +79,7 @@ public sealed class Guess
         foreach (var cell in room.Grid)
         {
             if (cell.Cards.Count == 0) continue;
-            var shown = Room.ShownPlaces(cell);
+            var shown = room.ShownPlaces(cell, seat);
             List<Card>? hidden = null;
             for (var i = 0; i < cell.Cards.Count; i++)
                 if (i >= shown || !room.CanSee(cell.Cards[i], cell, seat))
@@ -83,6 +92,7 @@ public sealed class Guess
                 var free = hidden.ToList();
                 Shuffle(free, random);
                 for (var i = 0; i < remembered.Count; i++) faces.Add((free[i], Face.Of(remembered[i])));
+                guess.Nothing &= Alike(remembered);
                 places.AddRange(free.Skip(remembered.Count));
                 pool.AddRange(hidden.Except(remembered));
             }
@@ -96,6 +106,7 @@ public sealed class Guess
         // In the order of their ids first, so nothing of where they really lie is left, not even in which guess comes when:
         // the same bot at a table that only differs in cards it can't know thinks exactly the same (a test holds it to it)
         pool.Sort((a, b) => a.Id.CompareTo(b.Id));
+        guess.Nothing &= Alike(pool);
         Shuffle(pool, random);
         for (var i = 0; i < pool.Count; i++) faces.Add((places[i], Face.Of(pool[i])));
         foreach (var (place, face) in faces) guess._now[place.Id] = face;
@@ -128,7 +139,10 @@ public sealed class Guess
                     if (room.VariableValues.Get(def.Id, owner) is not { } value || CardLists.Read(value) is not { Count: > 0 } cards) continue;
                     // v0.59: another player chose them, and this seat may not read which: any of those offered
                     if (memory?.ChosenFrom(def.Id, owner, value, seat) is { } offered && !Sees(seat, owner))
+                    {
+                        Nothing = false;
                         cards = cards.Zip(offered.OrderBy(_ => random.Next()), (_, card) => new PickedCard(card.CardId, card.Cell)).ToList();
+                    }
                     else if (_now.Count == 0) continue;
                     room.VariableValues.Set(def.Id, owner, CardLists.Store(cards.Select(c => c with { CardId = Of(c.CardId) })));
                 }
@@ -150,6 +164,7 @@ public sealed class Guess
             if (def.Visibility.Audiences.Count == 0 && !asked) continue;
             var secret = owners.Where(o => !Sees(seat, o) && (asked ? o != seat : room.Players.Any(p => Sees(p.Id, o)))).ToList();
             if (secret.Count == 0) continue;
+            Nothing = false;
             // What it could be: any value a player could choose, or for a number without limits one the seat does see
             var seen = owners.Except(secret).Select(o => room.VariableValues.Get(def.Id, o)).Where(v => v != null)
                 .Append(VariableValues.Parse(def, null, room.Players)).ToList();
@@ -171,7 +186,10 @@ public sealed class Guess
     {
         // v0.60: how the others voted, nobody knows before the vote is over (but where each vote is shown at once)
         if (room.RuleService.Asking?.Vote is { Seen: not VotesSeenEnum.AtOnce } vote)
+        {
+            Nothing = false;
             foreach (var other in vote.Given.Keys.Where(p => p != seat).ToList()) vote.Given[other] = vote.On == VoteOnEnum.YesOrNo ? random.Next(2) == 0 ? "true" : "false" : vote.Choices[other][random.Next(vote.Choices[other].Count)];
+        }
 
         if (_now.Count == 0 || room.RuleService.Current is not { } run) return;
         var tables = new Dictionary<GameSnapshot, GameSnapshot>(ReferenceEqualityComparer.Instance);

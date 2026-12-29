@@ -17,6 +17,8 @@ export interface PickStart {
   /** Whether those cards glow. */
   glow: boolean;
   cards: CardRef[];
+  /** v0.61: or a click on one of these cells: an empty one, the room beside its cards, a card there that starts nothing itself. */
+  cells: number[];
 }
 
 /** A picked card (or the picked cell: index -1), `order` = 1, 2, 3... across the action, `pick` = which pick. */

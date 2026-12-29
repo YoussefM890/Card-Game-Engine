@@ -114,6 +114,8 @@ export interface CardLook {
   /** What it comes with. */
   own: Partial<ShowSettings>;
   draw(v: LookAt): Drawn[];
+  /** How much of the card's edge it takes, all around: the picture gets that much smaller, so nothing of it is hidden. */
+  frame?(v: LookAt): number;
   /** What it does to the colors of the picture. */
   wash?(v: LookAt): Wash;
 }

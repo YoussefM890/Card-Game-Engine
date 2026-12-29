@@ -65,7 +65,10 @@ export interface VariableDefinition {
   shownAs?: string | null;
   type: VariableTypeEnum;
   scope: VariableScopeEnum;
-  /** Text: number, true/false, choice id, player id, player ids comma-separated, or a cell number (Cell). */
+  /**
+   * Text: number, true/false, choice id, player id, player ids comma-separated, or a cell number (Cell). v0.61: or a formula,
+   * worked out once when the game starts (random(1, 6)); see startsByFormula.
+   */
   initialValue?: string | null;
   options: VariableOption[];
   visibility: Visibility;
@@ -86,6 +89,18 @@ export function isAskableType(type: VariableTypeEnum | number | null | undefined
   const t = Number(type);
   return t === VariableTypeEnum.Number || t === VariableTypeEnum.Boolean || t === VariableTypeEnum.Enum ||
     t === VariableTypeEnum.Player;
+}
+
+/**
+ * v0.61: whether a starting value is a formula (random(1, 6), players() * 100) and not one of the variable's own values: a
+ * number, yes or no, one of its choices, players' ids. The engine tells them apart the same way (StartValues.IsFormula).
+ */
+export function startsByFormula(type: VariableTypeEnum | number | null | undefined, value: unknown,
+                                options: { id: unknown, name?: string | null }[] | null | undefined = []): boolean {
+  const text = String(value ?? '').trim(), kind = Number(type);
+  if (!text || kind === VariableTypeEnum.Cards || /^-?\d+(\.\d+)?(\s*,\s*-?\d+)*$/.test(text)) return false;
+  if (kind === VariableTypeEnum.Boolean && /^(true|false|yes|no)$/i.test(text)) return false;
+  return !(kind === VariableTypeEnum.Enum && (options ?? []).some(o => String(o.name ?? '').trim().toLowerCase() === text.toLowerCase()));
 }
 
 /** A variable value the server lets this user see (ownerId 0 = the game). */

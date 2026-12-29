@@ -132,6 +132,22 @@ public class LookAndSoundTests
             c => c.Message.Contains("table"));
 
     [Fact]
+    public void A_game_can_switch_the_big_card_off_in_code_and_so_can_a_variant()
+    {
+        var game = (JsonObject)JsonNode.Parse(Game("", """{"cardZoom": false}"""))!;
+        var code = CodeWriter.Write(game);
+        Assert.Contains("look(card_zoom=False)", code);
+        Assert.False((bool)CodeReader.Read(code).Game!["appearance"]!["cardZoom"]!);
+        Assert.DoesNotContain("card_zoom", CodeWriter.Write((JsonObject)JsonNode.Parse(Game(""))!)); // (nobody said a word about it)
+        Assert.False(Started(game.ToJsonString()).Appearance!.CardZoom);
+        Assert.Null(Started(Game("")).Appearance!.CardZoom);
+
+        game["variants"] = JsonNode.Parse("""[{"id": "big", "name": "Big", "changes": {"appearance": {"cardZoom": null}}}, {"id": "own", "name": "Own", "changes": {"appearance": {"theme": "paper"}}}]""");
+        Assert.Null(Card_Game_Engine.Engine.Variants.VariantMerge.Resolve(game, "big").Game!["appearance"]?["cardZoom"]);
+        Assert.False((bool)Card_Game_Engine.Engine.Variants.VariantMerge.Resolve(game, "own").Game!["appearance"]!["cardZoom"]!);
+    }
+
+    [Fact]
     public void The_code_form_says_all_of_it_and_reads_it_back()
     {
         var json = Game(Step(20, (42, "thunder"), (10, "-1")) + "," + Step(10, (9, "Boom"), (40, "#c0392b"), (41, "skull"), (42, "{game.Tint}")),

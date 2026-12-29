@@ -55,6 +55,20 @@
             </select>
           </label>
         </div>
+        @if (pickedLayout === 'scatter') {
+          <div class="last-card">
+            <label class="field">
+              The last card
+              <select (ngModelChange)="setLayout({lastCard: $event})" [ngModel]="pickedLastCard">
+                @for (choice of lastCardChoices; track choice.value) {
+                  <option [value]="choice.value">{{ choice.display }}</option>
+                }
+              </select>
+              <span class="hint">{{ lastCardHint(pickedLastCard) }}</span>
+            </label>
+            <app-scatter-sample [anywhere]="pickedLastCard === 'anywhere'" [cols]="oneArea?.cols ?? 1" [rows]="oneArea?.rows ?? 1"></app-scatter-sample>
+          </div>
+        }
         @if (pickedLayout !== 'pile') {
           <label class="check" title="Players who see the cards drag them into their own order (a hand). Everyone sees the new order; no rule sees it.">
             <input (ngModelChange)="setLayout({reorder: $event})" [ngModel]="pickedReorder" type="checkbox"> Players may reorder them
@@ -173,6 +187,20 @@
           </select>
         </label>
       </div>
+      @if (layout === 'scatter') {
+        <div class="last-card">
+          <label class="field">
+            The last card
+            <select [(ngModel)]="lastCard">
+              @for (choice of lastCardChoices; track choice.value) {
+                <option [value]="choice.value">{{ choice.display }}</option>
+              }
+            </select>
+            <span class="hint">{{ lastCardHint(lastCard) }}</span>
+          </label>
+          <app-scatter-sample [anywhere]="lastCard === 'anywhere'" [cols]="1" [rows]="1"></app-scatter-sample>
+        </div>
+      }
       <label class="check" title="Players who see the cards drag them into their own order (a hand). Everyone sees the new order; no rule sees it.">
         <input [(ngModel)]="reorder" [disabled]="layout === 'pile'" type="checkbox"> Players may reorder them
       </label>
@@ -198,12 +226,44 @@
   </div>
 
   <div class="group">
+    <div class="group-title">Gaps between the cells</div>
+    <div aria-label="Gaps between the cells" class="chips" role="group">
+      @for (size of gapSizes; track size.name) {
+        <button (click)="setBoard({gapWidth: size.gap, gapHeight: size.gap})" [attr.aria-pressed]="gaps.width === size.gap && gaps.height === size.gap"
+                [class.selected]="gaps.width === size.gap && gaps.height === size.gap" class="chip">{{ size.name }}</button>
+      }
+    </div>
+    <div class="slides">
+      <label class="slide">
+        Width
+        <input #gapWidth (input)="setBoard({gapWidth: +gapWidth.value})" [max]="mostGap" [value]="gaps.width" min="0" step="1" type="range">
+        <output>{{ gaps.width }}</output>
+      </label>
+      <label class="slide">
+        Height
+        <input #gapHeight (input)="setBoard({gapHeight: +gapHeight.value})" [max]="mostGap" [value]="gaps.height" min="0" step="1" type="range">
+        <output>{{ gaps.height }}</output>
+      </label>
+      <!-- Under each other (a phone) the board is out of sight here: six squares, with the gap they get on the table -->
+      <div [style.--cell-round]="gaps.width && gaps.height ? null : '0px'" [style.--gap-h]="gaps.height / usualGap" [style.--gap-w]="gaps.width / usualGap"
+           aria-hidden="true" class="sample">
+        <i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+    </div>
+    <div class="hint">{{ gapHint }}</div>
+  </div>
+
+  <div class="group">
     <div class="group-title">While playing</div>
     <div class="chips">
       <button (click)="setBoard({fill: !board.fill})" [class.selected]="!!board.fill" class="chip">
         <mat-icon>{{ board.fill ? 'check_box' : 'check_box_outline_blank' }}</mat-icon> Fill the table
       </button>
+      <button (click)="setBoard({freeSpace: board.freeSpace === false})" [class.selected]="board.freeSpace !== false" [disabled]="!board.fill" class="chip">
+        <mat-icon>{{ board.freeSpace !== false ? 'check_box' : 'check_box_outline_blank' }}</mat-icon> Hands use the free space
+      </button>
     </div>
+    <div class="hint">{{ freeSpaceHint }}</div>
     <div class="hint">Fill the table: the board uses the whole table. Every card on the table has one size; rows and columns get room from what they hold.</div>
     @if (board.fill) {
       <div class="small-title">Bigger cards on each player's screen</div>
@@ -249,7 +309,8 @@
   }
 
   <div #stage (lostpointercapture)="cancel()" (pointercancel)="cancel()" (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)"
-       [class.busy]="busy" [class.drawing]="tool !== 'select' && tool !== 'label'" [class.dragging]="drag?.began" [style.max-width]="maxWidth" class="stage">
+       [class.busy]="busy" [class.drawing]="tool !== 'select' && tool !== 'label'" [class.dragging]="drag?.began" [style.max-width]="maxWidth" [style.--gap-w]="gaps.width / usualGap" [style.--gap-h]="gaps.height / usualGap"
+       [style.--cell-round]="gaps.width && gaps.height ? null : '0px'" class="stage">
     <app-grid
       (cellClick)="onCell($event)"
       [cellBadges]="view.badges"

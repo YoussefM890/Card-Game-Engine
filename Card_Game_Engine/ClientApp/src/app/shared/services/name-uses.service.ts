@@ -272,6 +272,8 @@ function headOf(game: any, things: NamedThing[], text: string, piece: string, de
   if (lower === 'players') return {is: 'players'};
   if (things.some(t => t.kind === 'player' && sameName(t.name, word))) return {is: 'player'};
   if (things.some(t => t.kind === 'team' && sameName(t.name, word))) return {is: 'team'};
+  // v0.61: each cell of a way: here.path(up, until c => c.count > 0)
+  if (new RegExp(`\\b(until|while)\\s+${word.replace(/\W/g, '')}\\s*=>`, 'i').test(text)) return {is: 'cell'};
   // An item a list is asked about: me.Hand.cards.count(c => c.Side = P1)
   const lambda = new RegExp(`\\(\\s*${word.replace(/\W/g, '')}\\s*=>`, 'g');
   for (const match of text.matchAll(lambda)) {
@@ -300,9 +302,12 @@ function stepOf(game: any, subject: DotSubject, piece: string): DotSubject | nul
   };
   switch (subject.is) {
     case 'cell':
-      return lower === 'cards' ? {is: 'cards'} : lower === 'top' ? {is: 'card'} : null;
+      return lower === 'cards' ? {is: 'cards'} : lower === 'top' ? {is: 'card'}
+        // v0.61: up, go(...) lead to a cell and path(...) gives cells, unless a table found by cells has such a column
+        : cellColumn(game, piece) ?? (LEADS_TO_A_CELL.has(lower) ? {is: 'cell'} : lower === 'path' ? {is: 'cells'} : null);
     case 'cells':
-      return lower === 'cards' ? {is: 'cards'} : ['first', 'last', 'at', 'random'].includes(lower) ? {is: 'cell'} : null;
+      if (['where', 'sort', 'take', 'skip', 'reverse', 'distinct', 'plus', 'without', 'path'].includes(lower) || LEADS_TO_A_CELL.has(lower)) return {is: 'cells'};
+      return lower === 'cards' ? {is: 'cards'} : ['first', 'last', 'at', 'random', 'find'].includes(lower) ? {is: 'cell'} : null;
     case 'cards':
       if (['first', 'last', 'top', 'bottom', 'at', 'random', 'max', 'min', 'highest', 'lowest'].includes(lower)) return {is: 'card'};
       return ['where', 'sort', 'take', 'skip', 'shuffle', 'reverse', 'cards'].includes(lower) ? {is: 'cards'} : null;
@@ -328,6 +333,16 @@ function stepOf(game: any, subject: DotSubject, piece: string): DotSubject | nul
     default:
       return null;
   }
+}
+
+/** v0.61: what leads from a cell to one other cell (the engine's Expression.Ways). */
+const LEADS_TO_A_CELL = new Set(['up', 'down', 'left', 'right', 'up_left', 'up_right', 'down_left', 'down_right', 'go']);
+
+/** v0.61: what a column of a table found by its cells holds (cell(5).Owner). */
+function cellColumn(game: any, name: string): DotSubject | null {
+  const byCell = (game.tables ?? []).filter((t: any) =>
+    (t?.columns ?? []).some((c: any) => sameName(c?.name, t.key) && /^cells?$/i.test(String(c?.type ?? ''))));
+  return columnSubject({tables: byCell}, name);
 }
 
 /** v0.60: one of the game's timers (each: one of those every player has). */

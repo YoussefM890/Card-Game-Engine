@@ -151,6 +151,14 @@
           <mat-icon>{{ panels.fillTable() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
           <span>Fill the table</span>
         </button>
+        @if (panels.hasFreeSpace()) {
+          <button (click)="toggleFreeSpace($event)" mat-menu-item
+                  matTooltip="Places whose cards touch stay together; hands and empty places use the rest of the table. Off: the whole board stays tight in the middle. The game sets where you start; this changes only your screen."
+                  matTooltipPosition="left">
+            <mat-icon>{{ panels.freeSpace() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+            <span>Hands use the free space</span>
+          </button>
+        }
       </mat-menu>
 
       @if (panels.arranging()) {

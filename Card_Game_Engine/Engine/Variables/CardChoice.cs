@@ -56,7 +56,7 @@ public static class CardChoice
             if (place < 0) continue;
             var sees = Sees(room, question, cell, place, viewer);
             room.CardShows?.Refresh(cell.Cards[place], cell);
-            views.Add(new OfferedCardView(cell.Id, place < Room.ShownPlaces(cell) && (sees || question.CardsTold) ? place : null,
+            views.Add(new OfferedCardView(cell.Id, place < room.ShownPlaces(cell, viewer) && (sees || question.CardsTold) ? place : null,
                 sees ? CardTransfer.Of(cell.Cards[place]) : CardTransfer.FaceDown()));
         }
 
@@ -85,5 +85,5 @@ public static class CardChoice
 
     private static bool Sees(Room room, Question question, GridItem cell, int place, int? viewer) =>
         viewer is { } me && question.FacesFor.Contains(me) ||
-        room.CanSee(cell.Cards[place], cell, viewer) && (place < Room.ShownPlaces(cell) || viewer is { } who && question.Waiting.Contains(who));
+        room.CanSee(cell.Cards[place], cell, viewer) && (place < room.ShownPlaces(cell, viewer) || viewer is { } who && question.Waiting.Contains(who));
 }

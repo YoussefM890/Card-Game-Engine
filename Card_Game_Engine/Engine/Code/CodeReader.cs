@@ -316,7 +316,7 @@ public sealed partial class CodeReader
                 GameCall(call);
                 return;
             case "look":
-                _game["appearance"] = Object(NamesIn(call, "sounds", "music"), typeof(Appearance.GameAppearance), new JsonObject());
+                _game["appearance"] = Object(NamesIn(call, "sounds", "music", "animations"), typeof(Appearance.GameAppearance), new JsonObject());
                 return;
             case "board":
                 BoardCall(call);
@@ -942,7 +942,9 @@ public sealed partial class CodeReader
         {
             var options = Options(new PyList(call.Args) { Line = call.Line });
             variable["options"] = options;
-            if (start != null)
+            // (v0.61: a formula, worked out when the game starts)
+            if (start is not (null or PyConst or PyName or PyFString)) Later(variable, "initialValue", start, asText: true);
+            else if (start != null)
             {
                 // kept as the builder keeps it: the choice's number
                 var choice = Text(start, "start=");
@@ -956,7 +958,7 @@ public sealed partial class CodeReader
             start ??= call.Args.FirstOrDefault();
             if (start != null)
             {
-                if (type is VariableTypeEnum.Player or VariableTypeEnum.PlayerList) variable["initialValue"] = PlayersNow(start);
+                if (type is VariableTypeEnum.Player or VariableTypeEnum.PlayerList && start is (PyName or PyConst or PyList or PyTuple)) variable["initialValue"] = PlayersNow(start);
                 else Later(variable, "initialValue", start, asText: true);
             }
         }
@@ -1304,6 +1306,10 @@ public sealed partial class CodeReader
                     break;
                 case "down" or "up":
                     show[setting] = new JsonArray((value is PyList or PyTuple ? Items(value) : new List<PyNode> { value }).Select(e => (JsonNode?)ShowName(setting, key, e)).ToArray());
+                    break;
+                case "cards": // v0.61: the cards it is drawn on, by name: ["Lives", "Extra life"], also bare (Extra_life) and one alone
+                    show[setting] = new JsonArray((value is PyList or PyTuple ? Items(value) : new List<PyNode> { value }).Select(card =>
+                        (JsonNode?)(card is PyName bare ? bare.Id.Replace('_', ' ') : ShowWord(card) ?? throw Refuse(card, "cards= takes the names of cards of the deck: cards=[\"Captain\", \"Cannon\"]"))).ToArray());
                     break;
                 case "colors" when value is PyConst { Kind: PyConstKind.Str } color: // one color, full or empty
                     show[setting] = new JsonArray(color.Value, color.Value, color.Value);

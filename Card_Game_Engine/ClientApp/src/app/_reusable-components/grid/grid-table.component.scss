@@ -43,6 +43,13 @@
         border-color: transparent;
         background: none;
       }
+
+      // v0.61: a card glides off it and what it covers is still seen (glides.ts): as big as a card that lies there, over the outline
+      > app-card[data-under] {
+        inset: -1px;
+        width: auto;
+        height: auto;
+      }
     }
 
     @media (hover: hover) {
@@ -54,7 +61,7 @@
 
     // v0.42, your hand is the star: a card you may pick up rises a little and is outlined in the accent colour; the
     // cards you may not pick keep their colours (at most 6% darker).
-    &.movable:not(.empty) app-card {
+    &.movable:not(.empty) > app-card {
       translate: 0 -8%;
       transition: translate 0.15s ease;
 
@@ -65,13 +72,13 @@
     }
 
     @media (hover: hover) {
-      &.movable:not(.empty):not(.top-chosen):hover app-card {
+      &.movable:not(.empty):not(.top-chosen):hover > app-card {
         translate: 0 -12%;
       }
     }
 
     // A pile's card a copy of turns over (card-motion-player) shows when that is done.
-    app-card.in-flight, .pile-edge.in-flight {
+    app-card.in-flight, .pile-edge.in-flight, .under.in-flight {
       visibility: hidden;
     }
 
@@ -98,8 +105,29 @@
       position: relative;
     }
 
+    // v0.61: the cards that show through the ones on them (grid.component.html): under the top card, over the pile's edge
+    &.through {
+      isolation: isolate;
+
+      > .pile-edge {
+        z-index: -2;
+      }
+    }
+
+    .under {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+
+      app-card {
+        position: absolute;
+        inset: 0;
+      }
+    }
+
     // v0.56, dragging: a finger on a card that can be dragged doesn't scroll the page
-    &.can-leave app-card {
+    &.can-leave > app-card {
       touch-action: none;
       cursor: grab;
     }
@@ -122,7 +150,7 @@
     }
 
     // A pile's picked card: raised more and outlined in solid accent.
-    &.top-chosen app-card {
+    &.top-chosen > app-card {
       translate: 0 -18%;
       transition: translate 0.15s ease;
 
@@ -293,4 +321,89 @@
 
 :host-context(body.reduce-motion) .grid-container.on-table .grid-item.target {
   animation: none;
+}
+
+// ---- v0.61: cells that stand close to each other (closeCells in board-size.ts: by-* a neighbour is close, at-* the
+// two touch). They reach each other to the pixel, sides that touch are straight, and what marks a cell stays inside it,
+// so it never lies over the one beside it.
+.grid-container.on-table.sized .grid-item.close:not(.unused) {
+  &.by-left, &.by-right { --fills-w: 100%; }
+  &.by-top, &.by-bottom { --fills-h: 100%; }
+
+  &.at-left, &.at-top, &:not(.spread).at-left ::ng-deep .card, &:not(.spread).at-top ::ng-deep .card { border-top-left-radius: 0; }
+  &.at-right, &.at-top, &:not(.spread).at-right ::ng-deep .card, &:not(.spread).at-top ::ng-deep .card { border-top-right-radius: 0; }
+  &.at-left, &.at-bottom, &:not(.spread).at-left ::ng-deep .card, &:not(.spread).at-bottom ::ng-deep .card { border-bottom-left-radius: 0; }
+  &.at-right, &.at-bottom, &:not(.spread).at-right ::ng-deep .card, &:not(.spread).at-bottom ::ng-deep .card { border-bottom-right-radius: 0; }
+
+  &:not(.spread) ::ng-deep .card {
+    border: 0;
+    box-shadow: none;
+
+    &:hover {
+      transform: none;
+    }
+
+    // Two plain cards side by side would run into one white field; a game's own pictures may be parts of one
+    &:not(.see-through, :has(.own-picture))::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(0, 0, 0, 0.22);
+      border-radius: inherit;
+    }
+  }
+
+  // The edges of a pile's cards, and their shadow, would lie on the cells beside it
+  .pile-edge {
+    display: none;
+  }
+
+  &.movable:not(.empty) > app-card, &.top-chosen > app-card {
+    translate: none;
+
+    ::ng-deep .card {
+      outline: none;
+    }
+  }
+
+  &.pick-cell, &.target, &.cell-chosen {
+    box-shadow: none;
+    outline: none;
+  }
+
+  // The frame: a line in the accent colour and a dark one beside it, so it shows on any card
+  &.movable:not(.empty):not(.spread)::after, &.top-chosen::after, &.target::after, &.pick-cell::after, &.cell-chosen::after,
+  &.drop-here::after, &.drop-over::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    border: 2px solid var(--table-accent, var(--accent));
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 2px rgba(20, 12, 4, 0.8);
+    pointer-events: none;
+  }
+
+  &.target::after, &.pick-cell::after {
+    border-width: 3px;
+  }
+
+  &.top-chosen::after, &.cell-chosen::after, &.drop-over::after {
+    border-width: 4px;
+  }
+
+  // What a held card would land on: told from the other places it may go also with the card half over both
+  &.drop-over::after {
+    background: color-mix(in srgb, var(--table-accent, var(--accent)) 45%, transparent);
+    box-shadow: inset 0 0 0 4px rgba(20, 12, 4, 0.8);
+  }
+
+  &.drop-here, &.drop-over {
+    box-shadow: none;
+  }
+
+  .pick-badge {
+    top: 2px;
+    right: 2px;
+  }
 }

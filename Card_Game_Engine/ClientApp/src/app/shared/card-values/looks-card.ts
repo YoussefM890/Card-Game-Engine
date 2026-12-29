@@ -8,6 +8,9 @@ const CX = WIDTH / 2, CY = HEIGHT * 0.44;
 const CARD = {group: 'The card itself', w: 0, h: 0, whole: true, needsFull: true} as const;
 const FLOAT = {down: ['float'], up: ['float']};
 
+/** How far a frame reaches into the card: 1 for the thinnest, 5 for a full one. */
+const framed = (v: LookAt) => (1 + 4 * clamp(v.part, 0, 1.4)) * v.strength;
+
 const list = (count: number, one: (i: number) => Drawn): Drawn[] => Array.from({length: count}, (_, i) => one(i));
 const card = (fill: string, opacity: number, top = 0, tall = HEIGHT) => box(0, top, WIDTH, tall, 0, fill, {opacity: short(clamp(opacity))});
 /** What is above the most a look can count. */
@@ -69,7 +72,8 @@ export const CARD_LOOKS: Record<string, CardLook> = {
   frame: {
     ...CARD, name: 'Frame thickness', text: 'Strong cards have a heavy frame, weak ones a thread.',
     parts: ['strength'], own: {...FLOAT, travel: 'spring', colors: PALETTES['Royal'], colorMode: 'one'},
-    draw: v => [path(outline(0, 7), {fill: 'none', stroke: v.color, 'stroke-width': short((3 + 22 * clamp(v.part, 0, 1.4)) * v.strength)})],
+    // (the number stands so near the edge of a card that even a thread would touch it: the picture makes room)
+    frame: framed, draw: v => [path(outline(0, 0) + outline(short(framed(v)), 5), {fill: v.color, 'fill-rule': 'evenodd'})],
   },
   aura: {
     ...CARD, name: 'Inner glow', text: 'Light from the edges, stronger with more points.',

@@ -668,7 +668,7 @@ export function guideUsed(text: string, written = false): string[] {
     (!written && /\b(timers?|time limits?|countdown|(turn|chess|game) clocks?|hourglass|\d+ seconds|votes?|voting)\b/i.test(text))) used.push('time');
   if (/"effects"\s*:\s*\{/.test(text) || (!written && /\banimat(e|ed|ions?)\b|\bShow Animation\b|\b(fireball|projectile)s?\b/i.test(text))) used.push('effects');
   // (the server sends these by themselves; a look in a game the AI wrote needs no page read again)
-  if (!written && /\b(sounds?|music|background|table colou?r|colou?r of the table)\b|Look & sound|"appearance"\s*:/i.test(text)) used.push('look-and-sound');
+  if (!written && /\b(sounds?|music|background|table colou?r|colou?r of the table|instant(ly)?|glid(e|es|ing)|(no|without|faster|slower|quicker|quick|smooth|smoother|card) animations?|smooth(er|ly)? (moves?|movements?|steps?|motion)|zoom(s|ed|ing)?|big cards?)\b|Look & sound|"appearance"\s*:/i.test(text)) used.push('look-and-sound');
   if (!written && /"cardShows"\s*:\s*\[\s*\{|\bOn the card, value /.test(text)) used.push('card-values');
   if (/"functions"\s*:\s*\[\s*\{/.test(text) || (!written && /\bFunction \w+\(/.test(text))) used.push('functions');
   return used;

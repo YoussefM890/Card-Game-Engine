@@ -101,8 +101,10 @@ public class PlayerActionCheckTests
     {
         Assert.Contains(Check("""{"id": -1, "name": "Take", "visibleTo": [-1], "startsWith": 2}""", Move("0", "2")),
             c => c.Severity == CheckSeverityEnum.Error && c.Message.Contains("double click") && c.Message.Contains("asks for no cards"));
-        Assert.Contains(Check("""{"id": -1, "name": "Take", "visibleTo": [-1], "startsWith": 1, "picks": [{"variable": 3}]}""", Move("0", "2")),
-            c => c.Severity == CheckSeverityEnum.Error && c.Message.Contains("first pick must be cards"));
+        // A click can be one on a cell (v0.61), a double click can't
+        string Picks(int start) => $$"""{"id": -1, "name": "Take", "visibleTo": [-1], "startsWith": {{start}}, "picks": [{"variable": 3}]}""";
+        Assert.Contains(Check(Picks(2), Move("0", "2")), c => c.Severity == CheckSeverityEnum.Error && c.Message.Contains("first pick must be cards"));
+        Assert.DoesNotContain(Check(Picks(1), Move("0", "2")), c => c.Severity == CheckSeverityEnum.Error);
     }
 
     [Fact]

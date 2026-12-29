@@ -11,6 +11,8 @@ export interface CardShow {
   empty?: string | null;
   /** Empty: always; "not normal"; or a condition about the card. */
   when?: string | null;
+  /** v0.61: the names of the cards it is drawn on (left out: every card). */
+  cards?: string[] | null;
   look?: string | null;
   at?: string | null;
   /** Away from its place, in hundredths of the card's width and height. */
@@ -55,6 +57,8 @@ export interface ShownValue {
 export interface CardShowView {
   show: CardShow;
   name: string;
+  /** v0.61: how the game shows a change of it (card-moves/animations.ts, card.value); left out: as the value itself says. */
+  animation?: string | null;
 }
 
 export const WHEN_NOT_NORMAL = 'not normal';

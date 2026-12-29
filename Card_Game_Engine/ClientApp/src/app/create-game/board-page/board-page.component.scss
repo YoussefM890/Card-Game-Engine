@@ -193,6 +193,13 @@ button:disabled {
   gap: 10px;
 }
 
+// v0.61: where the last card lies, and a pile that shows it
+.last-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
 .text,
 select {
   width: 100%;
@@ -296,12 +303,39 @@ select {
   }
 }
 
+.slide {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  font-size: 12px;
+  font-weight: 600;
+
+  input {
+    width: 100%;
+    margin: 0;
+    height: 32px;
+    accent-color: var(--accent);
+  }
+
+  output {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.sample {
+  display: none;
+}
+
 // The same squares as app-grid's (grid.component.scss: gap and padding)
 .overlay {
   position: absolute;
   inset: 0;
   display: grid;
-  gap: 4px;
+  --gap: 4px;
+  gap: calc(var(--gap) * var(--gap-h, 1)) calc(var(--gap) * var(--gap-w, 1));
   padding: 2px;
   pointer-events: none;
 }
@@ -355,7 +389,7 @@ select {
 
 @media (max-width: 768px) {
   .overlay {
-    gap: 2px;
+    --gap: 2px;
   }
 }
 
@@ -364,6 +398,30 @@ select {
   .columns {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .slides {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 116px;
+    align-items: center;
+    column-gap: 16px;
+  }
+
+  // (as on the table, a little over half the size: squares 60 px high stand 8 px apart)
+  .sample {
+    grid-area: 1 / 2 / span 2;
+    display: grid;
+    grid-template-columns: repeat(3, 24px);
+    grid-auto-rows: 32px;
+    gap: calc(4.3px * var(--gap-h, 1)) calc(4.3px * var(--gap-w, 1));
+    place-content: center;
+    height: 80px;
+
+    i {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--cell-round, 3px);
+      background: var(--accent-soft, var(--surface-2));
+    }
   }
 
   .tool-panel,

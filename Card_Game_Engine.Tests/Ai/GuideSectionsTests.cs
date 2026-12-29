@@ -58,6 +58,9 @@ public class GuideSectionsTests
     public void Effects_come_when_the_words_or_the_game_ask_for_them()
     {
         Assert.Equal(new[] { "effects" }, GuideSections.Needed(null, Say("When a card is hit, show an animation")));
+        // v0.61: how the whole game shows what its cards do is said with the look
+        Assert.Equal(new[] { "look-and-sound" }, GuideSections.Needed(null, Say("The snake should move instantly")));
+        Assert.Contains("look-and-sound", GuideSections.Needed(null, Say("Deal the board without animations")));
         Assert.Equal(new[] { "effects" }, GuideSections.Needed(null, Say("""{"effects": {"fireball": {"looks": "projectile"}}}""")));
         Assert.Empty(GuideSections.Needed(null, Say("The King has a special effect: take another turn")));
     }

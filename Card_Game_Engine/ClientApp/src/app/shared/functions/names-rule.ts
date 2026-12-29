@@ -118,9 +118,10 @@ export function nameTakenBy(game: any, name: unknown, place?: string | null, sco
   const table = /^\/tables\/(\d+)\/columns\//.exec(place ?? '')?.[1];
   const variable = /^\/variables\/(\d+|-)$/.exec(place ?? '')?.[1];
   const isColumn = (at: string) => /^\/tables\/\d+\/columns\//.test(at);
-  // The thing being named is a card, player or side variable (it may share a column's name)
+  // The thing being named is a variable (it may share a column's name), or a card's own Rank, Suit or Color, read like a card variable
   const myScope = variable === undefined ? null
     : Number(variable === '-' ? scope ?? 0 : game?.variables?.[Number(variable)]?.scope ?? scope ?? 0);
+  const isVariable = myScope !== null || /^\/cardColumns\//.test(place ?? '');
   // Read after a player or side (me.Side): a player or side variable, or a column of a table found by its key
   const meByOwner = myScope !== null ? myScope === 1 || myScope === 2
     : table !== undefined && !!String(game?.tables?.[Number(table)]?.key ?? '').trim();
@@ -128,7 +129,7 @@ export function nameTakenBy(game: any, name: unknown, place?: string | null, sco
     && !(COLUMNS_MAY_REPEAT_ACROSS_TABLES && table !== undefined && isColumn(h.at)
       && !h.at.startsWith(`/tables/${table}/columns/`))
     && !(SCOPED_VARIABLES_MAY_SHARE_A_COLUMNS_NAME && (table !== undefined && !isColumn(h.at) && !/^\/(tables|functions|timers)\//.test(h.at)
-      || myScope !== null && isColumn(h.at)) && !(meByOwner && h.byOwner)));
+      || isVariable && isColumn(h.at)) && !(meByOwner && h.byOwner)));
   return holder?.words ?? null;
 }
 

@@ -39,8 +39,14 @@ public static partial class Expression
     private sealed class Run
     {
         public readonly Dictionary<string, ExprValue> Kept = new();
+
+        /// <summary>The same for inputs that are only small numbers, cells, players, yes or no (<see cref="SmallKey"/>).</summary>
+        public readonly Dictionary<(CompiledFunction, long), ExprValue> KeptSmall = new();
         public int Steps;
         public int Depth;
+
+        /// <summary>v0.61: how often chance was asked.</summary>
+        public int Draws;
         public object? State;
         public object? Picks;
         public int? Me;
@@ -187,6 +193,41 @@ public static partial class Expression
         : value.Def is { Type: VariableTypeEnum.Enum } choice ? "e" + choice.Name + ":" + value.Text
         : "t" + (value.Text ?? "").ToLowerInvariant();
 
+    /// <summary>
+    /// The inputs of a function as one number, when each is a small whole number, a cell, a player, yes or no: what most functions
+    /// are asked with, thousands of times while a bot thinks. Else false.
+    /// </summary>
+    private static bool SmallKey(ExprValue[] inputs, out long key)
+    {
+        key = 1;
+        if (inputs.Length > 5) return false;
+        foreach (var value in inputs)
+        {
+            int part;
+            if (value.Kind is ValueKind.Plain or ValueKind.Cell && value.Number is { } n)
+            {
+                if (n is not (>= -1 and <= 1000) || n != (int)n) return false;
+                part = (int)n + 1;
+            }
+            else if (value.IsPlayer && int.TryParse(value.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id < 1024) part = 1024 + id;
+            else if (value.Kind == ValueKind.Plain && value.Def == null && value.Bool is { } yes) part = yes ? 2049 : 2048;
+            else return false;
+            key = key << 12 | (uint)part;
+        }
+
+        return true;
+    }
+
+    /// <summary>A value that is what a type asks for as it is (most are): nothing to change and nothing to say about it.</summary>
+    private static bool Fits(ExprValue value, FormulaType type) => type.Kind switch
+    {
+        FormulaKind.Number => value.Kind == ValueKind.Plain && value.Number != null && value.Def == null,
+        FormulaKind.YesNo => value.Kind == ValueKind.Plain && value.Bool != null,
+        FormulaKind.Player => value.IsPlayer,
+        FormulaKind.Cell => value.Kind == ValueKind.Cell,
+        _ => false,
+    };
+
     private static string UnknownFunction(string name, IEnumerable<string>? own)
     {
         var mine = (own ?? Array.Empty<string>()).ToList();
@@ -266,6 +307,7 @@ public static partial class Expression
     {
         private readonly string _name;
         public LocalRef(string name) => _name = name;
+        public string Name => _name;
 
         public override ExprValue Evaluate(ExpressionContext context) =>
             context.Local(_name)?.Value ?? throw new ExpressionException($"\"{_name}\" has no value here.");
@@ -307,11 +349,11 @@ public static partial class Expression
     /// What is asked of a value after a dot: card.rank, me.Hand.cards, list.where(c =&gt; ...), cell(17).top, row.next.
     /// A name that is not a list's own (count, where...) asked of a list is asked of every item (game.players.Score).
     /// </summary>
-    private sealed class Member : Node
+    private sealed partial class Member : Node
     {
         public const string ListHas = "count, first, last, at(n), has(x), where(x => ...), find(x => ...), any(x => ...), all(x => ...), " +
                                       "count(x => ...), map(x => ...), sum, max, min, sort, reverse, distinct, take(n), skip(n), " +
-                                      "plus(x), without(x), flat, cards";
+                                      "plus(x), without(x), flat, cards, random, random(n)";
 
         private readonly Node _on;
         private readonly string _name;
@@ -399,7 +441,7 @@ public static partial class Expression
         private string NothingAfter(FormulaType type, string what) =>
             $"\".{_name}\" can't be asked of {what}: only a list, a card, a cell, a row, a player or a side has something after a dot" +
             (type.Kind == FormulaKind.Unknown && what.StartsWith('"') ? $" (and {what} is not a player's or a side's name)." : ".") +
-            (_key is "cards" or "top" && type.Kind == FormulaKind.Number ? $" For a cell by its number write cell(17).{_key}." : "");
+            ((_key is "cards" or "top" || Ways.Has(_key)) && type.Kind == FormulaKind.Number ? $" For a cell by its number write cell(17).{_key}." : "");
 
         // ---- a list
 
@@ -535,6 +577,9 @@ public static partial class Expression
                     var flat = items.SelectMany(i => ItemsOf(i, context) ?? new[] { i }).ToList();
                     return ExprValue.OfList(flat, type.Kind == FormulaKind.List ? type.Item : type);
                 }
+                case "random" when _args.Count > 0 || !HoldsOwnRandom(items, type, context):
+                    // v0.61: one of them by chance; random(3): three different ones, in any order
+                    return _args.Count == 0 ? RandomItem(items, context) : Listed(RandomItems(items, One(context), context));
                 case "cards":
                     // Of a list of cells: the cards of all of them
                     Nothing();
@@ -548,6 +593,24 @@ public static partial class Expression
                     return ExprValue.OfList(flat, flat.Count > 0 ? flat[0].Type : null);
                 }
             }
+        }
+
+        /// <summary>v0.61: what the list holds has a value of the game's own called so (a game from before .random): that one is read of each.</summary>
+        private bool HoldsOwnRandom(IReadOnlyList<ExprValue> items, FormulaType type, ExpressionContext context)
+        {
+            var room = context.Room;
+            bool Of(params VariableScopeEnum[] scopes) => room.Variables.Any(v => scopes.Contains(v.Scope) && Named(v.Name));
+            bool Found(params ColumnTypeEnum[] keys) => room.Tables.All.Any(t => t.KeyColumn?.Kind is { } kind && keys.Contains(kind) && t.Column(_name) != null);
+            return type.Kind switch
+            {
+                FormulaKind.Row => items.Any(i => i.Row?.Table.Column(_name) != null),
+                FormulaKind.Card => Of(VariableScopeEnum.Card) || room.Columns.Find(_name) != null,
+                FormulaKind.Player => Of(VariableScopeEnum.Player, VariableScopeEnum.Team) || Found(ColumnTypeEnum.Player, ColumnTypeEnum.Players)
+                                      || room.TimerDefinitions.Any(t => t.Each && Named(t.Name)),
+                FormulaKind.Team => Of(VariableScopeEnum.Team) || Found(ColumnTypeEnum.Team),
+                FormulaKind.Cell => Found(ColumnTypeEnum.Cell, ColumnTypeEnum.Cells),
+                _ => false,
+            };
         }
 
         /// <summary>Smallest first, by number when every key is one (a choice counts as its number), else by text; ties keep their order.</summary>
@@ -579,11 +642,24 @@ public static partial class Expression
 
         // ---- a card, a cell, a player, a team
 
+        private sealed record Meant(object Variables, object Columns, VariableDefinition? Def);
+
+        private Meant? _meant;
+
+        /// <summary>The game's card variable of this name. Kept for the game last asked about: bots ask it of every card, thousands of times a second.</summary>
+        private VariableDefinition? CardVariable(Room room)
+        {
+            var known = _meant;
+            if (known != null && ReferenceEquals(known.Variables, room.Variables) && ReferenceEquals(known.Columns, room.Columns)) return known.Def;
+            var def = room.Variables.FirstOrDefault(v => v.Scope == VariableScopeEnum.Card && Named(v.Name)) ?? room.Columns.Find(_name);
+            _meant = new(room.Variables, room.Columns, def);
+            return def;
+        }
+
         private ExprValue OfCard(ExprValue card, ExpressionContext context)
         {
             Nothing();
-            var def = context.Room.Variables.FirstOrDefault(v => v.Scope == VariableScopeEnum.Card && Named(v.Name))
-                      ?? context.Room.Columns.Find(_name);
+            var def = CardVariable(context.Room);
             if (def != null) return Reference.CardValue(def, card.Card, context);
             if (_key == "cell")
             {
@@ -599,6 +675,7 @@ public static partial class Expression
 
         private ExprValue OfCell(ExprValue cell, ExpressionContext context)
         {
+            if (OfPlace(cell, context) is { } place) return place; // v0.61: here.up, here.path(left), here.row (Expression.Ways.cs)
             Nothing();
             if (_key == "cards") return ExprValue.OfList(CardsOf(cell, context), FormulaType.Card);
             // v0.50: the top card (an empty cell: no card, whose values are 0, no or nothing)
@@ -608,7 +685,8 @@ public static partial class Expression
             if (cell.Number is { } number &&
                 Keyed(context, number.ToString(CultureInfo.InvariantCulture), ColumnTypeEnum.Cell, ColumnTypeEnum.Cells) is { } column)
                 return column;
-            throw new ExpressionException($"A cell has no \".{_name}\". A cell has: cards, top, count{KeyedNames(context, ColumnTypeEnum.Cell, ColumnTypeEnum.Cells)}.");
+            if (cell.Number == null && KnownOfCells(context)) throw new NothingYetException($".{_name}: there is no cell there to ask it of.");
+            throw new ExpressionException($"A cell has no \".{_name}\". A cell has: cards, top, count, {string.Join(", ", Ways.Words)}{KeyedNames(context, ColumnTypeEnum.Cell, ColumnTypeEnum.Cells)}.");
         }
 
         /// <summary>row.Hand: that row's cell; row.next, row.previous(2): another row, going round.</summary>
@@ -737,6 +815,9 @@ public static partial class Expression
     {
         public IReadOnlyList<string>? Names;
         public FormulaType[] Inputs = Array.Empty<FormulaType>();
+        public string[] InputNames = Array.Empty<string>();
+        /// <summary>What each input is called in a message.</summary>
+        public Func<string>[] Says = Array.Empty<Func<string>>();
         public List<(string Name, Node Node)> With = new();
         public Node Body = null!;
     }
@@ -763,6 +844,8 @@ public static partial class Expression
         {
             Names = names,
             Inputs = function.Inputs.Select(i => Type(i.Type, $"input \"{i.Name}\"")).ToArray(),
+            InputNames = function.Inputs.Select(i => i.Name.Trim()).ToArray(),
+            Says = function.Inputs.Select(i => (Func<string>)(() => $"{function.Signature()}: \"{i.Name.Trim()}\"")).ToArray(),
         };
         var locals = function.Inputs.Select(i => i.Name.Trim()).ToList();
         foreach (var name in function.With ?? new())
@@ -817,10 +900,7 @@ public static partial class Expression
             throw new FunctionException($"{function.Signature()} takes {compiled.Inputs.Length} value{(compiled.Inputs.Length == 1 ? "" : "s")}, and {given.Count} {(given.Count == 1 ? "was" : "were")} given.");
         var inputs = new ExprValue[given.Count];
         for (var i = 0; i < inputs.Length; i++)
-        {
-            var at = i;
-            inputs[i] = Coerce(given[i], compiled.Inputs[i], context, () => $"{function.Signature()}: \"{function.Inputs[at].Name.Trim()}\"");
-        }
+            inputs[i] = Fits(given[i], compiled.Inputs[i]) ? given[i] : Coerce(given[i], compiled.Inputs[i], context, compiled.Says[i]);
 
         // The same inputs give the same answer while the game, who acted and the picks in play stay the same
         var run = Step();
@@ -831,11 +911,13 @@ public static partial class Expression
             !ReferenceEquals(run.Picks, context.Picks) || run.Me != context.Me)
         {
             run.Kept.Clear();
+            run.KeptSmall.Clear();
             (run.State, run.Picks, run.Me) = (context.State, context.Picks, context.Me);
         }
 
-        var key = name.ToLowerInvariant() + "(" + string.Join(";", inputs.Select(KeyOf)) + ")";
-        if (run.Kept.TryGetValue(key, out var kept)) return kept;
+        var small = SmallKey(inputs, out var number);
+        var key = small ? "" : name.ToLowerInvariant() + "(" + string.Join(";", inputs.Select(KeyOf)) + ")";
+        if (small ? run.KeptSmall.TryGetValue((compiled, number), out var kept) : run.Kept.TryGetValue(key, out kept)) return kept;
 
         string TooDeep() => $"{name}() called itself more than {DeepestCalls} times, one call inside the other: it never comes to " +
                             "an end. Give it a case that answers without calling itself, e.g. if(cards.count = 0, ...).";
@@ -848,24 +930,27 @@ public static partial class Expression
         try
         {
             RuntimeHelpers.EnsureSufficientExecutionStack();
-            var inside = context.ForFunction();
-            for (var i = 0; i < inputs.Length; i++) inside = inside.WithLocal(function.Inputs[i].Name.Trim(), inputs[i]);
-            foreach (var (local, node) in compiled.With)
+            var inside = context.ForFunction(compiled.InputNames, inputs);
+            if (compiled.With.Count > 0) inside = Named(compiled, inside);
+
+            var drawn = run.Draws;
+            var answer = EvalTyped(compiled.Body, inside);
+            if (run.Draws != drawn) return answer; // v0.61: it asked chance: the next call may answer something else, so this one is never kept
+            if (run.Kept.Count + run.KeptSmall.Count >= MostKept)
             {
-                var seen = inside; // a name reads the inputs and the names above it
-                inside = inside.WithLocal(new FormulaLocal(local, () => EvalTyped(node, seen)));
+                run.Kept.Clear();
+                run.KeptSmall.Clear();
             }
 
-            var answer = EvalTyped(compiled.Body, inside);
-            if (run.Kept.Count >= MostKept) run.Kept.Clear();
-            run.Kept[key] = answer;
+            if (small) run.KeptSmall[(compiled, number)] = answer;
+            else run.Kept[key] = answer;
             return answer;
         }
         catch (InsufficientExecutionStackException)
         {
             throw new FunctionException(TooDeep());
         }
-        catch (ExpressionException e) when (e is not (FunctionException or NothingYetException))
+        catch (ExpressionException e) when (e is not (FunctionException or NothingYetException or ChanceException))
         {
             throw new FunctionException($"{name}(): {e.Message}");
         }
@@ -873,6 +958,18 @@ public static partial class Expression
         {
             run.Depth--;
         }
+    }
+
+    /// <summary>With the names a function works out before its answer, each only when something reads it.</summary>
+    private static ExpressionContext Named(CompiledFunction compiled, ExpressionContext inside)
+    {
+        foreach (var (local, node) in compiled.With)
+        {
+            var seen = inside; // a name reads the inputs and the names above it
+            inside = inside.WithLocal(new FormulaLocal(local, () => EvalTyped(node, seen)));
+        }
+
+        return inside;
     }
 
     /// <summary>isSet(me.Meld.cards): one of the game's own functions asked in a formula.</summary>

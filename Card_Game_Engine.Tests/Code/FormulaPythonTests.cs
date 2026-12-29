@@ -10,7 +10,7 @@ namespace Card_Game_Engine.Tests.Code;
 /// </summary>
 public class FormulaPythonTests
 {
-    private static readonly Dictionary<int, string> Cells = new() { [14] = "P1_Deck", [10] = "P1_Won", [11] = "P1_Battle", [0] = "P2_Deck" };
+    private static readonly Dictionary<int, string> Cells = new() { [14] = "P1_Deck", [10] = "P1_Won", [11] = "P1_Battle", [0] = "P2_Deck", [5] = "up" };
     private static readonly Dictionary<string, string> People = new() { ["Seat 1"] = "Seat_1", ["South"] = "South" };
 
     private static readonly FormulaCode Game = new()
@@ -43,6 +43,12 @@ public class FormulaPythonTests
     [InlineData("14 * (not South.Out)", "14 * (not South.Out)")]
     [InlineData("-1 + max(game.Target, -game.Turn_Points)", "-1 + max(game.Target, -game.Turn_Points)")]
     [InlineData("tables.Seats.find(Player = me).Hand", "tables.Seats.find(Player == me).Hand")]
+    [InlineData("cell(14).path(up, left, until c => c.count > 0).any(c => c.top.Rank = Ace)", // v0.61
+        "P1_Deck.path(up, left, until=lambda c: c.count > 0).any(lambda c: c.top.Rank == Ace)")]
+    [InlineData("game.Spot.down(while c => c.count = 0) = 10", "game.Spot.down(while_=lambda c: c.count == 0) == P1_Won")]
+    [InlineData("game.Spot.up(2).right = 14", "game.Spot.up(2).right == P1_Deck")]
+    [InlineData("game.Spot.path(up, edge).has(cell(5))", "game.Spot.path(up, edge).has(cell(up))")] // a cell called up hides no direction
+    [InlineData("game.Spot.up(until c => c = 14)", "game.Spot.up(until=lambda c: c == P1_Deck)")]
     public void A_formula_is_written_as_Python_and_read_back(string formula, string python)
     {
         Assert.Equal(python, Expression.ToPython(formula, Game));
@@ -51,6 +57,9 @@ public class FormulaPythonTests
 
     [Theory]
     [InlineData("True and not False", "Yes and not No")]
+    [InlineData("game.Spot.path(up, until lambda c: c.count > 0)", "game.Spot.path(up, until c => c.count > 0)")] // v0.61
+    [InlineData("game.Spot.down(while c => c.count == 0)", "game.Spot.down(while c => c.count = 0)")]
+    [InlineData("game.Spot.go(Up)", "game.Spot.go(up)")]
     [InlineData("len(cards) >= 3", "cards.count >= 3")]
     [InlineData("len(me.Hand.cards) == 0", "me.Hand.cards.count = 0")]
     [InlineData("this.Rank in [Jack, Queen, King]", "(this.Rank = Jack or this.Rank = Queen or this.Rank = King)")]

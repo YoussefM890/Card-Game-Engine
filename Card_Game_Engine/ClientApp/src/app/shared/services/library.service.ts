@@ -16,6 +16,8 @@ export interface LibraryGame {
   /** Picture paths inside assets/library. */
   pictures: string[];
   added?: string;
+  /** v0.61: the version of the app it was last changed in ("0.60"). */
+  updated?: string;
 }
 
 const BASE = 'assets/library/';
@@ -34,6 +36,8 @@ export class LibraryService {
   readonly loading = signal(true);
   /** Whether this server can add games to the library (the development server only). */
   readonly canAdd = signal(false);
+  /** v0.61: what is wrong with each game that doesn't work with this version of the app, by its id; null until the server has checked them. */
+  readonly problems = signal<Record<string, string> | null>(null);
   private loaded?: Promise<void>;
 
   load(): Promise<void> {
@@ -50,6 +54,10 @@ export class LibraryService {
         this.loadError.set(`The library could not be read (${e?.message ?? e}).`);
         this.loading.set(false);
       });
+    fetch(`${this.config.baseUrl}/api/library/problems`)
+      .then(r => r.ok ? r.json() : null)
+      .then(problems => this.problems.set(problems))
+      .catch(() => this.problems.set(null));
     fetch(`${this.config.baseUrl}/api/library/can-add`)
       .then(r => r.ok ? r.json() : {canAdd: false})
       .then(r => this.canAdd.set(!!r.canAdd))

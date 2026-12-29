@@ -9,6 +9,7 @@ import {MessageTextComponent} from "./message-text.component";
 import {MessageIconComponent} from "./message-icon.component";
 import {contrastOf, isColor} from "../../shared/table-look/table-look";
 import {parseMessageText, plainMessageText} from "./message-text";
+import {Game} from "../namespace/classes/game";
 import {VoteListComponent} from "../vote-list/vote-list.component";
 import {seatName, votedFor} from "../vote-list/votes";
 import {Box, cross, fitsLane, hidesNothing, overBar, toastLane, topInLane, topOverBar} from "./toast-place";
@@ -30,6 +31,8 @@ const BUBBLE_GAP = 9, BUBBLE_EDGE = 6;
 /** A speech bubble on show: said by a player, drawn beside that player's seat plate. */
 export interface Bubble {
   id: number;
+  /** The message's number. */
+  number?: number;
   playerId: number;
   text: string;
   color?: string | null;
@@ -55,6 +58,8 @@ const STRIP_MS = 1300;
 const STRIP_WAITING_MS = 700, CHANGES_WAITING = 2;
 /** v0.60: a result with who voted what is read name by name. */
 const VOTES_MS = 2600, MS_PER_VOTE = 450, VOTES_MAX_MS = 6500;
+/** v0.61: the banners this player closed in the room this tab is in: one stays closed, also when Undo or a reload brings it back. */
+const CLOSED_KEY = 'cge.closedBanners', CLOSED_KEPT = 60;
 /** A splash stays this long (not counting its pop-in and fade-out), plus a little per character. */
 const SPLASH_MS = 1600, SPLASH_PER_CHAR_MS = 45, SPLASH_MAX_MS = 5000, SPLASH_FADE_MS = 300;
 
@@ -98,6 +103,8 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
 
   toasts: GameMessage[] = [];
   banner: GameMessage | null = null;
+  /** v0.61: the number of the banner that stands, also when this player closed it or it is one without words (0: none was sent). */
+  private standing = 0;
   /**
    * The ribbon's bottom edge, in px from the table's top (0 without a ribbon): the table keeps its board under it,
    * so a ribbon never lies over the top seat's hand (v0.42).
@@ -160,6 +167,7 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
       // (a game's messages come after it: nothing of the new one is lost)
       if (this.lastGame && this.lastGame.gameNumber !== game.gameNumber) this.zone.run(() => this.clear());
       this.lastGame = game;
+      this.zone.run(() => this.catchUp(game));
       this.change++;
       this.placeToastsSoon(); // the bar may be gone, or another one
       if (!game.started || game.ended) this.putOfferAway();
@@ -188,6 +196,7 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
   /** A new game began: what the last one shows, and still had to say, is over. */
   private clear() {
     this.waiting = [];
+    this.standing = 0;
     this.banner = this.title = null;
     this.toastQueue = [];
     this.newest = null;
@@ -198,8 +207,46 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
     this.nextSplash();
   }
 
+  /**
+   * v0.61: what was said belongs to the game. What Undo took back goes, wherever it is, and at the top stands what the game
+   * says stands there: after Undo, and for somebody who comes to a running game or takes another seat.
+   */
+  private catchUp(game: Game) {
+    const back = (message: { number?: number } | null) => (message?.number ?? 0) > (game.said ?? 0);
+    const banner = game.banner ?? {number: 0, text: '', style: MessageStyleEnum.Banner}, stands = banner.number ?? 0;
+    this.waiting = this.waiting.filter(message => !back(message) && !(message.style === MessageStyleEnum.Banner && (message.number ?? 0) > stands));
+    this.toastQueue = this.toastQueue.filter(toast => !back(toast));
+    this.toasts.filter(back).forEach(toast => this.closeToast(toast));
+    this.bubbles.filter(back).forEach(bubble => this.closeBubble(bubble));
+    this.splashQueue = this.splashQueue.filter(splash => !back(splash));
+    if (back(this.splash)) this.endSplash();
+    if (back(this.title)) this.closeTitle();
+    if (stands === this.standing || this.waiting.some(message => message.number === stands)) return;
+    // The board may still have to reach it. Its own message, if it is only just being sent, comes right after and is heard
+    if ((banner.step ?? 0) <= this.clock.reachedStep) this.stand(banner);
+    else this.waiting.push({...banner, sound: 'none'});
+  }
+
+  /** This banner stands at the top now (one without words: none does). */
+  private stand(banner: GameMessage) {
+    this.standing = banner.number ?? 0;
+    this.banner = !banner.title && !banner.text || this.closed().includes(this.standing) ? null : banner;
+  }
+
+  /** The numbers of the banners this player closed in this room. */
+  private closed(): number[] {
+    try {
+      const {room, numbers} = JSON.parse(sessionStorage.getItem(CLOSED_KEY) ?? 'null') ?? {};
+      return room === this.signalrService.userInfo?.roomId && Array.isArray(numbers) ? numbers : [];
+    } catch {
+      return [];
+    }
+  }
+
   private receive(message: GameMessage) {
     this.changeOf.set(message, this.change);
+    // (the table said already that it will stand there)
+    if (message.style === MessageStyleEnum.Banner && message.number) this.waiting = this.waiting.filter(other => other.number !== message.number);
     if ((message.step ?? 0) <= this.clock.reachedStep) this.show(message);
     else this.waiting.push(message);
   }
@@ -213,11 +260,10 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
 
   private show(message: GameMessage) {
     this.putOfferAway();
-    // A banner with nothing in it clears the banner (a game ends "Passing: pick 3 cards" this way)
-    if (message.style === MessageStyleEnum.Banner && !message.title && !message.text) {
-      this.banner = null;
-      return;
-    }
+    // One of several in a row, on a board that doesn't play the steps between: the last one stands there already
+    if (message.style === MessageStyleEnum.Banner && (message.number ?? 0) >= this.standing) this.stand(message);
+    // (a banner with nothing in it cleared the banner: a game ends "Passing: pick 3 cards" this way)
+    if (message.style === MessageStyleEnum.Banner && !message.title && !message.text) return;
     // v0.57: a message may bring its own sound, or say it is silent
     if (!message.sound || !this.sound.playNamed(message.sound)) this.sound.play('message');
     switch (message.style) {
@@ -225,7 +271,6 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
         this.title = message;
         break;
       case MessageStyleEnum.Banner:
-        this.banner = message;
         break;
       case MessageStyleEnum.Splash:
       case MessageStyleEnum.Strip: {
@@ -458,7 +503,7 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
     if (old) { clearTimeout(old.timer); this.bubbles = this.bubbles.filter(b => b !== old); }
     const side = ['above', 'below', 'left', 'right'].find(s => plate.classList.contains(s));
     const bubble: Bubble = {
-      id: ++this.bubbleId, playerId: id, text: message.text, leaving: false, color: message.color, icon: message.icon,
+      id: ++this.bubbleId, number: message.number, playerId: id, text: message.text, leaving: false, color: message.color, icon: message.icon,
       tail: side === 'above' ? 'up' : side === 'left' ? 'left' : side === 'right' ? 'right' : 'down',
     };
     this.bubbles = [...this.bubbles, bubble];
@@ -620,6 +665,12 @@ export class GameMessagesComponent implements OnInit, OnDestroy {
 
   closeBanner() {
     this.banner = null;
+    try {
+      const numbers = [...this.closed(), this.standing].slice(-CLOSED_KEPT);
+      sessionStorage.setItem(CLOSED_KEY, JSON.stringify({room: this.signalrService.userInfo?.roomId, numbers}));
+    } catch {
+      // A closed store: a reload brings it back.
+    }
   }
 
   /** On a touch screen a tap on the ribbon closes it (a mouse has the close button). */

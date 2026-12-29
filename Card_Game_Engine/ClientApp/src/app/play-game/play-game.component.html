@@ -49,8 +49,8 @@
         }
 
         @if (game?.ended && winCardHidden) {
-          <!-- The result can be opened again after "See the table" -->
-          <button (click)="winCardHidden = false" class="win-chip" type="button">
+          <!-- The result can be opened again after "See the table": it stands where the turn bar was, clear of the round corners -->
+          <button (click)="winCardHidden = false" #turnBanner class="turn-banner result" type="button">
             <mat-icon>emoji_events</mat-icon>
             Game over: show result
           </button>
@@ -59,7 +59,7 @@
         @if (grid.length > 0 && game?.started) {
           <!-- v0.42: after the end the last table stays behind the win card (never the lobby) -->
           @if (!(game?.ended && !winCardHidden)) {
-          @if (!panels.turnBarMoved()) {
+          @if (!panels.turnBarMoved() && !game?.ended) {
           <div [class.waiting]="animating || turnState === 'waiting'" [class.watching]="turnState === 'watching'"
                [class.picking]="drafting && !animating" [style.visibility]="choosesACard ? 'hidden' : null" #turnBanner class="turn-banner" role="status">
             <ng-container [ngTemplateOutlet]="turnWords"></ng-container>
@@ -257,7 +257,7 @@
             </div>
             @if (userInfo?.isRoomOwner) {
               <!-- The buttons stay in view while the options above scroll -->
-              <div class="lobby-footer">
+              <div [inert]="starting" class="lobby-footer">
                 @if (emptySeats > 0 && !nobodySeated) {
                   <div class="lobby-empty" role="status">
                     <span>{{ emptySeats }} of {{ game.players.length }} seats {{ emptySeats === 1 ? 'is' : 'are' }} empty</span>
@@ -345,7 +345,8 @@
                 </button>
               </div>
             }
-            @if (placeChoices.length && !drafting) {
+            <!-- (not for a card being dragged: the hand is busy, and the bar would push the board away under it) -->
+            @if (placeChoices.length && !drafting && !dragged) {
               <div aria-label="Place the card as" class="place-as" role="group">
                 <span class="place-label">Place as</span>
                 @for (option of placeChoices; track option.value) {

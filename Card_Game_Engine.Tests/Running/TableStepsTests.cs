@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Card_Game_Engine.Engine.Looks;
 using Card_Game_Engine.Engine.Running;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Enums;
@@ -20,7 +21,7 @@ public class TableStepsTests
 
     /// <summary>A table as a viewer has it, cell by cell.</summary>
     private static Dictionary<int, CellCards> Board(Room room, string viewer) => room.GetTransferGrid(viewer)
-        .ToDictionary(c => c.Id, c => new CellCards(c.Id, c.TopCard, c.Cards, c.Count));
+        .ToDictionary(c => c.Id, c => new CellCards(c.Id, c.TopCard, c.Cards, c.Count) { Under = c.Under });
 
     private static string Text(CellCards cell) => JsonSerializer.Serialize(cell);
 
@@ -62,6 +63,8 @@ public class TableStepsTests
             if (room.MotionStep != number) Keep();
             while (room.IsDebugPaused && room.RuleService.Step()) Keep();
 
+            // v0.61: steps the game shows as one (Chess sets its board up at once) are told as the last of them
+            var joined = room.Table.Pending.Select(s => s.Step).Except(Staging.Of(room).Steps.Select(s => s.Step)).ToHashSet();
             foreach (var viewer in viewers)
             {
                 var board = before[viewer];
@@ -70,6 +73,12 @@ public class TableStepsTests
                 var scores = scoresBefore[viewer];
                 foreach (var step in then.Keys.OrderBy(s => s))
                 {
+                    if (joined.Contains(step))
+                    {
+                        Assert.False(told.ContainsKey(step) || motions[step].Any(), $"{name}, {viewer}: step {step} is told with a later one");
+                        continue;
+                    }
+
                     var old = new Dictionary<int, CellCards>(board);
                     foreach (var score in told.GetValueOrDefault(step)?.Scores ?? new()) scores[(score.VariableId, score.OwnerId)] = score.Display;
                     // Only values that nothing is watched in between may wait for the next step

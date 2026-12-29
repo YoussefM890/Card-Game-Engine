@@ -3,8 +3,8 @@ using Card_Game_Engine.Models.Global.Classes;
 namespace Card_Game_Engine.Engine.CardShows;
 
 /// <param name="Cards">What each deck card shows at the start, in deck order (with what is hidden then).</param>
-/// <param name="Hidden">Per deck card, the ids of its values that are not shown at the start.</param>
-/// <param name="Values">How the values look, with the names players read (those the cards leave out are missing).</param>
+/// <param name="Hidden">Per deck card, the ids of the values it does not show at the start: not yet, or it is not one of their cards.</param>
+/// <param name="Values">How the values look, with the names players read (those every card leaves out are missing).</param>
 /// <param name="Problems">Value id → why its formula can't be worked out.</param>
 public record CardShowsResult(List<List<ShownValue>> Cards, List<List<int>> Hidden, List<CardShowView> Values, Dictionary<int, string> Problems);
 

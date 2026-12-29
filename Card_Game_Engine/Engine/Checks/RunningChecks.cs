@@ -231,7 +231,7 @@ internal static class RunningChecks
 
     private static bool IsReset(VariableDefinition def, string? value, IReadOnlyList<Player> players)
     {
-        if (Expression.LooksLikeFormula(value)) return false;
+        if (Expression.LooksLikeFormula(value) || StartValues.IsFormula(def, players)) return false;
         try
         {
             return VariableValues.Parse(def, value, players) == VariableValues.Initial(def, players);

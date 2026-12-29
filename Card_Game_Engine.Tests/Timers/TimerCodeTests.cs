@@ -65,6 +65,26 @@ public class TimerCodeTests
         Assert.Equal(cup.Id.ToString(), Given(3, ActionParameterEnum.TimeLimit));
     }
 
+    /// <summary>v0.61: tenths of a second, there and back.</summary>
+    [Fact]
+    public void A_short_timer_is_written_as_it_is()
+    {
+        const string code = """
+            game.Step = Timer(0.3)
+
+            @when(timer_ends(game.Step))
+            def next_step():
+                start_timer(game.Step, seconds=0.25)
+            """;
+        var file = Changed(War(), code);
+        var game = Game(file);
+        Assert.Equal("0.3", game.Timers!.Single().Time);
+        Assert.Contains(game.Rules.SelectMany(r => r.Steps).SelectMany(s => s.Parameters ?? new()), p => p is { Id: (int)ActionParameterEnum.Seconds, Value: "0.25" });
+        var written = CodeWriter.Write(file);
+        Assert.Contains("game.Step = Timer(0.3)", written);
+        Assert.Contains("seconds=0.25", written);
+    }
+
     [Fact]
     public void A_rule_starts_when_a_timer_has_so_much_time_left()
     {

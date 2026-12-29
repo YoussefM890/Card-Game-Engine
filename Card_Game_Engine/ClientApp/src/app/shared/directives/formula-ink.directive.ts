@@ -2,6 +2,7 @@ import {AfterViewInit, Directive, DoCheck, ElementRef, NgZone, OnDestroy, inject
 import {FormulaNamesService} from "../services/formula-names.service";
 import {rowNamesAt, rowTableAt} from "../functions/row-table";
 import {ruleWordsAt} from "../functions/rule-words";
+import {chanceAt} from "../functions/chance";
 import {FormulaFocusService} from "../services/formula-focus.service";
 import {MatTooltip} from "@angular/material/tooltip";
 import {FormulaPartKind, NameOwner, formulaParts, markMissing, ownerHint} from "../functions/formula-parts";
@@ -44,6 +45,10 @@ const AFTER_DOT: Record<string, WordGroup[]> = {
   timer: ['timer'],
 };
 const DOTTED: WordGroup[] = ['game', 'cell', 'card', 'player', 'side', 'row', 'list', 'timer'];
+
+/** v0.61: the browser keeps the coloured copy on its field by itself, wherever that moves (CSS anchor positioning). */
+const HOLDS_ON = typeof CSS !== 'undefined' && CSS.supports?.('top', 'anchor(top)') && CSS.supports('width', 'anchor-size(width)');
+let inks = 0;
 
 @Directive({selector: 'input[appFormulaInk]'})
 export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
@@ -125,6 +130,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     if (this.inkTakes() !== 'none')
       this.zone.run(() => this.followed.enter({
         input: this.input, table: this.rowTable(), locals: this.locals(), words: this.ruleWords(), takes: this.inkTakes(),
+        chance: chanceAt(this.input),
       }));
     // v0.50: an empty formula field offers what a name starts with (game, me, row...) as soon as it is entered
     if (!this.input.value.trim()) this.askMenu();
@@ -309,6 +315,12 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     this.line = document.createElement('span');
     this.mirror.appendChild(this.line);
     this.input.insertAdjacentElement('afterend', this.mirror);
+    if (HOLDS_ON) {
+      const name = `--ink-${++inks}`;
+      this.input.style.setProperty('anchor-name', name);
+      this.mirror.style.setProperty('position-anchor', name);
+      this.mirror.classList.add('holds-on');
+    }
     this.zone.runOutsideAngular(() => {
       this.input.addEventListener('focus', this.onFocus);
       this.input.addEventListener('blur', this.onBlur);
@@ -322,7 +334,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
       this.input.addEventListener('mouseleave', this.onLeave);
       this.input.addEventListener('keydown', this.onKey);
       this.input.addEventListener('scroll', () => this.scroll());
-      this.resize = new ResizeObserver(() => this.place());
+      this.resize = new ResizeObserver(seen => seen.some(s => s.target === this.input) ? this.place() : this.follows());
       this.resize.observe(this.input);
     });
     this.draw();
@@ -377,7 +389,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
       if (this.input.selectionEnd !== caret) return this.closeMenu();
       // v0.50: a message is words; only its {formula} parts are formulas (as the engine fills them in)
       if (this.isText() && text.lastIndexOf('{', caret - 1) <= text.lastIndexOf('}', caret - 1)) return this.closeMenu();
-      const found = await this.complete.at(text, caret, this.rowTable(), this.locals(), open, this.ruleWords(), this.listOf());
+      const found = await this.complete.at(text, caret, this.rowTable(), this.locals(), open, this.ruleWords(), this.listOf(), chanceAt(this.input));
       // Typed on meanwhile, or left: this answer is for text that is gone
       if (asked !== this.asked || document.activeElement !== this.input || this.input.value !== text) return;
       if (!found?.items.length) {
@@ -490,9 +502,8 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
    * else the whole page. Kept at the list's bottom while it scrolls.
    */
   private menuFoot(item: Completion | undefined): HTMLElement {
-    const text = this.input.value, from = this.offered?.from ?? 0;
-    const afterDot = /\.\s*$/.test(text.slice(0, from));
-    const word = item && ['function', 'list', 'word', 'value'].includes(item.kind) ? this.formulaWords.about(item.text, afterDot) : undefined;
+    const from = this.offered?.from ?? 0;
+    const word = item && ['function', 'list', 'word', 'value'].includes(item.kind) ? this.aboutAt(item.text, from) : undefined;
     const foot = document.createElement('button');
     foot.type = 'button';
     foot.className = 'formula-complete-foot';
@@ -503,6 +514,14 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
         {input: this.input, caret: this.input.selectionStart ?? this.input.value.length}));
     });
     return foot;
+  }
+
+  /** The language's word written at a place: after a dot the one of what is before it (a cell's left, a timer's left). */
+  private aboutAt(word: string, start: number): FormulaWord | undefined {
+    const before = this.input.value.slice(0, start).trimEnd();
+    if (!before.endsWith('.')) return this.formulaWords.about(word, false);
+    const groups = AFTER_DOT[this.uses.dotSubject(this.input.value, before.length - 1, this.rowTable()) ?? ''];
+    return (groups && this.formulaWords.find(word, groups)) ?? this.formulaWords.about(word, true);
   }
 
   /** The grey rest of the picked one after the caret, when the caret is at the end and it starts with what is typed. */
@@ -616,12 +635,9 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
   /** The copy sits exactly on the field and writes with its font, so each letter covers its own. */
   private place() {
     if (!this.mirror || this.mirror.hidden) return;
+    this.follows();
     const style = getComputedStyle(this.input);
     const copy = this.mirror.style;
-    copy.left = this.input.offsetLeft + 'px';
-    copy.top = this.input.offsetTop + 'px';
-    copy.width = this.input.offsetWidth + 'px';
-    copy.height = this.input.offsetHeight + 'px';
     copy.font = style.font;
     copy.letterSpacing = style.letterSpacing;
     copy.paddingLeft = `calc(${style.paddingLeft} + ${style.borderLeftWidth})`;
@@ -629,6 +645,26 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     copy.textIndent = style.textIndent;
     copy.textAlign = style.textAlign;
   }
+
+  /**
+   * v0.61: only for a browser that can't hold the copy on its field by itself (see .holds-on): the field also moves when
+   * something above it opens, closes or wraps, and then one of the elements around both gets another size.
+   */
+  private follows() {
+    if (HOLDS_ON || !this.mirror || this.mirror.hidden) return;
+    const copy = this.mirror.style;
+    copy.left = this.input.offsetLeft + 'px';
+    copy.top = this.input.offsetTop + 'px';
+    copy.width = this.input.offsetWidth + 'px';
+    copy.height = this.input.offsetHeight + 'px';
+    const within = this.input.offsetParent;
+    if (within === this.within) return;
+    for (let e = this.within ? this.input.parentElement : null; e; e = e === this.within ? null : e.parentElement) this.resize?.unobserve(e);
+    this.within = within;
+    for (let e = within ? this.input.parentElement : null; e; e = e === within ? null : e.parentElement) this.resize?.observe(e);
+  }
+
+  private within: Element | null = null;
 
   private scroll() {
     if (!this.line || this.input.scrollLeft === this.scrolled) return;
@@ -861,7 +897,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
   private missingOf(text: string): MissingName[] | null {
     if (this.inkTakes() === 'none') return null;
     const missing = this.missing && this.missingText === text ? this.missing
-      : this.missingNames.known(text, this.takes, this.locals(), this.rowTable());
+      : this.missingNames.known(text, this.takes, this.locals(), this.rowTable(), chanceAt(this.input));
     // v0.50: the word still being typed while the list can finish it is not missing yet (no dotted line, no strip).
     // The same list while nothing is held back (drawing compares it by identity)
     if (!missing || !missing.some(m => this.beingTyped(m))) return missing;
@@ -886,7 +922,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
   private look() {
     if (this.inkTakes() === 'none') return;
     const text = this.input.value;
-    this.missingNames.ask(this.input, text, this.takes, this.locals(), this.rowTable()).then(found => {
+    this.missingNames.ask(this.input, text, this.takes, this.locals(), this.rowTable(), chanceAt(this.input)).then(found => {
       if (found === null || this.input.value !== text) return;
       this.zone.run(() => {
         this.missing = found;
@@ -1054,7 +1090,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     while (start > 0 && /[\p{L}\p{N}_]/u.test(text[start - 1])) start--;
     while (end < text.length && /[\p{L}\p{N}_]/u.test(text[end])) end++;
     if (start === end) return;
-    const word = this.formulaWords.about(text.slice(start, end), /\.\s*$/.test(text.slice(0, start)));
+    const word = this.aboutAt(text.slice(start, end), start);
     if (!word) return;
     this.link ??= this.pill(() => this.linked);
     this.aboutWord = word;

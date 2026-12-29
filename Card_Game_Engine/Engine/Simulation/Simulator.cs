@@ -126,8 +126,10 @@ public static class Simulator
 
                 // v0.60: somebody is too slow (chance is only drawn while a timer runs, so other games play as before)
                 // (with a rule for a moment before the end, half of the time only that long)
-                if (timeRunsOut && room.Timers.Next != null && room.Random.Next(TooSlowOneIn) == 0 &&
-                    room.RuleService.EndNextTimer(toAnEnd: room.RuleService.NextMoment() == null || room.Random.Next(2) == 0))
+                // v0.61: a short timer goes on all the time, however quick they are
+                if (timeRunsOut && room.Timers.Next is { } timer && (timer.IsShort && !room.IsAsking
+                        ? room.RuleService.ShortTimerIsFirst() && room.RuleService.EndNextTimer()
+                        : room.Random.Next(TooSlowOneIn) == 0 && room.RuleService.EndNextTimer(toAnEnd: room.RuleService.NextMoment() == null || room.Random.Next(2) == 0)))
                 {
                     result.Moves++;
                     AfterEvent(room, result, tests, result.Moves);

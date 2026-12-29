@@ -29,7 +29,7 @@ public static partial class GameChecker
                 checks.Add(new(CheckSeverityEnum.Warning, $"{name}: the color \"{color}\" is not one like #c0392b, so its usual color is used.", $"/effects/{id}/color"));
             if (effect.Sound is { Length: > 0 } sound && PickedValue.IsName(sound)) CheckSound(c, $"{name}: the sound", sound, "nothing is heard there", checks);
             foreach (var picked in new[] { effect.Color, effect.Sound })
-                if (picked is { Length: > 0 } && !PickedValue.IsName(picked) && !picked.Contains('{')) CheckFormula(c, name, picked, checks, hereAllowed: true);
+                if (picked is { Length: > 0 } && !PickedValue.IsName(picked) && !picked.Contains('{')) CheckFormula(c, name, picked, checks, hereAllowed: true, chance: true);
             if (effect.Text is { Length: > 0 } text) CheckEffectText(c, name, text, checks);
         }
     }
@@ -39,7 +39,7 @@ public static partial class GameChecker
     {
         foreach (Match m in Regex.Matches(EffectSettings.AmountWord.Replace(text, ""), @"\{([^{}]*)\}"))
             if (m.Groups[1].Value.Trim() is { Length: > 0 } formula)
-                CheckFormula(c, name, formula, checks, hereAllowed: true);
+                CheckFormula(c, name, formula, checks, hereAllowed: true, chance: true); // (worked out as it is shown, once)
     }
 
     /// <summary>One step's effect: that it knows where it comes from, and that its other looks have an effect to belong to.</summary>
@@ -104,7 +104,7 @@ public static partial class GameChecker
             }
 
             var before = checks.Count(x => x.Severity == CheckSeverityEnum.Error);
-            CheckFormula(c, name, part, checks, listPlace: true);
+            CheckFormula(c, name, part, checks, listPlace: true, chance: true);
             if (checks.Count(x => x.Severity == CheckSeverityEnum.Error) > before) continue;
             var gives = Expression.TypeOf(part, c.Schema, c.FormulaNames, words: c.Words);
             var one = gives.Kind == FormulaKind.List ? gives.Item ?? FormulaType.Unknown : gives;

@@ -29,7 +29,9 @@
           <mat-icon aria-hidden="true">hourglass_empty</mat-icon>
         }
         <span [title]="seat.name" class="seat-name">{{ small() && seat.keptFor || seat.name }}</span>
-        @if (seat.level) {
+        @if (!small() && plays(seat)) {
+          <ng-container [ngTemplateOutlet]="pick" [ngTemplateOutletContext]="{$implicit: seat}"></ng-container>
+        } @else if (seat.level) {
           <span class="seat-level">{{ seat.level }}</span>
         }
       </span>
@@ -67,6 +69,9 @@
     <div aria-label="The chosen seat" class="seat-bar" role="group">
       @if (chosen(); as seat) {
         <span class="seat-bar-name">{{ seat.role }}</span>
+        @if (plays(seat)) {
+          <ng-container [ngTemplateOutlet]="pick" [ngTemplateOutletContext]="{$implicit: seat}"></ng-container>
+        }
         @for (todo of seat.acts; track todo.label) {
           <button (click)="act(todo)" [title]="todo.hint ?? ''" class="seat-btn" type="button">{{ todo.label }}</button>
         }
@@ -75,6 +80,14 @@
       }
     </div>
   }
+</ng-template>
+<!-- v0.61: how well this one bot plays; "Bots play" below sets them all -->
+<ng-template #pick let-seat>
+  <select #level (change)="setLevel(seat.id, level.value)" [attr.aria-label]="'How well ' + seat.role + ' plays'" class="seat-pick" title="How well this bot plays">
+    @for (one of panel()?.levels; track one.key) {
+      <option [selected]="one.key === plays(seat)" [title]="one.about" [value]="one.key">{{ one.name }}</option>
+    }
+  </select>
 </ng-template>
 @if (!host() && !small() && open() && mySeat() === null) {
   <p class="lobby-note">Choose your seat.</p>

@@ -6,11 +6,12 @@ import {FormGroup, FormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {GridComponent} from '../../_reusable-components/grid/grid.component';
-import {LAYOUT_CHOICES} from '../../_reusable-components/cell-cards/cell-layouts';
+import {ScatterSampleComponent} from './scatter-sample.component';
+import {LAST_CARD_CHOICES, LAYOUT_CHOICES} from '../../_reusable-components/cell-cards/cell-layouts';
 import {CssStyle} from '../../shared/models/classes/css-style';
 import {cellAreas, corners} from '../../shared/functions/cell-areas';
 import {JsonToForm} from '../../shared/functions/global';
-import {BoardSettings, normalizeBoard} from '../../shared/functions/board-size';
+import {BoardSettings, GAP_SIZES, Gaps, MOST_GAP, SizedCell, Together, USUAL_GAP, gapsOf, hasSmallGaps, normalizeBoard, standsClose, staysTogether, usesFreeSpace} from '../../shared/functions/board-size';
 import {SignalRService} from '../../shared/services/signalr.service';
 import {BoardChange, GameVariantsService} from '../../shared/services/game-variants.service';
 import {VisibilityEnum} from '../namespace/enums/visibility.enum';
@@ -58,7 +59,7 @@ interface Note {
  */
 @Component({
   selector: 'app-board-page',
-  imports: [FormsModule, NgStyle, MatIconModule, MatTooltipModule, GridComponent, UsedInComponent, FormulaInkDirective],
+  imports: [FormsModule, NgStyle, MatIconModule, MatTooltipModule, GridComponent, UsedInComponent, FormulaInkDirective, ScatterSampleComponent],
   templateUrl: './board-page.component.html',
   styleUrl: './board-page.component.scss',
 })
@@ -103,7 +104,9 @@ export class BoardPageComponent implements OnInit {
   layout = 'pile';
   take: 'top' | 'any' = 'top';
   reorder = false;
+  lastCard = 'middle';
   readonly layoutChoices = LAYOUT_CHOICES;
+  readonly lastCardChoices = LAST_CARD_CHOICES;
   readonly outlineHints: Record<string, string> = {
     auto: 'Shown where players take, put or pick cards themselves. A cell only the rules use stays blank until a card lands.',
     always: 'The empty cell shows its outline and name.',
@@ -207,6 +210,7 @@ export class BoardPageComponent implements OnInit {
       if (cell.unused) view.unused.push(id);
       const parts = [
         cell.layout ? (LAYOUT_CHOICES.find(l => l.value === cell.layout)?.display ?? cell.layout) : null,
+        cell.lastCard === 'anywhere' ? 'last card anywhere' : null,
         cell.take === 'any' ? 'any card' : null,
         cell.reorder ? 'reorder' : null,
         cell.outline ? (cell.outline === 'always' ? 'always outlined' : 'no outline') : null,
@@ -411,7 +415,7 @@ export class BoardPageComponent implements OnInit {
         return;
       }
       case 'layout':
-        this.write([cell], 'the card layout', c => this.lay(this.use(c), this.layout, this.take, this.reorder), stroke.key);
+        this.write([cell], 'the card layout', c => this.lay(this.use(c), this.layout, this.take, this.reorder, this.lastCard), stroke.key);
         return;
       case 'unused':
         stroke.on ??= !this.grid[cell]?.unused;
@@ -441,6 +445,7 @@ export class BoardPageComponent implements OnInit {
 
   get pickedLabel(): string { return this.said(c => c?.label ?? '') ?? ''; }
   get pickedLayout(): string { return this.said(c => c?.layout ?? 'pile') ?? ''; }
+  get pickedLastCard(): string { return this.said(c => c?.lastCard ?? 'middle') ?? ''; }
   get pickedTake(): string { return this.said(c => c?.take ?? 'top') ?? ''; }
   get pickedReorder(): boolean { return this.said(c => !!c?.reorder) ?? false; }
   get pickedOutline(): string { return this.said(c => c?.outline ?? 'auto') ?? ''; }
@@ -471,10 +476,10 @@ export class BoardPageComponent implements OnInit {
     this.write(this.picked, `who sees ${this.pickedName()}`, c => this.show(c, option, on));
   }
 
-  setLayout(change: { layout?: string, take?: string, reorder?: boolean }) {
+  setLayout(change: { layout?: string, take?: string, reorder?: boolean, lastCard?: string }) {
     this.write(this.picked, `the card layout of ${this.pickedName()}`, c => {
       const layout = change.layout ?? c.layout ?? 'pile';
-      this.lay(this.use(c), layout, change.take ?? c.take ?? 'top', change.reorder ?? !!c.reorder);
+      this.lay(this.use(c), layout, change.take ?? c.take ?? 'top', change.reorder ?? !!c.reorder, change.lastCard ?? c.lastCard ?? 'middle');
     });
   }
 
@@ -497,7 +502,7 @@ export class BoardPageComponent implements OnInit {
     const squares = on ? cells.flatMap(c => this.squaresOf(this.areaOf(c))) : cells;
     this.write(squares, on ? 'squares not used' : 'squares used again', c => {
       if (on) {
-        for (const k of ['label', 'layout', 'take', 'reorder', 'outline', 'shownWhen', 'mergeTo', 'visibility', 'visibleToTeams'] as const) delete c[k];
+        for (const k of ['label', 'layout', 'lastCard', 'take', 'reorder', 'outline', 'shownWhen', 'mergeTo', 'visibility', 'visibleToTeams'] as const) delete c[k];
         c.visibleTo = [];
         c.unused = true;
       } else delete c.unused;
@@ -569,8 +574,68 @@ export class BoardPageComponent implements OnInit {
     this.form.get('board')!.setValue(normalizeBoard({...this.board, ...change}));
   }
 
+  readonly gapSizes = GAP_SIZES;
+  readonly mostGap = MOST_GAP;
+  readonly usualGap = USUAL_GAP;
+
+  /** v0.61: how far apart the cells stand; the usual gaps when the game says nothing. */
+  get gaps(): Gaps {
+    return gapsOf(this.board);
+  }
+
+  private linesOf: { of: string, lines: Together } | null = null;
+
+  /** v0.61: the lines of this board that stay together when its gaps are small, as the table finds them. */
+  private get together(): Together {
+    const of = `${this.width} ${this.height} ${JSON.stringify(this.grid)}`;
+    if (this.linesOf?.of !== of) {
+      const cells: SizedCell[] = [];
+      for (let square = 0; square < this.width * this.height; square++) {
+        if (this.cellAt(square) !== square || this.grid[square]?.unused) continue;
+        const {row, col, rows, cols} = this.areaOf(square);
+        cells.push({id: square, layout: this.grid[square]?.layout, area: {row: row + 1, col: col + 1, rows, cols}});
+      }
+      this.linesOf = {of, lines: staysTogether(cells, this.height, this.width)};
+    }
+    return this.linesOf.lines;
+  }
+
+  /** What the checkbox does, or why it does nothing now. With Fill the table it can always be set, also ahead of smaller gaps. */
+  get freeSpaceHint(): string {
+    if (!this.board.fill) return 'Hands use the free space: only with Fill the table (a phone always fills the table, so it counts there).';
+    if (!hasSmallGaps(this.board)) return 'Hands use the free space: with Medium or bigger gaps nothing changes, because the hands already use that space. It counts for smaller gaps.';
+    return this.board.freeSpace === false ? 'Hands use the free space is off: the whole board stays tight in the middle of the table.'
+      : 'Hands use the free space: with small gaps, squares that touch stay together, hands and empty squares use the rest of the table.';
+  }
+
+  /** Which slider has nothing to pull together on this board: no two places that show one card lie side by side (or above each other). */
+  private get looseHint(): string {
+    if (!this.board.fill || !usesFreeSpace(this.board)) return '';
+    const {width, height} = this.gaps, {cols, rows} = this.together;
+    const beside = width < USUAL_GAP && !cols.includes(true), above = height < USUAL_GAP && !rows.includes(true);
+    if (!beside && !above) return '';
+    const where = beside && above ? 'next to each other' : beside ? 'side by side' : 'above each other';
+    return `On this board no two piles lie ${where}, so ${beside && above ? 'small gaps change' : beside ? 'a small Width changes' : 'a small Height changes'} ` +
+      'almost nothing while Hands use the free space is on.';
+  }
+
+  get gapHint(): string {
+    const {width, height} = this.gaps, loose = this.looseHint;
+    if (loose) return loose;
+    if (!width || !height) {
+      return (width ? 'Cells above each other touch' : height ? 'Cells side by side touch' : 'The cells touch and make one board, like a chess board') +
+        `. ${this.board.fill && usesFreeSpace(this.board) ? 'Piles' : 'Hands, piles'} and buttons beside them do too: leave a line of squares free between them and the board.`;
+    }
+    return standsClose(height) ? 'This close there is no line for a name: a cell shows its name while it is empty.'
+      : 'For the whole board. On a small screen the gaps get smaller with the cells.';
+  }
+
   layoutHint(layout: string): string {
     return LAYOUT_CHOICES.find(l => l.value === layout)?.description ?? '';
+  }
+
+  lastCardHint(lastCard: string): string {
+    return LAST_CARD_CHOICES.find(c => c.value === lastCard)?.description ?? '';
   }
 
   /** v0.50: a Pile shows only its top card, so "Any card" makes no sense for it: choosing Pile goes back to the top card. */
@@ -721,9 +786,10 @@ export class BoardPageComponent implements OnInit {
     return cell;
   }
 
-  private lay(cell: GridItem, layout: string, take: string, reorder: boolean) {
+  private lay(cell: GridItem, layout: string, take: string, reorder: boolean, lastCard: string) {
     const pile = layout === 'pile';
     if (pile) delete cell.layout; else cell.layout = layout;
+    if (lastCard === 'anywhere' && layout === 'scatter') cell.lastCard = lastCard; else delete cell.lastCard;
     if (take === 'top' || pile) delete cell.take; else cell.take = take;
     if (reorder && !pile) cell.reorder = true; else delete cell.reorder;
   }

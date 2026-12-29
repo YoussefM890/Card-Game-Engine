@@ -1,5 +1,6 @@
 import {Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal} from '@angular/core';
 import {Game} from "../namespace/classes/game";
+import {boxesOf} from "../namespace/cards-on-board";
 import {GridItem} from "../namespace/classes/grid-item";
 import {plateNames} from "../../_reusable-components/grid/cell-names";
 import {ClockFaceComponent} from "../table-clocks/clock-face.component";
@@ -106,7 +107,10 @@ export class SeatPlatesComponent {
     afterNextRender(() => {
       const wrap = this.host.nativeElement.parentElement as HTMLElement | null;
       if (!wrap || typeof ResizeObserver === 'undefined') return;
-      const watch = new ResizeObserver(() => this.measure());
+      const watch = new ResizeObserver(() => {
+        this.measure();
+        requestAnimationFrame(() => this.measure()); // the cards take their places in a cell of another size after this
+      });
       watch.observe(wrap);
       const board = wrap.querySelector('.grid-container');
       if (board) watch.observe(board);
@@ -124,10 +128,10 @@ export class SeatPlatesComponent {
     for (const plate of this.plates()) {
       let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
       for (const id of plate.cellIds) {
-        const cell = wrap.querySelector(`.grid-item[data-cell-id="${id}"]`);
+        const cell = wrap.querySelector<HTMLElement>(`.grid-item[data-cell-id="${id}"]`);
         if (!cell) continue;
         // The cell and its cards: a fan or a bigger hand reaches past the cell's square
-        for (const r of [cell, ...Array.from(cell.querySelectorAll('app-card'))].map(e => e.getBoundingClientRect())) {
+        for (const r of boxesOf(cell)) {
           left = Math.min(left, r.left); top = Math.min(top, r.top);
           right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom);
         }

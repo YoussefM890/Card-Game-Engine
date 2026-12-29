@@ -22,6 +22,9 @@ public static class MoveTiming
     public const int SlamMs = 260, AppearMs = 260;
     public const int PeekMs = 1100;
 
+    /// <summary>v0.61: a card that glides because of no timer takes so long, and one with a slow timer no longer than this (nothing waits for either).</summary>
+    public const int GlideMs = 300, GlideMostMs = 2000;
+
     /// <summary>Up to this many cards meet before they leave as one stack; more go straight to the pile.</summary>
     public const int MeetUpTo = 8;
 
@@ -29,11 +32,28 @@ public static class MoveTiming
     public const int MeetFrom = 3;
 
     /// <summary>
-    /// One step's moves: how long until the last card lies where it belongs. <paramref name="dealt"/>: the hands dealt from
-    /// nothing in it.
+    /// v0.61: how much of its usual time something takes, by its animation (<see cref="CardMotion.Animation"/>): fast takes half,
+    /// and nothing waits for a glow or for none.
     /// </summary>
-    public static double StepMs(List<CardMotion> moves, IReadOnlySet<int>? dealt = null)
+    public static double Share(int animation) => animation switch
     {
+        MoveLooks.Quick => 0.5,
+        _ when MoveLooks.IsInstant(animation) => 0,
+        _ => 1,
+    };
+
+    /// <summary>
+    /// One step's moves: how long until the last card lies where it belongs. <paramref name="dealt"/>: the hands dealt from
+    /// nothing in it. v0.61: those shown another way (fast, all at once) are timed for themselves; all begin together.
+    /// </summary>
+    public static double StepMs(List<CardMotion> moves, IReadOnlySet<int>? dealt = null) =>
+        moves.GroupBy(m => m.Animation == MoveLooks.Usual ? 0 : m.Animation).Where(g => Share(g.Key) > 0)
+            .Select(g => MovesMs(g.ToList(), dealt, g.Key == MoveLooks.AtOnce) * Share(g.Key)).DefaultIfEmpty(0).Max();
+
+    private static double MovesMs(List<CardMotion> moves, IReadOnlySet<int>? dealt, bool atOnce)
+    {
+        // Every card sets off in the same moment, and flies as ever
+        if (atOnce) return moves.Max(m => m.Swap ? SwapMs : ArriveMs(m, true));
         double longest = 0;
         void Took(double ms) => longest = Math.Max(longest, ms);
 

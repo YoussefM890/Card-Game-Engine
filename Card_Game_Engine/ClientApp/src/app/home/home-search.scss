@@ -1,0 +1,125 @@
+// The search on the first page and the chips. On top: what goes for My games and the Library; the tags stand in the Library.
+.filters.search-bar {
+  margin-bottom: var(--space-6);
+
+  @media (max-width: 559px) {
+    margin-bottom: var(--space-4);
+  }
+}
+
+// While something is searched the page stays a screen long below the search, however few games are left: a shorter page would
+// scroll up by itself, and the field would jump while somebody types in it.
+.lists.searching {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.search-field {
+  width: 320px;
+}
+
+.chips-wrap {
+  display: contents;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--surface-2);
+    }
+  }
+
+  &.on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-contrast);
+  }
+}
+
+// ---- Fingers ----
+@media (pointer: coarse) {
+  .chip {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+  // (a row waits for its chips while the Library is read)
+  .chips-wrap {
+    min-height: 40px;
+  }
+}
+
+// ---- Phones ----
+@media (max-width: 720px) {
+  .search-field {
+    width: 100%;
+  }
+}
+
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) {
+  // The filter chips are one row that scrolls sideways, with a fade at the right edge
+  .chips-wrap {
+    display: block;
+    flex: 1 1 100%;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: calc(-1 * var(--space-4));
+    padding-inline: var(--space-4);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+  .chips {
+    flex-wrap: nowrap;
+    width: max-content;
+    padding-right: 40px;
+  }
+  .chip {
+    flex: none;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  // On its side the search and the chips share a line where they fit
+  .filters {
+    gap: var(--space-2) var(--space-3);
+  }
+  .search-field {
+    flex: 0 0 220px;
+  }
+  .chips-wrap {
+    flex: 1 1 0;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}

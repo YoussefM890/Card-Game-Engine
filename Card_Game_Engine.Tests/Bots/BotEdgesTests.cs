@@ -131,7 +131,7 @@ public class BotEdgesTests
             {"description": "B{{i}}", "triggers": [{"id": {{-i}}, "parameters": []}], "rules": [], "actions": [
               {"id": 7, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "1"}]}, {"id": 8, "parameters": [{"id": 12, "value": "1"}]}]}
             """))}},
-            {"description": "Over", "triggers": [{"id": 4, "parameters": [{"id": 13, "value": "game.Moves >= 6"}]}], "rules": [],
+            {"description": "Over", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Moves >= 6"}, {"id": 11, "value": "1"}]}], "rules": [],
              "actions": [{"id": 12, "parameters": [{"id": 9, "value": "Over"}{{won}}]}]}]
         }
         """;
@@ -196,6 +196,140 @@ public class BotEdgesTests
 
         Assert.True(missed > 0, "The quick look always finds it: this game shows nothing.");
         Assert.True(found > 60 - missed, $"Found {found} times of 60, the quick look alone {60 - missed} times.");
+    }
+
+    /// <summary>
+    /// v0.61: one card lies on each square and one click takes it. Every one of them is offered every time: a bot that misses
+    /// the square that blocks loses a game it could hold.
+    /// </summary>
+    [Theory]
+    [InlineData(9, 1, 1, 9)] // three in a row
+    [InlineData(42, 1, 1, 42)] // four in a row
+    [InlineData(9, 2, 2, 36)] // every two of nine
+    [InlineData(5, 1, 5, 31)] // any of five
+    [InlineData(100, 1, 1, SeatOptions.Most)] // more than are compared: some of them
+    public void Every_card_a_button_may_take_is_offered(int squares, int min, int max, int offered)
+    {
+        var room = Started($$"""
+            {
+              "name": "Squares", "width": {{squares + 1}}, "height": 1, "startingPosition": {{squares}}, "modules": ["variables", "permissions"],
+              "permissions": {"denyByDefault": true, "entries": []},
+              "players": [{"id": -1, "role": "North"}],
+              "startingDeck": [{{string.Join(", ", Enumerable.Repeat("""{"value": 1, "suit": 1}""", squares))}}],
+              "variables": [{"id": 1, "name": "Square", "type": 5, "scope": 0}],
+              "manualTriggers": [{"id": -1, "name": "Mark", "visibleTo": [-1], "picks": [{"variable": 1, "from": [{{string.Join(", ", Enumerable.Range(0, squares))}}], "min": {{min}}, "max": {{max}} }]}],
+              "rules": []
+            }
+            """);
+        var stock = room.Grid[squares];
+        for (var i = 0; i < squares; i++)
+        {
+            room.Grid[i].Cards.Add(stock.Cards[0]);
+            stock.Cards.RemoveAt(0);
+        }
+
+        for (var seed = 0; seed < (squares > 50 ? 5 : 200); seed++)
+        {
+            var options = SeatOptions.Of(room, -1, new Random(seed));
+            Assert.Equal(offered, options.Count);
+            Assert.All(options, o => Assert.InRange(o.Intention!.Picks!.Total, min, max));
+            Assert.Equal(offered, options.Select(o => string.Join(",", o.Intention!.Picks!.Groups[0].Cards.Select(c => c.From).Order())).Distinct().Count());
+        }
+    }
+
+    /// <summary>v0.61: a button with hundreds of ways to use it leaves room for the others and for the moves.</summary>
+    [Fact]
+    public void A_button_with_hundreds_of_ways_hides_nothing_else()
+    {
+        var room = Started($$"""
+            {
+              "name": "Crowd", "width": 2, "height": 1, "startingPosition": 0, "modules": ["variables", "permissions"],
+              "permissions": {"denyByDefault": true, "entries": []},
+              "players": [{"id": -1, "role": "North"}],
+              "grid": {"0": {"id": 0, "visibility": 4, "visibleTo": [-1], "layout": "fan", "take": "any"} },
+              "startingDeck": [{{string.Join(", ", Enumerable.Range(1, 13).Select(i => $$"""{"value": {{i}}, "suit": 1}"""))}}],
+              "variables": [{"id": 1, "name": "Cards", "type": 5, "scope": 0}],
+              "manualTriggers": [
+                {"id": -1, "name": "Pass", "visibleTo": [-1]},
+                {"id": -2, "name": "Throw three", "visibleTo": [-1], "picks": [{"variable": 1, "from": [0], "min": 3, "max": 3}]},
+                {"id": -3, "name": "Throw one", "visibleTo": [-1], "picks": [{"variable": 1, "from": [0], "min": 1, "max": 1}]}],
+              "rules": []
+            }
+            """);
+        for (var seed = 0; seed < 20; seed++)
+        {
+            var ways = SeatOptions.Of(room, -1, new Random(seed)).CountBy(o => o.Intention!.ButtonId).ToDictionary();
+            Assert.Equal((1, SeatOptions.Most - 14, 13), (ways[-1], ways[-2], ways[-3]));
+        }
+    }
+
+    /// <summary>v0.61: options come without words (a bot asks for them thousands of times); the one it takes is told in words.</summary>
+    [Fact]
+    public void What_a_bot_means_to_do_is_told_in_words()
+    {
+        var room = Started("""
+            {
+              "name": "Words", "width": 2, "height": 1, "startingPosition": 0, "modules": ["variables"],
+              "players": [{"id": -1, "role": "North"}],
+              "grid": {"0": {"id": 0, "label": "Stock", "visibility": 2}, "1": {"id": 1, "label": "Pile", "visibility": 2} },
+              "startingDeck": [{"value": 1, "suit": 1}],
+              "variables": [{"id": 1, "name": "Cards", "type": 5, "scope": 0}],
+              "manualTriggers": [
+                {"id": -1, "name": "Pass", "visibleTo": [-1]},
+                {"id": -2, "name": "Throw", "visibleTo": [-1], "picks": [{"variable": 1, "from": [0], "min": 1, "max": 1}]}],
+              "rules": []
+            }
+            """);
+        var options = SeatOptions.Of(room, -1, new Random(1)).Select(o => o.Intention!).ToList();
+        Assert.All(options, o => Assert.Equal("", o.Text));
+        var told = options.Select(o => BotService.Told(room, o)).ToList();
+        Assert.Contains("Press \"Pass\"", told);
+        Assert.Contains(told, t => t.StartsWith("\"Throw\" with 1 card from Stock"));
+        Assert.Contains(told, t => t.StartsWith("Move ") && t.Contains(" from Stock (cell 0) to Pile (cell 1)"));
+    }
+
+    /// <summary>v0.61: "any cards up to 5 together" is ready with none picked. A person can still pick, and so does a bot.</summary>
+    [Theory]
+    [InlineData(0, 7)] // a button: none, 1, 2, 3, 4, 1+2, 1+3
+    [InlineData(1, 6)] // started with a click on a card: at least that one
+    public void What_is_ready_with_nothing_picked_can_still_be_picked(int startsWith, int offered)
+    {
+        var room = Started($$"""
+            {
+              "name": "Few", "width": 2, "height": 1, "startingPosition": 0, "modules": ["variables", "permissions"],
+              "permissions": {"denyByDefault": true, "entries": []},
+              "players": [{"id": -1, "role": "North"}],
+              "grid": {"0": {"id": 0, "visibility": 4, "visibleTo": [-1], "layout": "fan", "take": "any"} },
+              "startingDeck": [{"value": 1, "suit": 1}, {"value": 2, "suit": 1}, {"value": 3, "suit": 1}, {"value": 4, "suit": 1}],
+              "variables": [{"id": 1, "name": "Cards", "type": 5, "scope": 0}],
+              "manualTriggers": [{"id": -1, "name": "Throw", "visibleTo": [-1], "startsWith": {{startsWith}}, "alwaysConfirm": true,
+                                  "picks": [{"variable": 1, "from": [0], "min": 0, "max": 4}], "readyWhen": "total(c => c.Rank, game.Cards) < 5"}],
+              "rules": []
+            }
+            """);
+        Assert.Equal(offered, SeatOptions.Of(room, -1, new Random(1)).Count);
+        room.ManualTriggers[0].AlwaysConfirm = false; // (done by itself with the first card)
+        Assert.Equal(startsWith == 0 ? 5 : 4, SeatOptions.Of(room, -1, new Random(1)).Count);
+        Assert.Contains(Enumerable.Range(0, 20), s => SeatOptions.Quick(room, -1) is { Picks.Total: 1 });
+    }
+
+    /// <summary>Far too many to go through (any of twenty cards): some different ones, and quickly.</summary>
+    [Fact]
+    public void Too_many_selections_are_drawn_at_random()
+    {
+        var room = Started($$"""
+            {
+              "name": "Any", "width": 2, "height": 1, "startingPosition": 0, "modules": ["variables", "permissions"],
+              "permissions": {"denyByDefault": true, "entries": []},
+              "players": [{"id": -1, "role": "North"}],
+              "grid": {"0": {"id": 0, "visibility": 4, "visibleTo": [-1], "layout": "fan", "take": "any"} },
+              "startingDeck": [{{string.Join(", ", Enumerable.Range(0, 20).Select(i => $$"""{"value": {{i % 12 + 1}}, "suit": {{i % 4 + 1}} }"""))}}],
+              "variables": [{"id": 1, "name": "Cards", "type": 5, "scope": 0}],
+              "manualTriggers": [{"id": -1, "name": "Throw", "visibleTo": [-1], "picks": [{"variable": 1, "from": [0], "min": 1, "max": 20}]}],
+              "rules": []
+            }
+            """);
+        Assert.InRange(SeatOptions.Of(room, -1, new Random(1)).Count, 10, SeatOptions.Most);
     }
 
     [Fact]

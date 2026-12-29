@@ -13,9 +13,9 @@
         <mat-form-field appearance="fill">
           <mat-label>Starts with</mat-label>
           <mat-select (selectionChange)="onStartsWithChange(element, $event.value)" [formControl]="element.get('startsWith')"
-                      title="A button the player presses, or a click (or double click) on a card that pick 1 accepts.">
+                      title="A button the player presses, or a click (or double click) on a card that pick 1 accepts. When pick 1 is a cell: a click on that cell, also an empty one.">
             <mat-option [value]="startsWith.Button">A button</mat-option>
-            <mat-option [value]="startsWith.Click">A click on a card</mat-option>
+            <mat-option [value]="startsWith.Click">A click on a card or cell</mat-option>
             <mat-option [value]="startsWith.DoubleClick">A double click on a card</mat-option>
           </mat-select>
         </mat-form-field>

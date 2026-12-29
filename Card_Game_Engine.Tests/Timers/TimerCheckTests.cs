@@ -56,6 +56,21 @@ public class TimerCheckTests
         Says(CheckSeverityEnum.Warning, "the host can't change it", g => Timer(g, 1)["hostSets"] = true);
     }
 
+    /// <summary>v0.61. (The builder says it beside the box: short-timers.test.mjs.)</summary>
+    [Fact]
+    public void What_is_too_short_is_said()
+    {
+        Says(CheckSeverityEnum.Warning, "Timer Break: 0.1 seconds are too short, so it runs 0.2: a tap takes", g => Timer(g, 2)["time"] = "0.1");
+        Says(CheckSeverityEnum.Warning, "Start Timer, Break: 0.05 seconds are too short, so it runs 0.2", g => Setting(g, 10, 0, 20)["value"] = "0.05");
+        Says(CheckSeverityEnum.Warning, "Timer Think: nobody can answer in 0.5 seconds, and it limits a question", g => Timer(g, 3)["time"] = "0.5");
+        void Beat(JsonObject g) { Timer(g, 2)["time"] = "0.3"; Setting(g, 10, 0, 20)["value"] = ""; Setting(g, 9, 0, 72)["value"] = "Think"; }
+        Says(CheckSeverityEnum.Tip, "Timer Break: a timer of less than a second is shown nowhere", g => { Beat(g); Timer(g, 2)["place"] = "middle"; });
+        Says(CheckSeverityEnum.Warning, "Timer Break: the host isn't asked for the time", g => { Beat(g); Timer(g, 2)["hostSets"] = true; });
+        foreach (var fine in new System.Action<JsonObject>[] { Beat, g => { Beat(g); Timer(g, 2)["place"] = "hidden"; }, g => { Beat(g); Timer(g, 2)["place"] = "middle"; Setting(g, 10, 0, 20)["value"] = "8"; } })
+            Assert.DoesNotContain(Check(fine), c => c.Message.Contains("second") && c.Message.Contains("Break"));
+        Assert.DoesNotContain(Check(g => Timer(g, 2)["time"] = "0.2"), c => c.Message.Contains("too short"));
+    }
+
     [Fact]
     public void A_timer_needs_a_name_nothing_else_has()
     {

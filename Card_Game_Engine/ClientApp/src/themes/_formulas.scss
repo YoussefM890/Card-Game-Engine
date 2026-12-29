@@ -123,6 +123,14 @@ body .owner-edge {
     display: none;
   }
 
+  // v0.61: held on its field by the browser, whatever opens, closes or wraps around it
+  &.holds-on {
+    top: anchor(top);
+    left: anchor(left);
+    width: anchor-size(width);
+    height: anchor-size(height);
+  }
+
   > span {
     flex: none;
     will-change: transform;

@@ -120,12 +120,21 @@ public class GameObject
     /// <summary>What the choice between variants is called ("Players").</summary>
     public string? VariantsLabel { get; set; }
 
+    /// <summary>v0.61: the banner that stands at the top of this viewer's table (one without words: it was cleared; null: there was none).</summary>
+    public Card_Game_Engine.Engine.Running.MessageView? Banner { get; set; }
+
+    /// <summary>v0.61: the number of the last message that counts: one with a higher number was taken back (Undo).</summary>
+    public int Said { get; set; }
+
     /// <summary>v0.41: the question the rules wait on (Ask), as this viewer sees it; null when there is none.</summary>
     public QuestionView? Question { get; set; }
 
     /// <summary>v0.60: the game's timers (how each looks and where it is), and the ones that were started, as they are now.</summary>
     public List<Card_Game_Engine.Engine.Timers.TimerView> Timers { get; set; } = new();
     public List<Card_Game_Engine.Engine.Timers.ClockView> Clocks { get; set; } = new();
+
+    /// <summary>v0.61: a short timer runs, so the game goes on by itself, several times a second: the page puts off what would hold it up.</summary>
+    public bool GoesOn { get; set; }
 
     /// <summary>The game allows undo (game setting).</summary>
     public bool AllowUndo { get; set; }

@@ -96,7 +96,7 @@ public class StartTimerAction : IActionHandler
             new()
             {
                 Id = (int)P.Seconds, Key = "seconds", Display = "Another time (seconds)",
-                Description = "How long it runs this time: a number or a formula. Empty: the timer's own time.",
+                Description = "How long it runs this time: a number or a formula, 0.2 or more. Empty: the timer's own time.",
             },
         },
     };
@@ -106,9 +106,12 @@ public class StartTimerAction : IActionHandler
         var timer = TimerActionParams.Of(action, context.Room, "Start Timer");
         var formulas = VariableActionParams.Formulas(context);
         var time = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Seconds);
-        foreach (var (owner, player) in TimerActionParams.Owners(timer, TimerActionParams.PlayerOf(action, formulas, "Start Timer"), context.Room))
-            context.Room.Timers.Start(timer, owner, player, context.Room.SecondsOf(timer, time,
-                string.IsNullOrWhiteSpace(time) ? new ExpressionContext(context.Room, GameSnapshot.LiveOf(context.Room), player ?? formulas.Me) : formulas));
+        var owners = TimerActionParams.Owners(timer, TimerActionParams.PlayerOf(action, formulas, "Start Timer"), context.Room);
+        // The step's own time is one for all (worked out once); the timer's is each player's
+        double? once = string.IsNullOrWhiteSpace(time) || owners.Count == 0 ? null : context.Room.SecondsOf(timer, time, formulas);
+        foreach (var (owner, player) in owners)
+            context.Room.Timers.Start(timer, owner, player, once ?? context.Room.SecondsOf(timer, null,
+                new ExpressionContext(context.Room, GameSnapshot.LiveOf(context.Room), player ?? formulas.Me).Drawing()));
     }
 }
 
@@ -157,6 +160,7 @@ public class ChangeTimerAction : IActionHandler
         var timer = TimerActionParams.Of(action, room, "Change Timer");
         var formulas = VariableActionParams.Formulas(context);
         var what = RetrievalUtils.GetStringParameterValue(action.Parameters, P.TimerChange)?.Trim().ToLowerInvariant();
+        double? more = null; // (worked out once, for every player's)
         foreach (var (owner, _) in TimerActionParams.Owners(timer, TimerActionParams.PlayerOf(action, formulas, "Change Timer"), room))
         {
             switch (what)
@@ -167,7 +171,7 @@ public class ChangeTimerAction : IActionHandler
                 case Add:
                     var seconds = RetrievalUtils.GetStringParameterValue(action.Parameters, P.Seconds);
                     if (string.IsNullOrWhiteSpace(seconds)) throw new ArgumentException("Change Timer: how many seconds to add isn't said.");
-                    room.Timers.Add(timer.Id, owner, Expression.Evaluate(seconds, formulas).AsNumber());
+                    room.Timers.Add(timer.Id, owner, more ??= Expression.Evaluate(seconds, formulas).AsNumber());
                     break;
                 default: throw new ArgumentException("Change Timer: what to do with it isn't chosen.");
             }

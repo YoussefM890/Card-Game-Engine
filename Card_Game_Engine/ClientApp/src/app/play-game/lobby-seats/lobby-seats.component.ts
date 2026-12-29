@@ -63,6 +63,8 @@ export class LobbySeatsComponent {
 
   protected readonly room = toSignal(this.signalr.roomState$, {initialValue: null});
   protected readonly open = computed(() => !!this.room()?.seatsOpen);
+  /** What bots can play as and how each plays now (told to the host only). */
+  protected readonly panel = toSignal(this.signalr.botPanel$, {initialValue: null});
   private mayChoose = computed(() => this.host() || this.open());
 
   /** The room there is, in px (a guess until it is measured), and whether it is low: a phone on its side. */
@@ -189,6 +191,15 @@ export class LobbySeatsComponent {
   protected act(act: SeatAct) {
     act.run();
     if (!this.host()) this.tapped.set(null);
+  }
+
+  /** The level of the bot in this seat, for the host to change (empty: no bot, or not the host's to change). */
+  protected plays(seat: SeatCard): string {
+    return this.host() && seat.who === 'bot' ? this.panel()?.bots.find(b => b.playerId === seat.id)?.level ?? '' : '';
+  }
+
+  protected setLevel(playerId: number, level: string) {
+    this.signalr.setBotLevel(playerId, level);
   }
 
   /** What a screen reader says of a seat: "West, Gold: Bot, Medium". */

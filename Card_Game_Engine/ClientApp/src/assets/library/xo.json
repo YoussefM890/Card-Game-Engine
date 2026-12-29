@@ -1,0 +1,913 @@
+{
+  "rules": [
+    {
+      "description": "The marks beside the board, a blank card on every square",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "atOnce": true,
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 0,
+                  "value": "5"
+                },
+                {
+                  "id": 1,
+                  "value": "0"
+                },
+                {
+                  "id": 2,
+                  "value": "5"
+                },
+                {
+                  "id": 23,
+                  "value": "this.Kind = X mark"
+                },
+                {
+                  "id": 33,
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 0,
+                  "value": "4"
+                },
+                {
+                  "id": 1,
+                  "value": "0"
+                },
+                {
+                  "id": 2,
+                  "value": "9"
+                },
+                {
+                  "id": 23,
+                  "value": "this.Kind = O mark"
+                },
+                {
+                  "id": 33,
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "0"
+                },
+                {
+                  "id": 8,
+                  "value": "tables.Squares.Place"
+                },
+                {
+                  "id": 23,
+                  "value": "this.Kind = Blank"
+                },
+                {
+                  "id": 33,
+                  "value": "3"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Playing"
+            },
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "The blank goes, the mark of the player comes; then it is the other's turn, or the game is over",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "atOnce": true,
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "me.Marks"
+                },
+                {
+                  "id": 2,
+                  "value": "game.Picked.first.cell"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "game.Picked"
+                },
+                {
+                  "id": 2,
+                  "value": "0"
+                },
+                {
+                  "id": 31,
+                  "value": "2"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "Three in a row",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "full(me).count > 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Over"
+                  },
+                  {
+                    "id": 12,
+                    "value": "2"
+                  }
+                ]
+              },
+              {
+                "id": 25,
+                "parameters": [
+                  {
+                    "id": 55,
+                    "value": "pulse"
+                  },
+                  {
+                    "id": 56,
+                    "value": "tables.Rows.where(r => mark(r.One, me) + mark(r.Two, me) + mark(r.Three, me) = 3).first.One.cards"
+                  }
+                ]
+              },
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Three in a row."
+                  },
+                  {
+                    "id": 18,
+                    "value": "{me} wins!"
+                  },
+                  {
+                    "id": 45,
+                    "value": "me"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "The board is full",
+            "finishFirst": false,
+            "otherwise": true,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "cards(tables.Squares.Place) = 9 and tables.Squares.count(s => s.Place.top.Kind = Blank) = 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Over"
+                  },
+                  {
+                    "id": 12,
+                    "value": "2"
+                  }
+                ]
+              },
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "The board is full and nobody has three in a row."
+                  },
+                  {
+                    "id": 18,
+                    "value": "A draw"
+                  },
+                  {
+                    "id": 47,
+                    "value": "draw"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "The other one goes on",
+            "finishFirst": false,
+            "otherwise": true,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "me.next"
+                  },
+                  {
+                    "id": 12,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "width": 5,
+  "height": 3,
+  "startingDeck": [
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "X",
+      "face": "pic:x"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "X",
+      "face": "pic:x"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "X",
+      "face": "pic:x"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "X",
+      "face": "pic:x"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "X",
+      "face": "pic:x"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "O",
+      "face": "pic:o"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "O",
+      "face": "pic:o"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "O",
+      "face": "pic:o"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "O",
+      "face": "pic:o"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:blank"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:blank"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:blank"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:blank"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:blank"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:blank"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:blank"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:blank"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:blank"
+    }
+  ],
+  "cardColumns": {
+    "rank": {
+      "name": "Kind",
+      "options": [
+        {
+          "id": 101,
+          "name": "Blank",
+          "number": 1
+        },
+        {
+          "id": 102,
+          "name": "X mark",
+          "number": 2
+        },
+        {
+          "id": 103,
+          "name": "O mark",
+          "number": 3
+        }
+      ]
+    },
+    "suit": {
+      "name": "Group",
+      "options": [
+        {
+          "id": 101,
+          "name": "Piece",
+          "number": 1
+        },
+        {
+          "id": 102,
+          "name": "Tile",
+          "number": 2
+        }
+      ]
+    },
+    "color": {
+      "off": true
+    }
+  },
+  "files": null,
+  "effects": null,
+  "cardShows": null,
+  "startingPosition": 0,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Mark",
+      "description": "Click an empty square to put your mark there",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "game.Phase = Playing and game.Turn = me",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "botsPress": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 3,
+          "from": [
+            "tables.Squares.Place"
+          ],
+          "which": "this.Kind = Blank",
+          "prompt": "Click an empty square",
+          "reason": "There is a mark already",
+          "glow": false
+        }
+      ]
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "X",
+      "description": "Starts",
+      "perspective": 1,
+      "teamId": -1
+    },
+    {
+      "id": -2,
+      "role": "O",
+      "description": "Goes second",
+      "perspective": 1,
+      "teamId": -2
+    }
+  ],
+  "modules": [
+    "variables",
+    "permissions"
+  ],
+  "teams": [],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Turn",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Phase",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Setting up"
+        },
+        {
+          "id": 2,
+          "name": "Playing"
+        },
+        {
+          "id": 3,
+          "name": "Over"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 3,
+      "name": "Picked",
+      "type": 5,
+      "scope": 0,
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "initialValue": null,
+      "options": []
+    }
+  ],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": []
+  },
+  "name": "XO",
+  "appearance": {
+    "cardZoom": false,
+    "theme": "arcade",
+    "table": "#151a35",
+    "cardBack": null,
+    "cardFace": null,
+    "animationSpeed": null
+  },
+  "board": null,
+  "allowUndo": false,
+  "playersChooseSeats": false,
+  "botGoal": "",
+  "tests": [
+    {
+      "kind": 0,
+      "name": "Every card is somewhere",
+      "formula": "cards(0, 5, 9, tables.Squares.Place) = 18"
+    },
+    {
+      "kind": 0,
+      "name": "X has as many marks as O, or one more",
+      "formula": "cell(5).cards.count = cell(9).cards.count or cell(5).cards.count + 1 = cell(9).cards.count or cell(5).cards.count = cell(9).cards.count + 1 or game.Phase = Setting up"
+    },
+    {
+      "kind": 2,
+      "name": "X wins",
+      "formula": "full(X).count > 0"
+    },
+    {
+      "kind": 2,
+      "name": "O wins",
+      "formula": "full(O).count > 0"
+    }
+  ],
+  "description": "Three in a row on nine squares, for two.",
+  "safeChecks": [
+    "X has no cell only they can see. If they hold a hand, make those cells visible to X (Specific). Ignore this for games where players don't see their own cards.",
+    "O has no cell only they can see. If they hold a hand, make those cells visible to O (Specific). Ignore this for games where players don't see their own cards."
+  ],
+  "howToPlay": "Get three of your marks in a row: across, down or corner to corner.\n\n**Your turn:** click an empty square. X starts, then you take turns.\n\nWhen the board is full and nobody has three in a row, it is a draw.",
+  "grid": {
+    "0": {
+      "id": 0,
+      "visibility": 3,
+      "name": "Box",
+      "outline": "never",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "1": {
+      "id": 1,
+      "visibility": 2,
+      "outline": "never",
+      "name": "Top_left",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "2": {
+      "id": 2,
+      "visibility": 2,
+      "outline": "never",
+      "name": "Top",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "3": {
+      "id": 3,
+      "visibility": 2,
+      "outline": "never",
+      "name": "Top_right",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "4": {
+      "id": 4,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "5": {
+      "id": 5,
+      "visibility": 2,
+      "layout": "cascade",
+      "name": "X_marks",
+      "outline": "never",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "6": {
+      "id": 6,
+      "visibility": 2,
+      "outline": "never",
+      "name": "Left",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "7": {
+      "id": 7,
+      "visibility": 2,
+      "outline": "never",
+      "name": "Middle",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "8": {
+      "id": 8,
+      "visibility": 2,
+      "outline": "never",
+      "name": "Right",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "9": {
+      "id": 9,
+      "visibility": 2,
+      "layout": "cascade",
+      "name": "O_marks",
+      "outline": "never",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "10": {
+      "id": 10,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "11": {
+      "id": 11,
+      "visibility": 2,
+      "outline": "never",
+      "name": "Bottom_left",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "12": {
+      "id": 12,
+      "visibility": 2,
+      "outline": "never",
+      "name": "Bottom",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "13": {
+      "id": 13,
+      "visibility": 2,
+      "outline": "never",
+      "name": "Bottom_right",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "14": {
+      "id": 14,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    }
+  },
+  "tables": [
+    {
+      "id": 1,
+      "name": "Seats",
+      "key": "Player",
+      "columns": [
+        {
+          "name": "Player",
+          "type": "player"
+        },
+        {
+          "name": "Marks",
+          "type": "cell"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Player": "X",
+          "Marks": 5
+        },
+        {
+          "id": 2,
+          "Player": "O",
+          "Marks": 9
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Squares",
+      "key": "Place",
+      "columns": [
+        {
+          "name": "Place",
+          "type": "cell"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Place": 1
+        },
+        {
+          "id": 2,
+          "Place": 2
+        },
+        {
+          "id": 3,
+          "Place": 3
+        },
+        {
+          "id": 4,
+          "Place": 6
+        },
+        {
+          "id": 5,
+          "Place": 7
+        },
+        {
+          "id": 6,
+          "Place": 8
+        },
+        {
+          "id": 7,
+          "Place": 11
+        },
+        {
+          "id": 8,
+          "Place": 12
+        },
+        {
+          "id": 9,
+          "Place": 13
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Rows",
+      "key": "N",
+      "columns": [
+        {
+          "name": "N",
+          "type": "number"
+        },
+        {
+          "name": "One",
+          "type": "cell"
+        },
+        {
+          "name": "Two",
+          "type": "cell"
+        },
+        {
+          "name": "Three",
+          "type": "cell"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "N": "1",
+          "One": 1,
+          "Two": 2,
+          "Three": 3
+        },
+        {
+          "id": 2,
+          "N": "2",
+          "One": 6,
+          "Two": 7,
+          "Three": 8
+        },
+        {
+          "id": 3,
+          "N": "3",
+          "One": 11,
+          "Two": 12,
+          "Three": 13
+        },
+        {
+          "id": 4,
+          "N": "4",
+          "One": 1,
+          "Two": 6,
+          "Three": 11
+        },
+        {
+          "id": 5,
+          "N": "5",
+          "One": 2,
+          "Two": 7,
+          "Three": 12
+        },
+        {
+          "id": 6,
+          "N": "6",
+          "One": 3,
+          "Two": 8,
+          "Three": 13
+        },
+        {
+          "id": 7,
+          "N": "7",
+          "One": 1,
+          "Two": 7,
+          "Three": 13
+        },
+        {
+          "id": 8,
+          "N": "8",
+          "One": 3,
+          "Two": 7,
+          "Three": 11
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "id": 1,
+      "name": "mark",
+      "description": "Whose mark lies on this square: 1 this player's, -1 the other's, 0 nobody's",
+      "inputs": [
+        {
+          "name": "place",
+          "type": "cell"
+        },
+        {
+          "name": "who",
+          "type": "player"
+        }
+      ],
+      "formula": "if(place.top.Kind = Blank or place.cards.count = 0, 0, if((place.top.Kind = X mark) = (who = X), 1, -1))"
+    },
+    {
+      "id": 2,
+      "name": "full",
+      "description": "The rows this player has three marks in",
+      "inputs": [
+        {
+          "name": "who",
+          "type": "player"
+        }
+      ],
+      "formula": "tables.Rows.where(r => mark(r.One, who) + mark(r.Two, who) + mark(r.Three, who) = 3)"
+    }
+  ],
+  "pictures": {
+    "back": "none",
+    "behind": "none",
+    "fit": "stretch",
+    "items": {
+      "blank": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48cmVjdCB4PSIxMCIgeT0iMTAiIHdpZHRoPSIyODAiIGhlaWdodD0iMzgwIiByeD0iMzQiIGZpbGw9IiMyMDI4NGYiIHN0cm9rZT0iIzNiNDc4NiIgc3Ryb2tlLXdpZHRoPSI2Ii8+PC9zdmc+",
+      "x": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48cmVjdCB4PSIxMCIgeT0iMTAiIHdpZHRoPSIyODAiIGhlaWdodD0iMzgwIiByeD0iMzQiIGZpbGw9IiMyMDI4NGYiIHN0cm9rZT0iIzNiNDc4NiIgc3Ryb2tlLXdpZHRoPSI2Ii8+PHBhdGggZD0iTTgwIDEzMEwyMjAgMjcwTTIyMCAxMzBMODAgMjcwIiBmaWxsPSJub25lIiBzdHJva2U9IiMyZmQ2ZmYiIHN0cm9rZS13aWR0aD0iNjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC4yMiIvPjxwYXRoIGQ9Ik04MCAxMzBMMjIwIDI3ME0yMjAgMTMwTDgwIDI3MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMmZkNmZmIiBzdHJva2Utd2lkdGg9IjQ0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjEiLz48cGF0aCBkPSJNODAgMTMwTDIyMCAyNzBNMjIwIDEzMEw4MCAyNzAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjc1Ii8+PC9zdmc+",
+      "o": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48cmVjdCB4PSIxMCIgeT0iMTAiIHdpZHRoPSIyODAiIGhlaWdodD0iMzgwIiByeD0iMzQiIGZpbGw9IiMyMDI4NGYiIHN0cm9rZT0iIzNiNDc4NiIgc3Ryb2tlLXdpZHRoPSI2Ii8+PHBhdGggZD0iTTE1MCAxMThhODIgODIgMCAxIDAgLjEgMFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmNWZhOCIgc3Ryb2tlLXdpZHRoPSI2NiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjIyIi8+PHBhdGggZD0iTTE1MCAxMThhODIgODIgMCAxIDAgLjEgMFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmNWZhOCIgc3Ryb2tlLXdpZHRoPSI0NCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIxIi8+PHBhdGggZD0iTTE1MCAxMThhODIgODIgMCAxIDAgLjEgMFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjc1Ii8+PC9zdmc+"
+    }
+  }
+}

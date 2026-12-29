@@ -21,7 +21,8 @@
   }
 
   <div [attr.aria-label]="'The board as ' + (board.players[seat]?.role ?? 'everyone') + ' sees it'"
-       [style.--columns]="drawn.columns" [style.--rows]="drawn.rows" class="board" role="img">
+       [style.--columns]="drawn.columns" [style.--rows]="drawn.rows" [style.--gap-w]="gaps.width" [style.--gap-h]="gaps.height"
+       [style.--cell-round]="gaps.width && gaps.height ? null : '0px'" class="board" role="img">
     @for (cell of drawn.cells; track cell.id) {
       <div [class.starts]="cell.starts" [class.tall]="cell.area.rows > cell.area.cols" [style.background]="cell.back" [style.color]="cell.ink"
            [style.grid-column]="cell.area.col + ' / span ' + cell.area.cols"

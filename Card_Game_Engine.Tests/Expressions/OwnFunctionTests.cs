@@ -206,4 +206,37 @@ public class OwnFunctionTests
         Assert.Equal("card", game.Eval("card").ToString());
         Assert.Equal(7, game.Eval("cell(0).cards.sum(card => high(card))").AsNumber());
     }
+
+    /// <summary>
+    /// v0.61: answers are kept by the inputs they were asked with, small ones as one number: no two different askings may share one,
+    /// also at the edges of what is small.
+    /// </summary>
+    [Fact]
+    public void Every_asking_gets_its_own_answer()
+    {
+        const string asked = """
+            {"id": 1, "name": "pair", "inputs": [{"name": "a", "type": "number"}, {"name": "b", "type": "number"}], "formula": "a * 10000 + b"},
+            {"id": 2, "name": "less", "inputs": [{"name": "a", "type": "number"}, {"name": "b", "type": "number"}], "formula": "a * 10000 - b"},
+            {"id": 3, "name": "mine", "inputs": [{"name": "who", "type": "player"}, {"name": "yes", "type": "yesNo"}, {"name": "at", "type": "cell"}],
+             "formula": "if(who = South, 100, 200) + if(yes, 10, 20) + at.cards.count"}
+            """;
+        var game = TypedGame.With(asked, (2, new[] { "5 of Hearts" }), (3, new[] { "7 of Clubs", "7 of Hearts" }));
+        using var look = Expression.Look(); // (one look: everything asked is kept)
+        var numbers = new[] { -2, -1, 0, 1, 2, 31, 255, 256, 999, 1000, 1001, 1024, 2048, 4096 };
+        for (var twice = 0; twice < 2; twice++)
+        {
+            foreach (var a in numbers)
+            foreach (var b in numbers)
+            {
+                Assert.Equal(a * 10000 + b, game.Eval($"pair({a}, {b})").AsNumber());
+                Assert.Equal(a * 10000 - b, game.Eval($"less({a}, {b})").AsNumber());
+            }
+
+            Assert.Equal(111, game.Eval("mine(South, yes, 2)").AsNumber());
+            Assert.Equal(112, game.Eval("mine(South, yes, cell(3))").AsNumber());
+            Assert.Equal(121, game.Eval("mine(me, no, 2)", -1).AsNumber());
+            Assert.Equal(212, game.Eval("mine(West, yes, 3)").AsNumber());
+            Assert.Equal(222, game.Eval("mine(game.Turn, no, cell(3))").AsNumber());
+        }
+    }
 }

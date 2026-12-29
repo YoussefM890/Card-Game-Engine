@@ -1,0 +1,2505 @@
+{
+  "rules": [
+    {
+      "description": "The empty board, and 21 discs for each",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "atOnce": true,
+          "actions": [
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 0,
+                  "value": "21"
+                },
+                {
+                  "id": 1,
+                  "value": "3"
+                },
+                {
+                  "id": 2,
+                  "value": "0"
+                },
+                {
+                  "id": 23,
+                  "value": "this.Kind = Yellow disc"
+                },
+                {
+                  "id": 33,
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 0,
+                  "value": "21"
+                },
+                {
+                  "id": 1,
+                  "value": "3"
+                },
+                {
+                  "id": 2,
+                  "value": "4"
+                },
+                {
+                  "id": 23,
+                  "value": "this.Kind = Red disc"
+                },
+                {
+                  "id": 33,
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "parameters": [
+                {
+                  "id": 1,
+                  "value": "3"
+                },
+                {
+                  "id": 8,
+                  "value": "tables.Squares.Place"
+                },
+                {
+                  "id": 23,
+                  "value": "this.Kind = Empty"
+                },
+                {
+                  "id": 33,
+                  "value": "3"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Playing"
+            },
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "The disc falls to the lowest empty square; then it is the other's turn, or the game is over",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        },
+        {
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "landing(game.Picked.first.cell.Column)"
+            },
+            {
+              "id": 12,
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "me.Discs"
+            },
+            {
+              "id": 2,
+              "value": "cell(game.Spot)"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "Four in a row",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "wins(game.Spot, (game.Spot - mod(game.Spot, 7)) / 7, mod(game.Spot, 7) + 1, me)"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Over"
+                  },
+                  {
+                    "id": 12,
+                    "value": "2"
+                  }
+                ]
+              },
+              {
+                "atOnce": true,
+                "each": "Lines",
+                "as": "line",
+                "where": "side(line.One, me) + side(line.Two, me) + side(line.Three, me) + side(line.Four, me) = 4",
+                "actions": [
+                  {
+                    "id": 25,
+                    "parameters": [
+                      {
+                        "id": 55,
+                        "value": "pulse"
+                      },
+                      {
+                        "id": 56,
+                        "value": "cell(line.One).cards"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 25,
+                    "parameters": [
+                      {
+                        "id": 55,
+                        "value": "pulse"
+                      },
+                      {
+                        "id": 56,
+                        "value": "cell(line.Two).cards"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 25,
+                    "parameters": [
+                      {
+                        "id": 55,
+                        "value": "pulse"
+                      },
+                      {
+                        "id": 56,
+                        "value": "cell(line.Three).cards"
+                      }
+                    ]
+                  },
+                  {
+                    "id": 25,
+                    "parameters": [
+                      {
+                        "id": 55,
+                        "value": "pulse"
+                      },
+                      {
+                        "id": 56,
+                        "value": "cell(line.Four).cards"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 11,
+                "parameters": [
+                  {
+                    "id": 20,
+                    "value": "1.5"
+                  }
+                ]
+              },
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Four in a row."
+                  },
+                  {
+                    "id": 18,
+                    "value": "{me} wins!"
+                  },
+                  {
+                    "id": 45,
+                    "value": "me"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "The board is full",
+            "finishFirst": false,
+            "otherwise": true,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "cards(0, 4) = 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Over"
+                  },
+                  {
+                    "id": 12,
+                    "value": "2"
+                  }
+                ]
+              },
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "The board is full and nobody has four in a row."
+                  },
+                  {
+                    "id": 18,
+                    "value": "A draw"
+                  },
+                  {
+                    "id": 47,
+                    "value": "draw"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "The other one goes on",
+            "finishFirst": false,
+            "otherwise": true,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "me.next"
+                  },
+                  {
+                    "id": 12,
+                    "value": "1"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "width": 7,
+  "height": 7,
+  "startingDeck": [
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "Yellow disc",
+      "face": "pic:yellow"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "Red disc",
+      "face": "pic:red"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Empty square",
+      "face": "pic:empty"
+    }
+  ],
+  "cardColumns": {
+    "rank": {
+      "name": "Kind",
+      "options": [
+        {
+          "id": 101,
+          "name": "Empty",
+          "number": 1
+        },
+        {
+          "id": 102,
+          "name": "Yellow disc",
+          "number": 2
+        },
+        {
+          "id": 103,
+          "name": "Red disc",
+          "number": 3
+        }
+      ]
+    },
+    "suit": {
+      "name": "Group",
+      "options": [
+        {
+          "id": 101,
+          "name": "Disc",
+          "number": 1
+        },
+        {
+          "id": 102,
+          "name": "Board",
+          "number": 2
+        }
+      ]
+    },
+    "color": {
+      "off": true
+    }
+  },
+  "files": null,
+  "effects": null,
+  "cardShows": null,
+  "startingPosition": 3,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Drop",
+      "description": "Click a column to drop your disc",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "game.Phase = Playing and game.Turn = me",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "botsPress": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 3,
+          "from": [
+            "cell(landing(1))",
+            "cell(landing(2))",
+            "cell(landing(3))",
+            "cell(landing(4))",
+            "cell(landing(5))",
+            "cell(landing(6))",
+            "cell(landing(7))"
+          ],
+          "which": "this.Kind = Empty",
+          "prompt": "Click a column",
+          "reason": "This column is full",
+          "glow": false
+        }
+      ]
+    },
+    {
+      "id": -2,
+      "name": "Drop from above",
+      "description": "Click anywhere in a column: the disc falls to the lowest empty square",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "game.Phase = Playing and game.Turn = me",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "botsPress": 1,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 3,
+          "from": [
+            "tables.Squares.where(s => not lands(s.N)).Place"
+          ],
+          "which": "this.Kind = Empty",
+          "prompt": "Click a column",
+          "reason": "This column is full",
+          "glow": false
+        }
+      ]
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "Yellow",
+      "description": "Starts",
+      "perspective": 1,
+      "teamId": -1
+    },
+    {
+      "id": -2,
+      "role": "Red",
+      "description": "Goes second",
+      "perspective": 1,
+      "teamId": -2
+    }
+  ],
+  "modules": [
+    "variables",
+    "permissions"
+  ],
+  "teams": [],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Turn",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Phase",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Setting up"
+        },
+        {
+          "id": 2,
+          "name": "Playing"
+        },
+        {
+          "id": 3,
+          "name": "Over"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 3,
+      "name": "Picked",
+      "type": 5,
+      "scope": 0,
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "initialValue": null,
+      "options": []
+    },
+    {
+      "id": 4,
+      "name": "Spot",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "options": []
+    }
+  ],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": []
+  },
+  "name": "Four in a Row",
+  "appearance": {
+    "cardZoom": false,
+    "theme": "arcade",
+    "table": "#0e1a33",
+    "cardBack": null,
+    "cardFace": null,
+    "animationSpeed": null
+  },
+  "board": {
+    "fill": false,
+    "biggerCards": null,
+    "bestHeld": "upright"
+  },
+  "allowUndo": false,
+  "playersChooseSeats": false,
+  "botGoal": "",
+  "tests": [
+    {
+      "kind": 0,
+      "name": "Every card is somewhere",
+      "formula": "cards(3, 0, 4, tables.Squares.Place) = 84"
+    },
+    {
+      "kind": 0,
+      "name": "Nobody is more than one disc ahead",
+      "formula": "cell(0).cards.count = cell(4).cards.count or cell(0).cards.count + 1 = cell(4).cards.count"
+    },
+    {
+      "kind": 0,
+      "name": "Four in a row ends the game at once, and nothing else does before the board is full",
+      "formula": "(tables.Lines.count(r => abs(mark(r.One, Yellow) + mark(r.Two, Yellow) + mark(r.Three, Yellow) + mark(r.Four, Yellow)) = 4) > 0 or cards(0, 4) = 0) = (game.Phase = Over)"
+    },
+    {
+      "kind": 2,
+      "name": "Yellow wins",
+      "formula": "game.Phase = Over and game.Turn = Yellow"
+    },
+    {
+      "kind": 2,
+      "name": "Red wins",
+      "formula": "game.Phase = Over and game.Turn = Red"
+    }
+  ],
+  "description": "A quick game for two that everybody knows after one minute.",
+  "safeChecks": [
+    "Yellow has no cell only they can see. If they hold a hand, make those cells visible to Yellow (Specific). Ignore this for games where players don't see their own cards.",
+    "Red has no cell only they can see. If they hold a hand, make those cells visible to Red (Specific). Ignore this for games where players don't see their own cards."
+  ],
+  "howToPlay": "Get four of your discs in a row: across, down or diagonally.\n\n**Your turn:** click a column. Your disc falls to the lowest empty square there. Yellow starts, then you take turns.\n\nWhen the board is full and nobody has four in a row, it is a draw.",
+  "grid": {
+    "0": {
+      "id": 0,
+      "visibility": 2,
+      "layout": "row",
+      "name": "Yellow_discs",
+      "outline": "never",
+      "mergeTo": 2,
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "3": {
+      "id": 3,
+      "visibility": 3,
+      "name": "Box",
+      "outline": "never",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "4": {
+      "id": 4,
+      "visibility": 2,
+      "layout": "row",
+      "name": "Red_discs",
+      "outline": "never",
+      "mergeTo": 6,
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "7": {
+      "id": 7,
+      "visibility": 2,
+      "outline": "never",
+      "name": "A6",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "8": {
+      "id": 8,
+      "visibility": 2,
+      "outline": "never",
+      "name": "B6",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "9": {
+      "id": 9,
+      "visibility": 2,
+      "outline": "never",
+      "name": "C6",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "10": {
+      "id": 10,
+      "visibility": 2,
+      "outline": "never",
+      "name": "D6",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "11": {
+      "id": 11,
+      "visibility": 2,
+      "outline": "never",
+      "name": "E6",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "12": {
+      "id": 12,
+      "visibility": 2,
+      "outline": "never",
+      "name": "F6",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "13": {
+      "id": 13,
+      "visibility": 2,
+      "outline": "never",
+      "name": "G6",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "14": {
+      "id": 14,
+      "visibility": 2,
+      "outline": "never",
+      "name": "A5",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "15": {
+      "id": 15,
+      "visibility": 2,
+      "outline": "never",
+      "name": "B5",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "16": {
+      "id": 16,
+      "visibility": 2,
+      "outline": "never",
+      "name": "C5",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "17": {
+      "id": 17,
+      "visibility": 2,
+      "outline": "never",
+      "name": "D5",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "18": {
+      "id": 18,
+      "visibility": 2,
+      "outline": "never",
+      "name": "E5",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "19": {
+      "id": 19,
+      "visibility": 2,
+      "outline": "never",
+      "name": "F5",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "20": {
+      "id": 20,
+      "visibility": 2,
+      "outline": "never",
+      "name": "G5",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "21": {
+      "id": 21,
+      "visibility": 2,
+      "outline": "never",
+      "name": "A4",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "22": {
+      "id": 22,
+      "visibility": 2,
+      "outline": "never",
+      "name": "B4",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "23": {
+      "id": 23,
+      "visibility": 2,
+      "outline": "never",
+      "name": "C4",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "24": {
+      "id": 24,
+      "visibility": 2,
+      "outline": "never",
+      "name": "D4",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "25": {
+      "id": 25,
+      "visibility": 2,
+      "outline": "never",
+      "name": "E4",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "26": {
+      "id": 26,
+      "visibility": 2,
+      "outline": "never",
+      "name": "F4",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "27": {
+      "id": 27,
+      "visibility": 2,
+      "outline": "never",
+      "name": "G4",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "28": {
+      "id": 28,
+      "visibility": 2,
+      "outline": "never",
+      "name": "A3",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "29": {
+      "id": 29,
+      "visibility": 2,
+      "outline": "never",
+      "name": "B3",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "30": {
+      "id": 30,
+      "visibility": 2,
+      "outline": "never",
+      "name": "C3",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "31": {
+      "id": 31,
+      "visibility": 2,
+      "outline": "never",
+      "name": "D3",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "32": {
+      "id": 32,
+      "visibility": 2,
+      "outline": "never",
+      "name": "E3",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "33": {
+      "id": 33,
+      "visibility": 2,
+      "outline": "never",
+      "name": "F3",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "34": {
+      "id": 34,
+      "visibility": 2,
+      "outline": "never",
+      "name": "G3",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "35": {
+      "id": 35,
+      "visibility": 2,
+      "outline": "never",
+      "name": "A2",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "36": {
+      "id": 36,
+      "visibility": 2,
+      "outline": "never",
+      "name": "B2",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "37": {
+      "id": 37,
+      "visibility": 2,
+      "outline": "never",
+      "name": "C2",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "38": {
+      "id": 38,
+      "visibility": 2,
+      "outline": "never",
+      "name": "D2",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "39": {
+      "id": 39,
+      "visibility": 2,
+      "outline": "never",
+      "name": "E2",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "40": {
+      "id": 40,
+      "visibility": 2,
+      "outline": "never",
+      "name": "F2",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "41": {
+      "id": 41,
+      "visibility": 2,
+      "outline": "never",
+      "name": "G2",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "42": {
+      "id": 42,
+      "visibility": 2,
+      "outline": "never",
+      "name": "A1",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "43": {
+      "id": 43,
+      "visibility": 2,
+      "outline": "never",
+      "name": "B1",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "44": {
+      "id": 44,
+      "visibility": 2,
+      "outline": "never",
+      "name": "C1",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "45": {
+      "id": 45,
+      "visibility": 2,
+      "outline": "never",
+      "name": "D1",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "46": {
+      "id": 46,
+      "visibility": 2,
+      "outline": "never",
+      "name": "E1",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "47": {
+      "id": 47,
+      "visibility": 2,
+      "outline": "never",
+      "name": "F1",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "48": {
+      "id": 48,
+      "visibility": 2,
+      "outline": "never",
+      "name": "G1",
+      "visibleTo": [],
+      "visibleToTeams": []
+    }
+  },
+  "tables": [
+    {
+      "id": 1,
+      "name": "Seats",
+      "key": "Player",
+      "columns": [
+        {
+          "name": "Player",
+          "type": "player"
+        },
+        {
+          "name": "Discs",
+          "type": "cell"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Player": "Yellow",
+          "Discs": 0
+        },
+        {
+          "id": 2,
+          "Player": "Red",
+          "Discs": 4
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Squares",
+      "key": "Place",
+      "columns": [
+        {
+          "name": "Place",
+          "type": "cell"
+        },
+        {
+          "name": "N",
+          "type": "number"
+        },
+        {
+          "name": "Level",
+          "type": "number"
+        },
+        {
+          "name": "Column",
+          "type": "number"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Place": 7,
+          "N": "7",
+          "Level": "1",
+          "Column": "1"
+        },
+        {
+          "id": 2,
+          "Place": 8,
+          "N": "8",
+          "Level": "1",
+          "Column": "2"
+        },
+        {
+          "id": 3,
+          "Place": 9,
+          "N": "9",
+          "Level": "1",
+          "Column": "3"
+        },
+        {
+          "id": 4,
+          "Place": 10,
+          "N": "10",
+          "Level": "1",
+          "Column": "4"
+        },
+        {
+          "id": 5,
+          "Place": 11,
+          "N": "11",
+          "Level": "1",
+          "Column": "5"
+        },
+        {
+          "id": 6,
+          "Place": 12,
+          "N": "12",
+          "Level": "1",
+          "Column": "6"
+        },
+        {
+          "id": 7,
+          "Place": 13,
+          "N": "13",
+          "Level": "1",
+          "Column": "7"
+        },
+        {
+          "id": 8,
+          "Place": 14,
+          "N": "14",
+          "Level": "2",
+          "Column": "1"
+        },
+        {
+          "id": 9,
+          "Place": 15,
+          "N": "15",
+          "Level": "2",
+          "Column": "2"
+        },
+        {
+          "id": 10,
+          "Place": 16,
+          "N": "16",
+          "Level": "2",
+          "Column": "3"
+        },
+        {
+          "id": 11,
+          "Place": 17,
+          "N": "17",
+          "Level": "2",
+          "Column": "4"
+        },
+        {
+          "id": 12,
+          "Place": 18,
+          "N": "18",
+          "Level": "2",
+          "Column": "5"
+        },
+        {
+          "id": 13,
+          "Place": 19,
+          "N": "19",
+          "Level": "2",
+          "Column": "6"
+        },
+        {
+          "id": 14,
+          "Place": 20,
+          "N": "20",
+          "Level": "2",
+          "Column": "7"
+        },
+        {
+          "id": 15,
+          "Place": 21,
+          "N": "21",
+          "Level": "3",
+          "Column": "1"
+        },
+        {
+          "id": 16,
+          "Place": 22,
+          "N": "22",
+          "Level": "3",
+          "Column": "2"
+        },
+        {
+          "id": 17,
+          "Place": 23,
+          "N": "23",
+          "Level": "3",
+          "Column": "3"
+        },
+        {
+          "id": 18,
+          "Place": 24,
+          "N": "24",
+          "Level": "3",
+          "Column": "4"
+        },
+        {
+          "id": 19,
+          "Place": 25,
+          "N": "25",
+          "Level": "3",
+          "Column": "5"
+        },
+        {
+          "id": 20,
+          "Place": 26,
+          "N": "26",
+          "Level": "3",
+          "Column": "6"
+        },
+        {
+          "id": 21,
+          "Place": 27,
+          "N": "27",
+          "Level": "3",
+          "Column": "7"
+        },
+        {
+          "id": 22,
+          "Place": 28,
+          "N": "28",
+          "Level": "4",
+          "Column": "1"
+        },
+        {
+          "id": 23,
+          "Place": 29,
+          "N": "29",
+          "Level": "4",
+          "Column": "2"
+        },
+        {
+          "id": 24,
+          "Place": 30,
+          "N": "30",
+          "Level": "4",
+          "Column": "3"
+        },
+        {
+          "id": 25,
+          "Place": 31,
+          "N": "31",
+          "Level": "4",
+          "Column": "4"
+        },
+        {
+          "id": 26,
+          "Place": 32,
+          "N": "32",
+          "Level": "4",
+          "Column": "5"
+        },
+        {
+          "id": 27,
+          "Place": 33,
+          "N": "33",
+          "Level": "4",
+          "Column": "6"
+        },
+        {
+          "id": 28,
+          "Place": 34,
+          "N": "34",
+          "Level": "4",
+          "Column": "7"
+        },
+        {
+          "id": 29,
+          "Place": 35,
+          "N": "35",
+          "Level": "5",
+          "Column": "1"
+        },
+        {
+          "id": 30,
+          "Place": 36,
+          "N": "36",
+          "Level": "5",
+          "Column": "2"
+        },
+        {
+          "id": 31,
+          "Place": 37,
+          "N": "37",
+          "Level": "5",
+          "Column": "3"
+        },
+        {
+          "id": 32,
+          "Place": 38,
+          "N": "38",
+          "Level": "5",
+          "Column": "4"
+        },
+        {
+          "id": 33,
+          "Place": 39,
+          "N": "39",
+          "Level": "5",
+          "Column": "5"
+        },
+        {
+          "id": 34,
+          "Place": 40,
+          "N": "40",
+          "Level": "5",
+          "Column": "6"
+        },
+        {
+          "id": 35,
+          "Place": 41,
+          "N": "41",
+          "Level": "5",
+          "Column": "7"
+        },
+        {
+          "id": 36,
+          "Place": 42,
+          "N": "42",
+          "Level": "6",
+          "Column": "1"
+        },
+        {
+          "id": 37,
+          "Place": 43,
+          "N": "43",
+          "Level": "6",
+          "Column": "2"
+        },
+        {
+          "id": 38,
+          "Place": 44,
+          "N": "44",
+          "Level": "6",
+          "Column": "3"
+        },
+        {
+          "id": 39,
+          "Place": 45,
+          "N": "45",
+          "Level": "6",
+          "Column": "4"
+        },
+        {
+          "id": 40,
+          "Place": 46,
+          "N": "46",
+          "Level": "6",
+          "Column": "5"
+        },
+        {
+          "id": 41,
+          "Place": 47,
+          "N": "47",
+          "Level": "6",
+          "Column": "6"
+        },
+        {
+          "id": 42,
+          "Place": 48,
+          "N": "48",
+          "Level": "6",
+          "Column": "7"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Lines",
+      "key": "Line",
+      "columns": [
+        {
+          "name": "Line",
+          "type": "number"
+        },
+        {
+          "name": "One",
+          "type": "number"
+        },
+        {
+          "name": "Two",
+          "type": "number"
+        },
+        {
+          "name": "Three",
+          "type": "number"
+        },
+        {
+          "name": "Four",
+          "type": "number"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Line": "1",
+          "One": "7",
+          "Two": "8",
+          "Three": "9",
+          "Four": "10"
+        },
+        {
+          "id": 2,
+          "Line": "2",
+          "One": "7",
+          "Two": "14",
+          "Three": "21",
+          "Four": "28"
+        },
+        {
+          "id": 3,
+          "Line": "3",
+          "One": "7",
+          "Two": "15",
+          "Three": "23",
+          "Four": "31"
+        },
+        {
+          "id": 4,
+          "Line": "4",
+          "One": "8",
+          "Two": "9",
+          "Three": "10",
+          "Four": "11"
+        },
+        {
+          "id": 5,
+          "Line": "5",
+          "One": "8",
+          "Two": "15",
+          "Three": "22",
+          "Four": "29"
+        },
+        {
+          "id": 6,
+          "Line": "6",
+          "One": "8",
+          "Two": "16",
+          "Three": "24",
+          "Four": "32"
+        },
+        {
+          "id": 7,
+          "Line": "7",
+          "One": "9",
+          "Two": "10",
+          "Three": "11",
+          "Four": "12"
+        },
+        {
+          "id": 8,
+          "Line": "8",
+          "One": "9",
+          "Two": "16",
+          "Three": "23",
+          "Four": "30"
+        },
+        {
+          "id": 9,
+          "Line": "9",
+          "One": "9",
+          "Two": "17",
+          "Three": "25",
+          "Four": "33"
+        },
+        {
+          "id": 10,
+          "Line": "10",
+          "One": "10",
+          "Two": "11",
+          "Three": "12",
+          "Four": "13"
+        },
+        {
+          "id": 11,
+          "Line": "11",
+          "One": "10",
+          "Two": "17",
+          "Three": "24",
+          "Four": "31"
+        },
+        {
+          "id": 12,
+          "Line": "12",
+          "One": "10",
+          "Two": "18",
+          "Three": "26",
+          "Four": "34"
+        },
+        {
+          "id": 13,
+          "Line": "13",
+          "One": "10",
+          "Two": "16",
+          "Three": "22",
+          "Four": "28"
+        },
+        {
+          "id": 14,
+          "Line": "14",
+          "One": "11",
+          "Two": "18",
+          "Three": "25",
+          "Four": "32"
+        },
+        {
+          "id": 15,
+          "Line": "15",
+          "One": "11",
+          "Two": "17",
+          "Three": "23",
+          "Four": "29"
+        },
+        {
+          "id": 16,
+          "Line": "16",
+          "One": "12",
+          "Two": "19",
+          "Three": "26",
+          "Four": "33"
+        },
+        {
+          "id": 17,
+          "Line": "17",
+          "One": "12",
+          "Two": "18",
+          "Three": "24",
+          "Four": "30"
+        },
+        {
+          "id": 18,
+          "Line": "18",
+          "One": "13",
+          "Two": "20",
+          "Three": "27",
+          "Four": "34"
+        },
+        {
+          "id": 19,
+          "Line": "19",
+          "One": "13",
+          "Two": "19",
+          "Three": "25",
+          "Four": "31"
+        },
+        {
+          "id": 20,
+          "Line": "20",
+          "One": "14",
+          "Two": "15",
+          "Three": "16",
+          "Four": "17"
+        },
+        {
+          "id": 21,
+          "Line": "21",
+          "One": "14",
+          "Two": "21",
+          "Three": "28",
+          "Four": "35"
+        },
+        {
+          "id": 22,
+          "Line": "22",
+          "One": "14",
+          "Two": "22",
+          "Three": "30",
+          "Four": "38"
+        },
+        {
+          "id": 23,
+          "Line": "23",
+          "One": "15",
+          "Two": "16",
+          "Three": "17",
+          "Four": "18"
+        },
+        {
+          "id": 24,
+          "Line": "24",
+          "One": "15",
+          "Two": "22",
+          "Three": "29",
+          "Four": "36"
+        },
+        {
+          "id": 25,
+          "Line": "25",
+          "One": "15",
+          "Two": "23",
+          "Three": "31",
+          "Four": "39"
+        },
+        {
+          "id": 26,
+          "Line": "26",
+          "One": "16",
+          "Two": "17",
+          "Three": "18",
+          "Four": "19"
+        },
+        {
+          "id": 27,
+          "Line": "27",
+          "One": "16",
+          "Two": "23",
+          "Three": "30",
+          "Four": "37"
+        },
+        {
+          "id": 28,
+          "Line": "28",
+          "One": "16",
+          "Two": "24",
+          "Three": "32",
+          "Four": "40"
+        },
+        {
+          "id": 29,
+          "Line": "29",
+          "One": "17",
+          "Two": "18",
+          "Three": "19",
+          "Four": "20"
+        },
+        {
+          "id": 30,
+          "Line": "30",
+          "One": "17",
+          "Two": "24",
+          "Three": "31",
+          "Four": "38"
+        },
+        {
+          "id": 31,
+          "Line": "31",
+          "One": "17",
+          "Two": "25",
+          "Three": "33",
+          "Four": "41"
+        },
+        {
+          "id": 32,
+          "Line": "32",
+          "One": "17",
+          "Two": "23",
+          "Three": "29",
+          "Four": "35"
+        },
+        {
+          "id": 33,
+          "Line": "33",
+          "One": "18",
+          "Two": "25",
+          "Three": "32",
+          "Four": "39"
+        },
+        {
+          "id": 34,
+          "Line": "34",
+          "One": "18",
+          "Two": "24",
+          "Three": "30",
+          "Four": "36"
+        },
+        {
+          "id": 35,
+          "Line": "35",
+          "One": "19",
+          "Two": "26",
+          "Three": "33",
+          "Four": "40"
+        },
+        {
+          "id": 36,
+          "Line": "36",
+          "One": "19",
+          "Two": "25",
+          "Three": "31",
+          "Four": "37"
+        },
+        {
+          "id": 37,
+          "Line": "37",
+          "One": "20",
+          "Two": "27",
+          "Three": "34",
+          "Four": "41"
+        },
+        {
+          "id": 38,
+          "Line": "38",
+          "One": "20",
+          "Two": "26",
+          "Three": "32",
+          "Four": "38"
+        },
+        {
+          "id": 39,
+          "Line": "39",
+          "One": "21",
+          "Two": "22",
+          "Three": "23",
+          "Four": "24"
+        },
+        {
+          "id": 40,
+          "Line": "40",
+          "One": "21",
+          "Two": "28",
+          "Three": "35",
+          "Four": "42"
+        },
+        {
+          "id": 41,
+          "Line": "41",
+          "One": "21",
+          "Two": "29",
+          "Three": "37",
+          "Four": "45"
+        },
+        {
+          "id": 42,
+          "Line": "42",
+          "One": "22",
+          "Two": "23",
+          "Three": "24",
+          "Four": "25"
+        },
+        {
+          "id": 43,
+          "Line": "43",
+          "One": "22",
+          "Two": "29",
+          "Three": "36",
+          "Four": "43"
+        },
+        {
+          "id": 44,
+          "Line": "44",
+          "One": "22",
+          "Two": "30",
+          "Three": "38",
+          "Four": "46"
+        },
+        {
+          "id": 45,
+          "Line": "45",
+          "One": "23",
+          "Two": "24",
+          "Three": "25",
+          "Four": "26"
+        },
+        {
+          "id": 46,
+          "Line": "46",
+          "One": "23",
+          "Two": "30",
+          "Three": "37",
+          "Four": "44"
+        },
+        {
+          "id": 47,
+          "Line": "47",
+          "One": "23",
+          "Two": "31",
+          "Three": "39",
+          "Four": "47"
+        },
+        {
+          "id": 48,
+          "Line": "48",
+          "One": "24",
+          "Two": "25",
+          "Three": "26",
+          "Four": "27"
+        },
+        {
+          "id": 49,
+          "Line": "49",
+          "One": "24",
+          "Two": "31",
+          "Three": "38",
+          "Four": "45"
+        },
+        {
+          "id": 50,
+          "Line": "50",
+          "One": "24",
+          "Two": "32",
+          "Three": "40",
+          "Four": "48"
+        },
+        {
+          "id": 51,
+          "Line": "51",
+          "One": "24",
+          "Two": "30",
+          "Three": "36",
+          "Four": "42"
+        },
+        {
+          "id": 52,
+          "Line": "52",
+          "One": "25",
+          "Two": "32",
+          "Three": "39",
+          "Four": "46"
+        },
+        {
+          "id": 53,
+          "Line": "53",
+          "One": "25",
+          "Two": "31",
+          "Three": "37",
+          "Four": "43"
+        },
+        {
+          "id": 54,
+          "Line": "54",
+          "One": "26",
+          "Two": "33",
+          "Three": "40",
+          "Four": "47"
+        },
+        {
+          "id": 55,
+          "Line": "55",
+          "One": "26",
+          "Two": "32",
+          "Three": "38",
+          "Four": "44"
+        },
+        {
+          "id": 56,
+          "Line": "56",
+          "One": "27",
+          "Two": "34",
+          "Three": "41",
+          "Four": "48"
+        },
+        {
+          "id": 57,
+          "Line": "57",
+          "One": "27",
+          "Two": "33",
+          "Three": "39",
+          "Four": "45"
+        },
+        {
+          "id": 58,
+          "Line": "58",
+          "One": "28",
+          "Two": "29",
+          "Three": "30",
+          "Four": "31"
+        },
+        {
+          "id": 59,
+          "Line": "59",
+          "One": "29",
+          "Two": "30",
+          "Three": "31",
+          "Four": "32"
+        },
+        {
+          "id": 60,
+          "Line": "60",
+          "One": "30",
+          "Two": "31",
+          "Three": "32",
+          "Four": "33"
+        },
+        {
+          "id": 61,
+          "Line": "61",
+          "One": "31",
+          "Two": "32",
+          "Three": "33",
+          "Four": "34"
+        },
+        {
+          "id": 62,
+          "Line": "62",
+          "One": "35",
+          "Two": "36",
+          "Three": "37",
+          "Four": "38"
+        },
+        {
+          "id": 63,
+          "Line": "63",
+          "One": "36",
+          "Two": "37",
+          "Three": "38",
+          "Four": "39"
+        },
+        {
+          "id": 64,
+          "Line": "64",
+          "One": "37",
+          "Two": "38",
+          "Three": "39",
+          "Four": "40"
+        },
+        {
+          "id": 65,
+          "Line": "65",
+          "One": "38",
+          "Two": "39",
+          "Three": "40",
+          "Four": "41"
+        },
+        {
+          "id": 66,
+          "Line": "66",
+          "One": "42",
+          "Two": "43",
+          "Three": "44",
+          "Four": "45"
+        },
+        {
+          "id": 67,
+          "Line": "67",
+          "One": "43",
+          "Two": "44",
+          "Three": "45",
+          "Four": "46"
+        },
+        {
+          "id": 68,
+          "Line": "68",
+          "One": "44",
+          "Two": "45",
+          "Three": "46",
+          "Four": "47"
+        },
+        {
+          "id": 69,
+          "Line": "69",
+          "One": "45",
+          "Two": "46",
+          "Three": "47",
+          "Four": "48"
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "id": 1,
+      "name": "mark",
+      "description": "Whose disc lies on square n: 1 this player's, -1 the other's, 0 nobody's",
+      "inputs": [
+        {
+          "name": "n",
+          "type": "number"
+        },
+        {
+          "name": "who",
+          "type": "player"
+        }
+      ],
+      "formula": "if(cell(n).top.Kind = Empty, 0, if((cell(n).top.Kind = Yellow disc) = (who = Yellow), 1, -1))"
+    },
+    {
+      "id": 2,
+      "name": "lands",
+      "description": "A disc dropped in this column would lie on square n: it is empty and nothing under it is",
+      "inputs": [
+        {
+          "name": "n",
+          "type": "number"
+        }
+      ],
+      "formula": "cell(n).top.Kind = Empty and (n >= 42 or cell(n + 7).top.Kind <> Empty)"
+    },
+    {
+      "id": 3,
+      "name": "landing",
+      "description": "The square a disc dropped in this column (1 to 7) lands on: its cells hold 6 tiles and the discs. A full column gives a cell above the board",
+      "inputs": [
+        {
+          "name": "column",
+          "type": "number"
+        }
+      ],
+      "formula": "min(41 + column, 83 + column - 7 * cards(column + 6, column + 13, column + 20, column + 27, column + 34, column + 41))"
+    },
+    {
+      "id": 4,
+      "name": "run",
+      "description": "How many of this player's discs follow each other from square n, step by step, not counting n; room: steps until the edge",
+      "inputs": [
+        {
+          "name": "n",
+          "type": "number"
+        },
+        {
+          "name": "step",
+          "type": "number"
+        },
+        {
+          "name": "room",
+          "type": "number"
+        },
+        {
+          "name": "who",
+          "type": "player"
+        }
+      ],
+      "formula": "if(room < 1 or mark(n + step, who) <> 1, 0, if(room < 2 or mark(n + 2 * step, who) <> 1, 1, if(room < 3 or mark(n + 3 * step, who) <> 1, 2, 3)))"
+    },
+    {
+      "id": 5,
+      "name": "wins",
+      "description": "The disc on square n makes four in a row: down, across or on a slant",
+      "inputs": [
+        {
+          "name": "n",
+          "type": "number"
+        },
+        {
+          "name": "row",
+          "type": "number"
+        },
+        {
+          "name": "column",
+          "type": "number"
+        },
+        {
+          "name": "who",
+          "type": "player"
+        }
+      ],
+      "formula": "run(n, 7, 6 - row, who) >= 3 or run(n, 1, 7 - column, who) + run(n, -1, column - 1, who) >= 3 or run(n, 8, min(7 - column, 6 - row), who) + run(n, -8, min(column - 1, row - 1), who) >= 3 or run(n, 6, min(column - 1, 6 - row), who) + run(n, -6, min(7 - column, row - 1), who) >= 3"
+    },
+    {
+      "id": 6,
+      "name": "side",
+      "description": "For counting a row of four: my disc 1, theirs -5, empty 0. So 3 is three of mine and a free square, -15 three of theirs and a free square",
+      "inputs": [
+        {
+          "name": "n",
+          "type": "number"
+        },
+        {
+          "name": "who",
+          "type": "player"
+        }
+      ],
+      "formula": "if(cell(n).top.Kind = Empty, 0, if((cell(n).top.Kind = Yellow disc) = (who = Yellow), 1, -5))"
+    }
+  ],
+  "pictures": {
+    "back": "none",
+    "behind": "none",
+    "fit": "stretch",
+    "items": {
+      "empty": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMjkyIiBoZWlnaHQ9IjM5MiIgcng9IjI2IiBmaWxsPSIjMjQ1N2Q2IiBzdHJva2U9IiMzZjc0ZjAiIHN0cm9rZS13aWR0aD0iNiIvPjxjaXJjbGUgY3g9IjE1MCIgY3k9IjIwMCIgcj0iMTIyIiBmaWxsPSIjMGIxNDMwIi8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iMjAwIiByPSIxMjIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFhNDNhYiIgc3Ryb2tlLXdpZHRoPSIxMCIvPjwvc3ZnPg==",
+      "yellow": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMjkyIiBoZWlnaHQ9IjM5MiIgcng9IjI2IiBmaWxsPSIjMjQ1N2Q2IiBzdHJva2U9IiMzZjc0ZjAiIHN0cm9rZS13aWR0aD0iNiIvPjxjaXJjbGUgY3g9IjE1MCIgY3k9IjIwMCIgcj0iMTIyIiBmaWxsPSIjMGIxNDMwIi8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iMjAwIiByPSIxMjIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFhNDNhYiIgc3Ryb2tlLXdpZHRoPSIxMCIvPjxjaXJjbGUgY3g9IjE1MCIgY3k9IjIwMCIgcj0iMTE4IiBmaWxsPSIjZmZkMjNmIi8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iMjAwIiByPSI4NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTBhOTBkIiBzdHJva2Utd2lkdGg9IjEyIi8+PHBhdGggZD0iTTc4IDE0OGE4OCA4OCAwIDAgMSA3Mi00NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmM2I4IiBzdHJva2Utd2lkdGg9IjEyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=",
+      "red": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMjkyIiBoZWlnaHQ9IjM5MiIgcng9IjI2IiBmaWxsPSIjMjQ1N2Q2IiBzdHJva2U9IiMzZjc0ZjAiIHN0cm9rZS13aWR0aD0iNiIvPjxjaXJjbGUgY3g9IjE1MCIgY3k9IjIwMCIgcj0iMTIyIiBmaWxsPSIjMGIxNDMwIi8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iMjAwIiByPSIxMjIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFhNDNhYiIgc3Ryb2tlLXdpZHRoPSIxMCIvPjxjaXJjbGUgY3g9IjE1MCIgY3k9IjIwMCIgcj0iMTE4IiBmaWxsPSIjZjA0NDRmIi8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iMjAwIiByPSI4NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYmYyNDMwIiBzdHJva2Utd2lkdGg9IjEyIi8+PHBhdGggZD0iTTc4IDE0OGE4OCA4OCAwIDAgMSA3Mi00NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZjMmM2IiBzdHJva2Utd2lkdGg9IjEyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4="
+    }
+  }
+}

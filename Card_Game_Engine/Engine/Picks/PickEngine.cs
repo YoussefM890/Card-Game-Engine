@@ -43,8 +43,11 @@ public sealed record PickResult(PickOutcomeEnum Outcome, ManualTrigger? Action =
 /// <summary>A card on the board as the browser names it: its cell and its place there (0 = the top card).</summary>
 public sealed record CardRef(int Cell, int Index);
 
-/// <summary>An action a player can start by clicking (or double clicking) one of these cards.</summary>
-public sealed record PickStart(int ActionId, string Name, int StartsWith, bool Glow, List<CardRef> Cards);
+/// <summary>
+/// An action a player can start by clicking (or double clicking) one of these cards; or (v0.61) one of these cells: an empty
+/// one, the room beside its cards, or a card there that starts nothing itself.
+/// </summary>
+public sealed record PickStart(int ActionId, string Name, int StartsWith, bool Glow, List<CardRef> Cards, List<int> Cells);
 
 public sealed record PickedRef(int Cell, int Index, int Order, int Pick);
 
@@ -97,6 +100,9 @@ public static class PickEngine
         cell.Cards.Take(CellLayouts.ShowsSeveral(cell.Layout) ? CellLayouts.ShownCount(cell.Layout) : 1)
             .Select((card, index) => (card, index));
 
+    private static Card? Lying(Room room, int cell, int cardId) =>
+        Clickable(room.Grid[cell]).Select(c => c.Card).FirstOrDefault(c => c.Id == cardId);
+
     public static bool Usable(Room room, ManualTrigger action, int player) =>
         action.Picks.Count > 0 && room.IsManualTriggerAvailable(action, player);
 
@@ -132,6 +138,10 @@ public static class PickEngine
             ? from
             : Tables.RefLists.Cells(from, new ExpressionContext(room, GameSnapshot.LiveOf(room), player), $"Action \"{action.Name}\", pick {i + 1} (from)");
     }
+
+    /// <summary>Whether the pick takes cards from this cell too (v0.61): a card a timer has moved on is only the same tap for the same pick.</summary>
+    public static bool TakesFrom(Room room, int player, ManualTrigger action, int i, int cell) =>
+        !Tables.RefLists.Names(action.Picks[i].From) || From(room, player, action, i).Contains(cell);
 
     /// <summary>A pick's condition for one card or cell. A broken one is reported to the host and counts as no.</summary>
     private static bool Holds(Room room, int player, ManualTrigger action, int i, PickSet picks, int cell, Card? card)
@@ -202,20 +212,24 @@ public static class PickEngine
             foreach (var picked in group.Cards)
             {
                 if (picked.CardId == without) continue;
-                // Still where it was picked from, and still a card the player can click there
-                var lies = room.Grid[picked.From];
-                var card = Clickable(lies).Select(c => c.Card).FirstOrDefault(c => c.Id == picked.CardId);
-                if (card != null && Accepts(room, player, action, picks, i, picked.From, card))
-                    Add(picks, i, picked.From, card);
+                // Still where it was picked from (or a timer has moved it on), and still a card the player can click there
+                var lies = Lying(room, picked.From, picked.CardId) != null ? picked.From
+                    : room.TimerMoves.Follow(room, player, picked.CardId, picked.From) ?? picked.From;
+                if (Lying(room, lies, picked.CardId) is { } card && Accepts(room, player, action, picks, i, lies, card))
+                    Add(picks, i, lies, card);
             }
         }
 
         return picks;
     }
 
-    /// <summary>Every pick has its minimum and Ready when holds (a broken Ready when: reported, not ready).</summary>
+    /// <summary>
+    /// Every pick has its minimum and Ready when holds (a broken Ready when: reported, not ready). With nothing picked only a
+    /// button can be used: any other action starts with a card.
+    /// </summary>
     public static bool IsReady(Room room, int player, ManualTrigger action, PickSet picks)
     {
+        if (picks.Total == 0 && !action.IsButton) return false;
         if (picks.Groups.Where((g, i) => g.Count < action.Picks[i].Least).Any()) return false;
         if (string.IsNullOrWhiteSpace(action.ReadyWhen)) return true;
         try
@@ -257,21 +271,28 @@ public static class PickEngine
     /// The finish rule, in one place. An action is done by itself when it is ready (every pick has its minimum and
     /// Ready when holds) and either its last pick is full ("these cards, to that cell": the player reached the
     /// end) or the maker filled in Ready when (that is its sign to finish). Otherwise the player confirms once it
-    /// is ready. An action that always asks is never done by itself.
+    /// is ready. An action that always asks is never done by itself, and nor is one nothing was picked for yet (a button
+    /// that may be pressed without any card): the player may still want to pick.
     /// </summary>
     public static bool DoneByItself(Room room, int player, ManualTrigger action, PickSet picks)
     {
-        if (action.AlwaysConfirm || picks.Groups.Count == 0) return false;
+        if (action.AlwaysConfirm || picks.Total == 0) return false;
         var lastFull = picks.Groups[^1].Count >= action.Picks[^1].Most;
         return (lastFull || !string.IsNullOrWhiteSpace(action.ReadyWhen)) && IsReady(room, player, action, picks);
     }
 
-    /// <summary>The actions of one kind this card can start for the player now.</summary>
-    public static List<ManualTrigger> Starters(Room room, int player, int cell, Card? card, ActionStartEnum kind) =>
-        room.ManualTriggers
+    /// <summary>
+    /// The actions of one kind this card can start for the player now, or (v0.61) this cell. The card comes first: an action
+    /// that picks a cell gets the click only where no action takes the card.
+    /// </summary>
+    public static List<ManualTrigger> Starters(Room room, int player, int cell, Card? card, ActionStartEnum kind)
+    {
+        var can = room.ManualTriggers
             .Where(a => a.StartsWith == kind && Usable(room, a, player) &&
                         Accepts(room, player, a, PickSet.For(a), 0, cell, card))
             .ToList();
+        return can.Any(a => !a.Picks[0].IsCell) ? can.Where(a => !a.Picks[0].IsCell).ToList() : can;
+    }
 
     // ------------------------------------------------------------------ the draft
 
@@ -299,18 +320,26 @@ public static class PickEngine
     /// <summary>
     /// A click on a card (index = its place in the cell) or on a cell (index null). A double click first looks
     /// for an action that starts with one. <paramref name="cardId"/> is the card the player saw there, when they
-    /// could see it: a board that changed in between is refused, not misread.
+    /// could see it: a board that changed in between is refused, not misread. v0.61: the tap still counts for that card when it
+    /// only has another place in the cell now, or when a timer has moved it on (<see cref="TimerMoves"/>).
     /// </summary>
     public static PickResult Click(Room room, int player, int cell, int? index, int? cardId, int? actionId,
         bool doubleClick)
     {
         if (cell < 0 || cell >= room.Grid.Count || room.Grid[cell].Unused) return new(PickOutcomeEnum.NotMine);
         Card? card = null;
+        int? tapped = null; // the cell it was tapped in, when it has gone on to another one
         if (index is { } place)
         {
-            card = Clickable(room.Grid[cell]).Where(c => c.Index == place).Select(c => c.Card).FirstOrDefault();
-            if (card == null || (cardId is > 0 && card.Id != cardId)) return new(PickOutcomeEnum.Changed);
+            if (cardId is not { } known || known <= 0) card = Clickable(room.Grid[cell]).Where(c => c.Index == place).Select(c => c.Card).FirstOrDefault();
+            else if ((card = Lying(room, cell, known)) == null && room.TimerMoves.Follow(room, player, known, cell) is { } now)
+                (tapped, cell, card) = (cell, now, Lying(room, now, known));
+            if (card == null) return new(PickOutcomeEnum.Changed);
+            index = room.Grid[cell].Cards.IndexOf(card);
         }
+
+        // For a card that has gone on it is the same tap only for a pick that takes cards from both cells
+        bool Meant(ManualTrigger a, int i) => tapped is not { } before || (!a.Picks[i].IsCell && TakesFrom(room, player, a, i, before));
 
         var draft = Current(room, player);
         if (draft != null) (draft.Hint, draft.Refused) = (null, null);
@@ -318,7 +347,7 @@ public static class PickEngine
         if (doubleClick)
         {
             var quick = Starters(room, player, cell, card, ActionStartEnum.DoubleClick)
-                .FirstOrDefault(a => actionId == null || a.Id == actionId);
+                .FirstOrDefault(a => (actionId == null || a.Id == actionId) && Meant(a, 0));
             if (quick != null)
             {
                 room.Drafts.Remove(player);
@@ -339,13 +368,13 @@ public static class PickEngine
             }
 
             var slot = SlotFor(room, player, action, draft.Picks, cell, card);
-            if (slot >= 0)
+            if (slot >= 0 && Meant(action, slot))
             {
                 Add(draft.Picks, slot, cell, card);
                 return Settle(room, player, draft);
             }
 
-            if (draft.Picks.Groups.Any(g => g.IsCell && g.Cell == cell))
+            if (tapped == null && draft.Picks.Groups.Any(g => g.IsCell && g.Cell == cell))
             {
                 draft.Picks = Rebuild(room, player, action, draft.Picks, withoutCell: true);
                 return AfterUnpick(room, player, draft);
@@ -356,7 +385,7 @@ public static class PickEngine
             {
                 for (var j = 0; j < action.Picks.Count; j++)
                 {
-                    if (action.Picks[j].IsCell || action.Picks[j].Most != 1 || draft.Picks.Groups[j].Count != 1) continue;
+                    if (action.Picks[j].IsCell || action.Picks[j].Most != 1 || draft.Picks.Groups[j].Count != 1 || !Meant(action, j)) continue;
                     var rebuilt = Rebuild(room, player, action, draft.Picks, replace: (j, cell, card));
                     if (!rebuilt.Groups[j].Cards.Any(c => c.CardId == card.Id)) continue;
                     draft.Picks = rebuilt;
@@ -364,6 +393,7 @@ public static class PickEngine
                 }
             }
 
+            if (tapped != null) return new(PickOutcomeEnum.Changed);
             draft.Hint = card == null ? "That cell can't be picked now."
                 : Permissions.Refusals.OfPicks(room, player, action, draft.Picks, cell, card) ?? "That card can't be picked now.";
             draft.Refused = card == null ? null : new CardRef(cell, index!.Value);
@@ -371,7 +401,7 @@ public static class PickEngine
         }
 
         var start = Starters(room, player, cell, card, ActionStartEnum.Click)
-            .FirstOrDefault(a => actionId == null || a.Id == actionId);
+            .FirstOrDefault(a => (actionId == null || a.Id == actionId) && Meant(a, 0));
         if (start == null) return new(PickOutcomeEnum.NotMine);
         var first = PickSet.For(start);
         Add(first, 0, cell, card);
@@ -435,13 +465,20 @@ public static class PickEngine
             foreach (var action in room.ManualTriggers.Where(a => !a.IsButton && Usable(room, a, player)))
             {
                 var fresh = PickSet.For(action);
+                if (action.Picks[0].IsCell)
+                {
+                    var cells = room.Grid.Where(c => !c.Unused && Accepts(room, player, action, fresh, 0, c.Id, null)).Select(c => c.Id).ToList();
+                    if (cells.Count > 0) starts.Add(new PickStart(action.Id, action.Name, (int)action.StartsWith, action.Picks[0].Glow, new(), cells));
+                    continue;
+                }
+
                 var cards = room.Grid.Where(c => !c.Unused)
                     .SelectMany(cell => Clickable(cell)
                         .Where(c => Accepts(room, player, action, fresh, 0, cell.Id, c.Card))
                         .Select(c => new CardRef(cell.Id, c.Index)))
                     .ToList();
                 if (cards.Count > 0)
-                    starts.Add(new PickStart(action.Id, action.Name, (int)action.StartsWith, action.Picks[0].Glow, cards));
+                    starts.Add(new PickStart(action.Id, action.Name, (int)action.StartsWith, action.Picks[0].Glow, cards, new()));
             }
 
             return new PickingView { Starts = starts };
@@ -563,6 +600,59 @@ public static class PickEngine
     public static PickSet? QuickSelection(Room room, int player, ManualTrigger action, Random random, int tries)
     {
         if (!Usable(room, action, player)) return null;
+        var (all, from) = InReach(room, player, action);
+        var budget = tries;
+        return QuickSearch(room, player, action, PickSet.For(action), random, all, from, 0, ref budget);
+    }
+
+    /// <summary>
+    /// v0.61: every selection a seat could make for this action, for a bot that compares them all. Which cards, not in which
+    /// order they are picked. Null: there are too many to go through (a meld among many cards).
+    /// </summary>
+    /// <param name="work">How often the game may be asked whether something fits before it is too many.</param>
+    /// <param name="many">With so many found and more cards still to add to them, it is too many.</param>
+    public static List<PickSet>? EverySelection(Room room, int player, ManualTrigger action, Random random, int work, int many, CancellationToken stop = default)
+    {
+        var found = new List<PickSet>();
+        if (!Usable(room, action, player)) return found;
+        var (all, from) = InReach(room, player, action);
+        for (var i = all.Count - 1; i > 0; i--) // (which of two equal cards comes first is left to chance)
+        {
+            var other = random.Next(i + 1);
+            (all[i], all[other]) = (all[other], all[i]);
+        }
+
+        var seen = new HashSet<string>();
+        var open = new Queue<PickSet>();
+        open.Enqueue(PickSet.For(action));
+        while (open.TryDequeue(out var picks))
+        {
+            if (work-- <= 0) return null;
+            if (DoneByItself(room, player, action, picks))
+            {
+                found.Add(picks);
+                continue;
+            }
+
+            if (found.Count >= many || stop.IsCancellationRequested) return null;
+            if (IsReady(room, player, action, picks)) found.Add(picks);
+            foreach (var (cell, card) in all)
+            {
+                if (work-- <= 0) return null;
+                var slot = SlotFor(room, player, action, picks, cell, card, from);
+                if (slot < 0 || action.Picks[slot].IsCell != (card == null)) continue;
+                var next = picks.Copy();
+                Add(next, slot, cell, card);
+                if (seen.Add(string.Join(";", next.Groups.Select(g => g.IsCell ? "cell " + g.Cell : string.Join(",", g.Cards.Select(c => c.CardId).Order()))))) open.Enqueue(next);
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>What the picks of an action may take from: the cards a player can click there and, for a cell pick, the cells.</summary>
+    private static (List<(int Cell, Card? Card)> All, IReadOnlyList<int>?[] From) InReach(Room room, int player, ManualTrigger action)
+    {
         var from = new IReadOnlyList<int>?[action.Picks.Count];
         var anywhere = false;
         var cells = new HashSet<int>();
@@ -580,8 +670,7 @@ public static class PickEngine
             if (action.Picks.Any(p => p.IsCell)) all.Add((cell.Id, null));
         }
 
-        var budget = tries;
-        return QuickSearch(room, player, action, PickSet.For(action), random, all, from, 0, ref budget);
+        return (all, from);
     }
 
     private static PickSet? QuickSearch(Room room, int player, ManualTrigger action, PickSet picks, Random random,

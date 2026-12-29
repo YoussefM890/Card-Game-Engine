@@ -204,7 +204,7 @@ public class ChangePlayerListAction : IActionHandler
                 ? PickCells.Cards(itemsText, formulas, label)
                 : new();
             var given = Given();
-            var result = Changed(cards, given, operation, c => c.CardId, room.Random);
+            var result = Changed(cards, given, operation, c => c.CardId, room.Chance);
             room.VariableValues.Set(def.Id, VariableStore.GameOwner, CardLists.Store(result));
             return;
         }
@@ -222,12 +222,12 @@ public class ChangePlayerListAction : IActionHandler
                     : throw new ArgumentException("Change List: choose a player."));
             }
 
-            room.VariableValues.Set(def.Id, owner, string.Join(",", Changed(list, given, operation, x => x, room.Random)));
+            room.VariableValues.Set(def.Id, owner, string.Join(",", Changed(list, given, operation, x => x, room.Chance)));
         }
     }
 
     /// <summary>The list after the change: the same for every kind of item (an item is known by its key).</summary>
-    private static List<T> Changed<T, TKey>(List<T> list, List<T> given, Operation operation, Func<T, TKey> key, Random random)
+    private static List<T> Changed<T, TKey>(List<T> list, List<T> given, Operation operation, Func<T, TKey> key, Running.Chance chance)
         where TKey : notnull
     {
         var keys = list.Select(key).ToHashSet();
@@ -247,7 +247,7 @@ public class ChangePlayerListAction : IActionHandler
             case Operation.Rotate:
                 return list.Count > 1 ? list.Skip(1).Append(list[0]).ToList() : list;
             case Operation.Shuffle:
-                return list.OrderBy(_ => random.Next()).ToList();
+                return chance.Shuffled(list);
             case Operation.Empty:
                 return new List<T>();
             default:

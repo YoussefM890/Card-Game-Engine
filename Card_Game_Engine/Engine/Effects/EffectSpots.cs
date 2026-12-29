@@ -43,8 +43,8 @@ public sealed record EffectOn
     {
         var (lies, place) = (room.Grid[cell], room.Grid[cell].Cards.IndexOf(card));
         var on = new EffectOn { CardId = card.Id, Cell = cell, Place = place, Told = told };
-        // (what lies under the top card of a pile nobody is shown)
-        return place >= Room.ShownPlaces(lies) ? on : on with { SeenBy = room.PlayersWhoSee(card, lies), SeenBySpectators = room.CanSee(card, lies, null) };
+        var (players, spectators) = room.ShownTo(card, lies, place);
+        return on with { SeenBy = players, SeenBySpectators = spectators };
     }
 }
 
@@ -67,7 +67,8 @@ public sealed record PlayedEffect(string Kind, EffectOn? From, List<EffectOn> Ta
             var (cell, place) = lay(on);
             // (by its layout: how many cards the cell held then isn't known any more, a later step may have emptied it)
             var layout = room.Grid[cell].Layout;
-            var shown = place >= 0 && place < (CellLayouts.ShowsSeveral(layout) ? CellLayouts.ShownCount(layout) : 1);
+            // (under a pile's top card: only for who saw it there, through what lies on it)
+            var shown = place >= 0 && (place < CellLayouts.ShownCount(layout) || sees && place == on.Place);
             return new EffectSpot(cell, shown && (sees || on.Told || face != null) ? place : null, null, null, text, face);
         }
 
@@ -101,13 +102,17 @@ public static class EffectSpots
         var found = new List<EffectOn>();
         foreach (var part in PickCells.Parts(text ?? ""))
         {
-            if (Players(part, formulas) is { } players)
+            // (worked out once, whatever it turns out to name: it may ask chance)
+            var values = new Lazy<List<ExprValue>>(() => Expression.EvaluateMany(part, formulas).ToList());
+            if (Players(part, formulas, values) is { } players)
             {
                 found.AddRange(players.Select(p => new EffectOn { Player = p }));
                 continue;
             }
 
-            var (numbers, cards) = PickCells.Mixed(part, formulas, label);
+            var (numbers, cards) = (new List<int>(), new List<Card>());
+            if (int.TryParse(part, out var written)) numbers.Add(written);
+            else PickCells.Read(part, () => values.Value, label, false, numbers, cards);
             var told = IsTold(part, null);
             foreach (var number in numbers)
             {
@@ -130,7 +135,7 @@ public static class EffectSpots
     public static bool IsTold(string? at, string? which) => string.IsNullOrWhiteSpace(which) && at?.Contains('(') != true;
 
     /// <summary>The players a part names (me, a name, an id, a formula that gives players); null: it names something else.</summary>
-    private static List<int>? Players(string part, ExpressionContext formulas)
+    private static List<int>? Players(string part, ExpressionContext formulas, Lazy<List<ExprValue>> values)
     {
         if (string.Equals(part, "me", StringComparison.OrdinalIgnoreCase)) return formulas.Me is { } me ? new() { me } : new();
         if (TableCells.PlayerOf(part, formulas.Room.Players) is { } named) return new() { named.Id };
@@ -138,7 +143,7 @@ public static class EffectSpots
         try
         {
             var players = new List<int>();
-            foreach (var value in Expression.EvaluateMany(part, formulas))
+            foreach (var value in values.Value)
             {
                 if (value.Kind is ValueKind.Card or ValueKind.Cell or ValueKind.List) return null;
                 foreach (var one in value.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))

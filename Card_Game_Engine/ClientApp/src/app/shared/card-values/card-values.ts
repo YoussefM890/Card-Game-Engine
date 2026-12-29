@@ -80,8 +80,11 @@ export class CardValues {
   /** Everything it shows, its states too. */
   private shown: { show: ReadyShow, value: ShownValue }[] = [];
   private readonly states: CardStates;
+  /** (kept: the drawing leaves the card before it is ended) */
+  private readonly card: HTMLElement | null;
 
   constructor(private svg: SVGSVGElement) {
+    this.card = svg.parentElement;
     this.states = new CardStates(svg);
     drawingOf.set(svg, this);
     svg.setAttribute('viewBox', `0 0 ${WIDTH} ${short(HEIGHT)}`);
@@ -115,20 +118,29 @@ export class CardValues {
     this.draw();
   }
 
-  /** Shows these values, playing the change from what it shows now. Whatever plays already goes on from where it is. */
-  play(shows: ReadyShow[], values: ShownValue[], slower = 1) {
+  /**
+   * Shows these values, playing the change from what it shows now. Whatever plays already goes on from where it is. Says
+   * whether one of them is another one now.
+   */
+  play(shows: ReadyShow[], values: ShownValue[], slower = 1): boolean {
+    const before = new Map(this.all.map(one => [one.show.id, one])), changes = (old: ShownValue, now: ShownValue) => old.number !== now.number || old.text !== now.text;
+    const other = values.some(now => isThere(now) && before.has(now.id) && changes(before.get(now.id)!.value, now));
     // (v0.59: the card is held up before the eyes: the change is seen there)
-    if (this.svg.closest('.held-up')) return this.set(shows, values);
-    const before = new Map(this.all.map(one => [one.show.id, one]));
+    if (this.svg.closest('.held-up')) {
+      this.set(shows, values);
+      return other;
+    }
     this.all = this.take(shows, values, slower).map(({show, value}): OneValue => {
       const old = before.get(show.id);
       if (!old) return {show, value, playing: null, spot: NOWHERE};
-      const changed = old.value.number !== value.number || old.value.text !== value.text;
-      const playing = changed ? this.start(show, old, value, slower) : old.playing;
+      const pace = slower * (show.pace ?? 1), playing = !changes(old.value, value) ? old.playing : pace ? this.start(show, old, value, pace) : null;
       return {show, value, playing, spot: old.spot};
     });
+    // (v0.61: when nobody waits for a change, the next one can come before it ended, again and again)
+    if (this.all.some(one => one.playing && one.playing !== before.get(one.show.id)?.playing)) this.placeAgain();
     this.draw();
     if (this.playing) run(this);
+    return other;
   }
 
   get playing(): boolean {
@@ -145,6 +157,7 @@ export class CardValues {
 
   /** The card is this many pixels wide now. */
   size(width: number) {
+    this.placeAgain();
     const small = width > 0 && width < SMALL_CARD;
     if (small === this.small) return;
     this.small = small;
@@ -156,6 +169,7 @@ export class CardValues {
     this.washes.forEach(wash => wash.remove());
     this.washes.clear();
     this.states.clear();
+    this.frame(0);
     this.shown = this.all = [];
   }
 
@@ -205,6 +219,7 @@ export class CardValues {
   private draw() {
     const whole: Drawn[] = [], under: Drawn[] = [], values: Drawn[] = [], over: Drawn[] = [], outside: Drawn[] = [];
     const washes = new Map<Wash['blend'], Drawn[]>(), card = new Moving(), holes: NonNullable<EffectFrame['holes']> = [];
+    let frame = 0;
     (this.small ? this.all.slice(0, ON_SMALL) : this.all).forEach((one, i) => {
       const {show, value, playing} = one;
       const p = playing ? clamp(playing.time / playing.length) : 1;
@@ -231,6 +246,7 @@ export class CardValues {
       const spot = one.spot = spotOf(show, at, this.small);
       const wash = show.look.wash?.(at);
       if (wash) washes.set(wash.blend, [...washes.get(wash.blend) ?? [], ...wash.shapes]);
+      frame = Math.max(frame, show.look.frame?.(at) ?? 0);
       if (show.look.whole) {
         if (show.look.middle) {
           // One in a corner or at a side holds on to it: it would leave the card if it swelled around its middle
@@ -262,6 +278,14 @@ export class CardValues {
     if (outside.length) this.over();
     if (this.outside) drawShapes(this.outside, outside);
     this.moveCard(card, holes);
+    this.frame(frame);
+  }
+
+  /** v0.61: the picture makes room for a frame this thick (.framed in _table.scss); 0: it fills the card. */
+  private frame(thick: number) {
+    if (!this.card || !thick && !this.card.classList.contains('framed')) return;
+    this.card.classList.toggle('framed', thick > 0);
+    this.card.style.setProperty('--frame', `${short(thick)}`);
   }
 
   /** What changes the colors of the picture. A drawing only blends with what lies under it as a whole, so each way has one of its own. */
@@ -300,6 +324,12 @@ export class CardValues {
       maskImage: holes.map(({x, y, r}) => `radial-gradient(${short(r)}% ${tall(r)}% at ${short(x)}% ${tall(y)}%, #0000 97%, #000)`).join(', '),
       maskComposite: holes.length ? 'intersect' : '',
     } as Partial<CSSStyleDeclaration>);
+  }
+
+  /** The card may lie elsewhere by now (a phone was turned): what is drawn over the table is placed anew with the next picture. */
+  private placeAgain() {
+    this.outside?.remove();
+    this.outside = null;
   }
 
   /** The drawing over the table, as big as the card and where the card lies now. */

@@ -90,10 +90,15 @@ public partial class RuleService
         return new Moment(running, percent ? running.Length * amount / 100 : amount * 1000, $"{timer.Shown} has {said} left", starts);
     }
 
-    /// <summary>So many milliseconds of the game's time until a running timer comes down to a moment a rule waits for (null: to none).</summary>
+    /// <summary>
+    /// So many milliseconds of the game's time until a running timer comes down to a moment a rule waits for (null: to none).
+    /// v0.61: 0 when one came already and can be told now: time goes on while a table is sent, so a moment can pass after the
+    /// rules were asked and before the room is told when to wake up.
+    /// </summary>
     public double? NextMoment()
     {
         var now = _room.Timers.Time.Now;
+        if (ToTell(now).Any()) return 0;
         double? next = null;
         foreach (var moment in OpenMoments().Where(m => m.Timer.Runs))
             if (moment.Timer.LeftAt(now) - moment.At is > 0 and var time && !(time >= next)) next = time;
@@ -105,18 +110,26 @@ public partial class RuleService
         (timer.Over || OpenMoments().Any(m => ReferenceEquals(m.Timer, timer) && timer.LeftAt(_room.Timers.Time.Now) <= m.At));
 
     /// <summary>
-    /// Tells the rules the moments the timers came down to, the first to come first; not those that came after an end nobody was
-    /// told yet. While a question is open only the rules that change nothing hear of it, at once: that is when a warning is
-    /// needed most. The others wait for the answer, as with a timer's end. False: there was none.
+    /// The moments the timers came down to that the rules can be told now; not those that came after an end nobody was told yet.
+    /// While a question is open only the rules that change nothing hear of it, at once: that is when a warning is needed most.
+    /// The others wait for the answer, as with a timer's end. What is told and what the room wakes up for are asked here, both:
+    /// else a moment is waited for that can't be told, or one that came is forgotten.
     /// </summary>
+    private IEnumerable<Moment> ToTell(double now)
+    {
+        if (_room is not { Started: true, Ended: false } || Current is { Question: null }) return Array.Empty<Moment>();
+        var over = Current == null ? _room.Timers.FirstOver?.Since : null;
+        return OpenMoments().Where(m => m.Timer.LeftAt(now) <= m.At && (Current == null || m.Starts.OnlyTells) && !(m.CameAt(now) > over));
+    }
+
+    /// <summary>Tells the rules the moments the timers came down to, the first to come first. False: there was none.</summary>
     private bool TellMoments()
     {
         var told = 0;
-        while (_room is { Started: true, Ended: false } && (Current == null || Current.Question != null))
+        while (true)
         {
             var now = _room.Timers.Time.Now;
-            var over = Current == null ? _room.Timers.FirstOver?.Since : null;
-            var passed = OpenMoments().Where(m => m.Timer.LeftAt(now) <= m.At && (Current == null || m.Starts.OnlyTells) && !(m.CameAt(now) > over)).ToList();
+            var passed = ToTell(now).ToList();
             if (passed.MinBy(m => m.CameAt(now)) is not { } first) break;
             if (++told > MostMoments)
             {
@@ -135,6 +148,8 @@ public partial class RuleService
     private void Tell(Moment moment, List<Rule> rules)
     {
         var waiting = Current;
+        var cameAt = moment.CameAt(_room.Timers.Time.Now);
+        Tells(moment.Timer);
         _room.Timers.Tell(moment.Timer, moment.At, onlyHeard: waiting != null);
         if (waiting == null) _room.Debugger?.Save(_room);
         var whose = moment.Timer.For is { } id ? $" ({PlayerName(id)})" : "";
@@ -147,7 +162,7 @@ public partial class RuleService
         foreach (var rule in rules) run.Queue.AddRange(ActionsOf(rule, context, FamilyGroup(rule, families), run));
         try
         {
-            Start(run);
+            StartFor(moment.Timer, cameAt, run);
         }
         finally
         {

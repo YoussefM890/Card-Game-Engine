@@ -35,6 +35,11 @@ public sealed class GameTables
 
     public List<GameTable> All { get; }
 
+    /// <summary>v0.61: the columns of the tables found by cells (cell(5).Owner): asked of a cell, such a name is the table's.</summary>
+    public static IReadOnlySet<string> ColumnsOfCells(IEnumerable<GameTable> tables) =>
+        tables.Where(t => t.KeyColumn?.Kind is ColumnTypeEnum.Cell or ColumnTypeEnum.Cells).SelectMany(t => t.Columns)
+            .Select(c => c.Name.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     private HashSet<string>? _columnNames;
 
     /// <summary>
@@ -74,6 +79,11 @@ public sealed class GameTables
             throw new ExpressionException($"{table.Name} has no key column, so a row is read by its place, e.g. tables.{table.Name.Trim()}.at(0), not by \"{owner}\".");
 
         var wanted = Wanted(key, owner, context);
+        if (key.Kind is ColumnTypeEnum.Cell or ColumnTypeEnum.Cells && CellRows(table, key) is { } rows)
+        {
+            if (wanted.Number is { } at && rows.TryGetValue(at, out var known)) return known;
+        }
+        else
         for (var row = 0; row < table.Rows.Count; row++)
         {
             foreach (var value in Cell(table, key, row, context))
@@ -89,6 +99,34 @@ public sealed class GameTables
         if (string.IsNullOrWhiteSpace(wanted.ToString()))
             throw new NothingYetException($"\"{owner}\" holds nothing yet, so it names no row of {table.Name}.");
         throw new ExpressionException($"No row of {table.Name} has {key.Name} = {Shown(key, wanted)}.");
+    }
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<GameTable, Dictionary<double, int>?> _cellRows = new();
+
+    /// <summary>
+    /// v0.61: the row of each cell in a key column that only holds written cells, so cell(24).Column needn't look through every
+    /// row (a game's tables don't change while playing). Null: some have to be worked out each time.
+    /// </summary>
+    private Dictionary<double, int>? CellRows(GameTable table, TableColumn key)
+    {
+        if (_cellRows.TryGetValue(table, out var known)) return known;
+        Dictionary<double, int>? rows = new();
+        for (var row = 0; row < table.Rows.Count && rows != null; row++)
+        {
+            if (table.CellText(row, key) is not { } text) continue;
+            foreach (var part in TableCells.Parts(key, text))
+            {
+                if (TableCells.WholeNumber(part) is not { } cell)
+                {
+                    rows = null;
+                    break;
+                }
+
+                rows.TryAdd(cell, row);
+            }
+        }
+
+        return _cellRows[table] = rows;
     }
 
     private string Shown(TableColumn key, ExprValue value) =>

@@ -17,6 +17,9 @@ public sealed record RunningTimer(int TimerId, int? Owner, int? For, double Leng
 
     public bool Runs => Since != null && !Over;
 
+    /// <summary>v0.61: a beat of the game rather than a clock for players (<see cref="TimerDefinition.ShortUnder"/>).</summary>
+    public bool IsShort => Length < TimerDefinition.ShortUnder * 1000;
+
     public double LeftAt(double now) => Over ? 0 : Since is { } since ? Math.Max(0, Left - (now - since)) : Left;
 
     /// <summary>The moment its time is over (null: it doesn't run).</summary>
@@ -43,6 +46,23 @@ public sealed class RunningTimers
 
     private static bool Is(RunningTimer t, int timerId, int? owner) => t.TimerId == timerId && t.Owner == owner && !t.Aside;
 
+    /// <summary>
+    /// v0.61: when the end (or the moment) of a short timer came whose rules run right now (null: none do). A short timer they
+    /// start goes on from there, not from now: the few milliseconds until the rules hear of an end don't add up, so one that
+    /// starts itself again keeps an even pace. Set by who runs the rules.
+    /// </summary>
+    public double? Beat { get; set; }
+
+    /// <summary>
+    /// When one that is started now begins. After a hold-up (a busy server) at most half of a short one's time is over already:
+    /// what was missed is left out, instead of made up for in a rush.
+    /// </summary>
+    private double Begins(double length)
+    {
+        var now = Time.Now;
+        return Beat is { } beat && length < TimerDefinition.ShortUnder * 1000 ? Math.Clamp(beat, now - length / 2, now) : now;
+    }
+
     /// <summary>Starts it, or starts it again from the beginning. No time to run: it goes away.</summary>
     /// <param name="left">Not all of it is left: this many milliseconds (null: all).</param>
     public void Start(TimerDefinition timer, int? owner, int? player, double seconds, double? left = null)
@@ -52,7 +72,7 @@ public sealed class RunningTimers
         var length = Math.Clamp(seconds, TimerDefinition.LeastSeconds, TimerDefinition.MostSeconds) * 1000;
         var rest = Math.Min(left ?? length, length);
         // (what it came to before is told already, or waits aside: a moment comes once, however often a player goes back)
-        _all.Add(new RunningTimer(timer.Id, owner, player, length, rest, Time.Now) { Told = rest, Heard = rest });
+        _all.Add(new RunningTimer(timer.Id, owner, player, length, rest, Begins(length)) { Told = rest, Heard = rest });
     }
 
     /// <summary>It goes away: nothing is told.</summary>
@@ -111,9 +131,13 @@ public sealed class RunningTimers
     /// Those whose time has been over for so long, the first to end first. They stay here, marked as over, until the rules
     /// can be told (<see cref="TakeOver"/>).
     /// </summary>
-    public List<RunningTimer> MarkOver(double grace)
+    public List<RunningTimer> MarkOver(double grace) => MarkOver(_ => grace);
+
+    /// <param name="grace">How long for each.</param>
+    public List<RunningTimer> MarkOver(Func<RunningTimer, double> grace)
     {
-        var over = _all.Where(t => t.EndsAt <= Time.Now - grace).OrderBy(t => t.EndsAt).ToList();
+        var now = Time.Now;
+        var over = _all.Where(t => t.EndsAt <= now - grace(t)).OrderBy(t => t.EndsAt).ToList();
         _all.RemoveAll(over.Contains);
         _all.AddRange(over.Select(t => t with { Over = true, Left = 0, Since = t.EndsAt })); // (told in this order)
         return over;

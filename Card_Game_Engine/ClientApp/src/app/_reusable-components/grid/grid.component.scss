@@ -2,7 +2,9 @@
   width: 100%;
   height: 100%;
   display: grid;
-  gap: 4px;
+  // v0.61: the Board page sets --gap-h and --gap-w (1: the usual gap) and --cell-round for its gaps
+  --gap: 4px;
+  gap: calc(var(--gap) * var(--gap-h, 1)) calc(var(--gap) * var(--gap-w, 1));
   padding: 2px;
 }
 
@@ -27,7 +29,7 @@
   justify-content: center;
   background-color: var(--bg-card);
   position: relative;
-  border-radius: var(--radius-sm);
+  border-radius: var(--cell-round, var(--radius-sm));
   transition: all var(--transition-fast);
   cursor: pointer;
   font-weight: 600;
@@ -61,6 +63,17 @@
   }
 }
 
+// v0.61, cards that glide (play-game, glides.ts): their cells lie over the others, and what the card will cover under it
+.grid-item[data-glides] {
+  z-index: 4;
+}
+
+.grid-item app-card[data-under] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 .selected {
   border-color: var(--primary-500) !important;
   box-shadow: 0 0 0 2px var(--primary-200) !important;
@@ -83,7 +96,7 @@
 // Responsive
 @media (max-width: 768px) {
   .grid-container {
-    gap: 2px;
+    --gap: 2px;
   }
 
   .grid-item span {
@@ -239,15 +252,15 @@
   pointer-events: none;
 }
 
-// v0.39: the board gives each row and column its own size (board-size.ts); the rows alternate with their gaps,
-// so the grid has no row gap of its own. A single square that shows one card (a pile) keeps a card-shaped frame
+// v0.39: the board gives each row and column its own size (board-size.ts); they alternate with their gaps (columns
+// since v0.61), so the grid has no gap of its own. A single square that shows one card (a pile) keeps a card-shaped frame
 // as big as a card on a middle square, centred in its space, however wide or high the square is.
 .grid-container.on-table.sized {
-  row-gap: 0;
+  gap: 0;
 
   .grid-item:not(.merged):not(.spread):not(.unused) {
-    width: auto;
-    height: min(100%, var(--card-h, var(--unit-h)));
+    width: var(--fills-w, auto);
+    height: var(--fills-h, min(100%, var(--card-h, var(--unit-h))));
     max-width: 100%;
     aspect-ratio: 3 / 4;
     justify-self: center;
@@ -258,8 +271,8 @@
 // v0.39, Fill the table: one card size on the whole table, so a merged cell that shows one card (a pile) draws it
 // at that size too, centred in its space, instead of as big as the cell.
 .grid-container.on-table.sized.one-size .grid-item.merged:not(.spread):not(.unused) {
-  width: auto;
-  height: min(100%, var(--card-h));
+  width: var(--fills-w, auto);
+  height: var(--fills-h, min(100%, var(--card-h)));
   max-width: 100%;
   aspect-ratio: 3 / 4;
   justify-self: center;

@@ -70,8 +70,10 @@ public static class NameCompletion
 
     /// <param name="open">v0.50: asked with nothing typed (Ctrl+Space): every word that may start a name there.</param>
     /// <param name="words">v0.51: the words the rule the field is in gives ("moved", "changed:player"); null: none.</param>
+    /// <param name="chance">v0.61: the field is worked out once (a step's box, a starting value), so it may ask chance: random(1, 6).
+    /// Anywhere else what asks chance isn't offered, and whoever types it is told why.</param>
     public static Completions At(JsonObject game, string? text, int caret, string? table = null, IEnumerable<string>? locals = null,
-        bool open = false, IEnumerable<string>? words = null, string? takes = null)
+        bool open = false, IEnumerable<string>? words = null, string? takes = null, bool chance = false)
     {
         var ruleWords = Card_Game_Engine.Engine.Running.RuleWords.Parse(words);
         text ??= "";
@@ -87,25 +89,35 @@ public static class NameCompletion
         var before = from - 1;
         while (before >= 0 && text[before] == ' ') before--;
         var afterDot = before >= 0 && text[before] == '.';
-        if (typed.Length > 0 && char.IsDigit(typed[0])) return none;
         var schema = SchemaOf(game, out var players, out var teams);
         var rowTable = string.IsNullOrWhiteSpace(table) ? null : schema.Table(table);
         var known = Expression.MultiWordNames(players, teams, schema.Variables);
+        var localNames = Named(locals);
+        var localTypes = LocalTypes(schema, localNames);
+        var asks = chance ? null : Expression.ChanceIn(Around(text, caret), schema, known, rowTable, localTypes);
+        if (asks != null) none = none with { Why = Expression.NoChance(asks) };
+        if (typed.Length > 0 && char.IsDigit(typed[0])) return none;
 
         // v0.52: in find( or where( where a name is given a value: the item's own names (a table's columns), at once
         if (!afterDot && ByValuesItem(text, before, schema, known, rowTable) is { } item)
             return new Completions(from, to, Filtered(Of(item, schema).Where(c => c.Kind is not ("list" or "word")).ToList(), typed, true));
 
+        // v0.61: in the brackets of a cell's up(), go(), path()...: the directions and how far, at once
+        if (!afterDot && WayWord(text, before, schema, known, rowTable, localTypes, ruleWords) is { } way)
+        {
+            var (others, no) = typed.Length == 0 ? (new(), new()) : ByChance(Words(text, schema, players, teams, rowTable, localNames, ruleWords));
+            var fits = Filtered(OfWay(way), typed, true).Concat(Filtered(others, typed, false)).Take(Most).ToList();
+            return new Completions(from, to, fits) { Why = fits.Count == 0 ? NotHere(no) : null };
+        }
+
         // Nothing typed yet: no list on every space, but at the start of an empty field (or asked for) what a name starts with
         var starting = !afterDot && typed.Length == 0 && (open || text.Trim().Length == 0);
         if (!afterDot && typed.Length == 0 && !starting) return none;
-        var localNames = (locals ?? Array.Empty<string>()).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).ToList();
 
-        var localTypes = LocalTypes(schema, localNames);
-        var items = afterDot
+        var (items, barred) = ByChance(afterDot
             ? Members(text, before, schema, known, rowTable, teams, localTypes, ruleWords)
             // (v0.57: where a sound or an icon goes, their names come first)
-            : Picked(game, takes).Concat(Words(text, schema, players, teams, rowTable, localNames, ruleWords)).ToList();
+            : Picked(game, takes).Concat(Words(text, schema, players, teams, rowTable, localNames, ruleWords)).ToList());
         // v0.53: what each one leads to, typed as it would be written there (the walker steps by it)
         var chain = afterDot ? text[ChainStart(text, before)..before].Trim() : null;
         var offered = Filtered(items, typed, afterDot || starting)
@@ -114,7 +126,37 @@ public static class NameCompletion
         string? why = null;
         if (afterDot && offered.Count == 0 && items.Count == 0 && chain is { Length: > 0 })
             why = NothingAfter(chain, Expression.TypeOf(chain, schema, known, rowTable, localTypes, ruleWords));
+        if (offered.Count == 0) why = NotHere(barred) ?? why;
         return new Completions(from, to, offered) { Why = why };
+
+        // The words that can be written here, and those that ask chance where it can't be asked
+        (List<Completion> Fit, List<Completion> Barred) ByChance(List<Completion> words)
+        {
+            var no = chance ? new() : words.Where(c => AsksChance(c, schema)).ToList();
+            return (words.Except(no).ToList(), no);
+        }
+
+        // Why nothing is offered for what is typed: it is a word that asks chance (null: it isn't)
+        string? NotHere(List<Completion> no) =>
+            typed.Length > 1 && no.Find(c => OneName.Key(c.Text).StartsWith(OneName.Key(typed), StringComparison.Ordinal)) is { } one
+                ? Expression.NoChance(afterDot ? "." + one.Text : one.Text + "()") : null;
+    }
+
+    /// <summary>v0.61: the word asks chance: random(1, 6), .random, or a function of the game's whose formula does.</summary>
+    private static bool AsksChance(Completion word, FormulaSchema schema) => word.Kind switch
+    {
+        "list" => word.Text == "random",
+        "function" => schema.Functions.FirstOrDefault(f => Same(f.Name, word.Text)) is { } own ? schema.AsksChance(own) : word.Text == "random",
+        _ => false,
+    };
+
+    /// <summary>In a text with {formulas} the one the caret is in, else all of it.</summary>
+    private static string Around(string text, int caret)
+    {
+        var open = caret == 0 ? -1 : text.LastIndexOf('{', caret - 1);
+        if (open < 0) return text;
+        var close = text.IndexOf('}', open);
+        return close < 0 ? text[(open + 1)..] : text[(open + 1)..close];
     }
 
     /// <summary>v0.53: what to say when a plain value (number, yes/no, text) is followed by a dot.</summary>
@@ -191,6 +233,54 @@ public static class NameCompletion
                 return (c with { Leads = LeadKey(leads) }, leads);
             })
             .ToList();
+    }
+
+    private static List<string> Named(IEnumerable<string>? locals) =>
+        (locals ?? Array.Empty<string>()).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).ToList();
+
+    /// <summary>
+    /// v0.61: the word of a way over the board (up, go, path) whose brackets the caret is straight in, after "(" or ",":
+    /// here.path(up, |. Null: not there, or it isn't asked of a cell.
+    /// </summary>
+    private static string? WayWord(string text, int before, FormulaSchema schema, IReadOnlyList<string> known, GameTable? rowTable,
+        IReadOnlyDictionary<string, FormulaType> locals, Card_Game_Engine.Engine.Running.RuleWords? words)
+    {
+        if (before < 0 || text[before] is not ('(' or ',')) return null;
+        var depth = 0;
+        for (var k = before; k >= 0; k--)
+        {
+            if (text[k] == ')') depth++;
+            else if (text[k] == '(' && depth-- == 0)
+            {
+                var end = k;
+                while (end > 0 && text[end - 1] == ' ') end--;
+                var start = end;
+                while (start > 0 && IsWord(text[start - 1])) start--;
+                var word = text[start..end].ToLowerInvariant();
+                if (!Expression.LeadsOverTheBoard(word)) return null;
+                var dot = start - 1;
+                while (dot >= 0 && text[dot] == ' ') dot--;
+                if (dot < 0 || text[dot] != '.') return null;
+                var head = ChainStart(text, dot);
+                var chain = text[head..dot].Trim();
+                var on = Expression.TypeOf(chain, schema, known, rowTable, locals, words);
+                if (on.Kind == FormulaKind.Unknown && LocalItem(text, head, chain, schema, known, rowTable) is { } item) on = item;
+                return on.Kind == FormulaKind.Cell ? word : null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>What can stand in the brackets of a way: its directions (go, path) and how far.</summary>
+    private static List<Completion> OfWay(string word)
+    {
+        var found = new List<Completion>();
+        if (word is "go" or "path") found.AddRange(Expression.WayDirections(word == "path").Select(d => new Completion(d.Word, "word", d.Note)));
+        found.Add(new("until c => ", "word", "to the first cell this is true of, e.g. c.count > 0"));
+        found.Add(new("while c => ", "word", "as long as this is true of the cells, e.g. c.count = 0"));
+        found.Add(new(Expression.WayEdge, "word", "to the edge of the board"));
+        return found;
     }
 
     private static bool IsWord(char c) => char.IsLetterOrDigit(c) || c == '_';
@@ -341,6 +431,9 @@ public static class NameCompletion
         var head = new string(chain.TakeWhile(IsWord).ToArray());
         if (head.Length == 0) return null;
         var lambda = System.Text.RegularExpressions.Regex.Matches(text[..start], $@"(\w+)\s*\(\s*{head}\s*=>").LastOrDefault();
+        // v0.61: until c => c. and while c => c. ask each cell of a way
+        var stop = System.Text.RegularExpressions.Regex.Matches(text[..start], $@"\b(until|while)\s+{head}\s*=>", System.Text.RegularExpressions.RegexOptions.IgnoreCase).LastOrDefault();
+        if (stop != null && stop.Index > (lambda?.Index ?? -1)) return chain[head.Length..].Trim().Length == 0 ? FormulaType.Cell : null;
         if (lambda == null) return null;
         var method = lambda.Groups[1].Value.ToLowerInvariant();
         FormulaType item;
@@ -397,6 +490,9 @@ public static class NameCompletion
 
     private static Completion Member(string name, FormulaKind of, FormulaSchema schema)
     {
+        // v0.61: up, path, row... of a cell, unless a table found by cells has a column of that name
+        if (of == FormulaKind.Cell && Expression.PlaceWords.Any(w => Same(w, name)) && schema.Keyed(name, ColumnTypeEnum.Cell, ColumnTypeEnum.Cells) == null)
+            return new(name, "word", FormulaWords.Of(name, WordGroup.Cell)?.Note ?? "", FormulaWords.Of(name, WordGroup.Cell)?.Call ?? false);
         var def = schema.Variables.FirstOrDefault(v => Same(v.Name, name) && (of == FormulaKind.Card ? v.Scope == VariableScopeEnum.Card
             : of == FormulaKind.Team ? v.Scope == VariableScopeEnum.Team
             : v.Scope is VariableScopeEnum.Player or VariableScopeEnum.Team));
@@ -519,7 +615,7 @@ public static class NameCompletion
         var schema = SchemaOf(game, out var players, out var teams);
         var rowTable = string.IsNullOrWhiteSpace(table) ? null : schema.Table(table);
         var known = Expression.MultiWordNames(players, teams, schema.Variables);
-        var localNames = (locals ?? Array.Empty<string>()).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).ToList();
+        var localNames = Named(locals);
         var localTypes = LocalTypes(schema, localNames);
         List<NameAt> names;
         try
@@ -633,7 +729,7 @@ public static class NameCompletion
     {
         var rowTable = string.IsNullOrWhiteSpace(table) ? null : schema.Table(table);
         var known = Expression.MultiWordNames(players, teams, schema.Variables);
-        var localNames = (locals ?? Array.Empty<string>()).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).ToList();
+        var localNames = Named(locals);
         var localTypes = LocalTypes(schema, localNames);
         List<NameAt> names;
         try

@@ -2,7 +2,7 @@
   <!-- ============ v0.55: the page's four parts, one at a time ============ -->
   <div aria-label="Parts of the deck" class="deck-tabs" role="tablist">
     @for (part of tabs; track part.id) {
-      <button (click)="tab = part.id" [attr.aria-selected]="tab === part.id" [class.on]="tab === part.id" class="deck-tab" role="tab" type="button">
+      <button (click)="openTab(part.id)" [attr.aria-selected]="tab === part.id" [class.on]="tab === part.id" class="deck-tab" role="tab" type="button">
         {{ part.name }}
         <span class="tab-count">{{ countOf(part.id) }}</span>
         @if (part.id === 'values' && wrongValues.size) {
@@ -90,25 +90,35 @@
           <span>No cards yet. Tick what to add above, then click a value to add those cards. Or start from a ready-made deck.</span>
         </div>
       } @else {
+        <!-- v0.61: the same cards once, with their number. The line is always there, so nothing below it moves when the box comes or goes -->
+        <div class="group-bar">
+          @if (canGroup) {
+            <mat-checkbox (change)="setGrouping($event.checked)" [checked]="grouping">Group same cards</mat-checkbox>
+          }
+          <span>{{ deckLine }}</span>
+        </div>
         <div [class.beside]="beside()" class="cards-and-form">
           <div [appTableLook]="onTable(views) ? table() : null" [class.on-table]="onTable(views)" [tableFiles]="maker.files" class="deck-cards">
-            @for (view of views; track $index) {
-              <div [class.nameless]="nameless.has($index)" [class.selected]="selected === $index" class="deck-card">
-                <button (click)="select($index, $event)" [attr.aria-label]="'Edit ' + view.name" [attr.aria-pressed]="selected === $index"
-                        [matTooltip]="view.name" class="card-btn" type="button">
-                  <app-card [card]="view" [shows]="deckShows" [small]="true"></app-card>
-                  @if (nameless.has($index)) {
+            @for (tile of tiles; track tile.card) {
+              <div [class.nameless]="nameless.has(tile.places[0])" [class.selected]="selected === tile" class="deck-card">
+                <button (click)="select(tile, $event)" [attr.aria-label]="'Edit ' + tile.said" [attr.aria-pressed]="selected === tile"
+                        [matTooltip]="tile.said" class="card-btn" type="button">
+                  <app-card [card]="tile.view" [shows]="deckShows" [small]="true"></app-card>
+                  @if (nameless.has(tile.places[0])) {
                     <!-- v0.57: its name isn't on the card: here it is still told -->
-                    <span class="name-under">{{ view.name }}</span>
+                    <span class="name-under">{{ tile.view.name }}</span>
+                  }
+                  @if (tile.count > 1) {
+                    <span aria-hidden="true" class="many-mark">×{{ tile.count }}</span>
                   }
                 </button>
-                <button (click)="removeCard($index, $event)" [attr.aria-label]="'Remove ' + view.name" class="remove-mark"
-                        matTooltip="Remove" type="button">
+                <button (click)="removeTile(tile, $event)" [attr.aria-label]="'Remove ' + tile.said" [matTooltip]="tile.count > 1 ? 'Remove all ' + tile.count : 'Remove'"
+                        class="remove-mark" type="button">
                   <mat-icon>close</mat-icon>
                 </button>
               </div>
               <!-- A narrow page: right under the row of the card that was clicked (the next cards fill that row) -->
-              @if (!beside() && selected === $index) {
+              @if (!beside() && selected === tile) {
                 <ng-container [ngTemplateOutlet]="cardForm"></ng-container>
               }
             }
@@ -134,20 +144,39 @@
       @if (selectedCard; as card) {
         <div class="card-editor">
           <div [appTableLook]="tableUnder(card) ? table() : null" [class.on-table]="tableUnder(card)" [tableFiles]="maker.files" class="editor-card">
-            <app-card [card]="views[selected]" [shows]="deckShows"></app-card>
+            <app-card [card]="selected!.view" [shows]="deckShows"></app-card>
           </div>
           <div class="editor-fields">
+            @if (grouping) {
+              <!-- v0.61: a group's number, and that the rest of the form is for all of them -->
+              <div class="how-many">
+                <label class="tool-title" for="how-many">How many</label>
+                <span class="stepper">
+                  <button (click)="makeCount(selected!.count - 1)" [disabled]="selected!.count === 1" aria-label="One less" class="round-btn" type="button"><mat-icon>remove</mat-icon></button>
+                  <input #many (change)="setCount(many)" (input)="typeCount(many.value)" [class.wrong-number]="manyNote" [value]="selected!.count" aria-describedby="how-many-note"
+                         id="how-many" min="1" type="number">
+                  <button (click)="makeCount(selected!.count + 1)" [disabled]="selected!.count >= mostOfThis" aria-label="One more" class="round-btn" type="button"><mat-icon>add</mat-icon></button>
+                </span>
+                <p [class.warn]="manyNote" aria-live="polite" class="hint" id="how-many-note">{{ countNote }}</p>
+                @if (selected!.count > 1) {
+                  <p class="hint">What you change here changes all {{ selected!.count }} of them. <button (click)="setGrouping(false)" class="link-btn" type="button">Change only one</button></p>
+                }
+                @if (sameAsNow; as others) {
+                  <p class="hint">Now the same as {{ others === 1 ? 'another card' : others + ' other cards' }}: they join when you close this.</p>
+                }
+              </div>
+            }
             <div class="field-row">
               <mat-form-field appearance="fill">
                 <mat-label>Name</mat-label>
-                <input (ngModelChange)="setName(card, $event)" [ngModel]="card.name ?? ''" [placeholder]="autoName(card)"
+                <input (ngModelChange)="setName($event)" [ngModel]="card.name ?? ''" [placeholder]="autoName(card)"
                        matInput>
                 <mat-hint>Empty: {{ autoName(card) }}</mat-hint>
               </mat-form-field>
               @if (!columns.rank.off) {
                 <mat-form-field appearance="fill">
                   <mat-label>{{ columns.rank.name }}</mat-label>
-                  <mat-select (ngModelChange)="setValue(card, 'value', $event)" [ngModel]="card.value">
+                  <mat-select (ngModelChange)="setValue('value', $event)" [ngModel]="card.value">
                     @for (option of columns.rank.options; track option.id) {
                       <mat-option [value]="option.id">{{ option.name }}</mat-option>
                     }
@@ -157,7 +186,7 @@
               @if (!columns.suit.off) {
                 <mat-form-field appearance="fill">
                   <mat-label>{{ columns.suit.name }}</mat-label>
-                  <mat-select (ngModelChange)="setValue(card, 'suit', $event)" [ngModel]="card.suit">
+                  <mat-select (ngModelChange)="setValue('suit', $event)" [ngModel]="card.suit">
                     @for (option of columns.suit.options; track option.id) {
                       <mat-option [value]="option.id">{{ option.name }}</mat-option>
                     }
@@ -169,7 +198,7 @@
                   <!-- Choice and Yes / No: picked, never typed; the first entry follows the shared value -->
                   <mat-form-field appearance="fill" subscriptSizing="dynamic">
                     <mat-label>{{ variable.name }}</mat-label>
-                    <mat-select (ngModelChange)="setPin(card, variable.id, $event)" [ngModel]="pickValue(pin(card, variable), variable)">
+                    <mat-select (ngModelChange)="setPin(variable.id, $event)" [ngModel]="pickValue(pin(card, variable), variable)">
                       <mat-option value="">{{ shared(card, variable) ? 'Shared: ' + shared(card, variable) : 'The shared value' }}</mat-option>
                       @for (answer of pickOptions(variable, pin(card, variable)); track answer) {
                         <mat-option [value]="answer">{{ answer }}</mat-option>
@@ -185,7 +214,7 @@
                   <!-- Empty: the shared value decides, shown greyed so the card never looks as if it had none -->
                   <mat-form-field appearance="fill" floatLabel="always" subscriptSizing="dynamic">
                     <mat-label>{{ variable.name }}</mat-label>
-                    <input #own (change)="setPin(card, variable.id, own.value)" (input)="typing[variable.id] = own.value"
+                    <input #own (change)="setPin(variable.id, own.value)" (input)="typing[variable.id] = own.value"
                            (blur)="typing[variable.id] = undefined" [value]="pin(card, variable)"
                            [placeholder]="shared(card, variable) || 'Shared value'" matInput
                            matTooltip="Empty: the card follows the shared value (shown greyed). Type to give this card its own.">
@@ -215,7 +244,7 @@
               <div [appTableLook]="tableUnder(card) ? table() : null" [class.on-table]="tableUnder(card)" [tableFiles]="maker.files"
                    aria-label="The card's picture" class="picker-grid" role="radiogroup">
                 @for (option of shownPictureOptions; track option.choice) {
-                  <button (click)="setPicture(card, option.choice)" [attr.aria-checked]="isPictureChosen(card, option.choice)"
+                  <button (click)="setPicture(option.choice)" [attr.aria-checked]="isPictureChosen(card, option.choice)"
                           [class.chosen]="isPictureChosen(card, option.choice)" [matTooltip]="option.hint"
                           class="picker-tile" role="radio" type="button">
                     <span class="tile-card"><app-card [card]="option.card" [small]="true"></app-card></span>
@@ -231,22 +260,41 @@
             <!-- v0.57: only this card; the game's own choice is on the Pictures part -->
             <div class="behind">
               <div class="tool-title">Behind it</div>
-              <app-behind-pick (picked)="setBehind(card, $event)" [value]="card.behind" follow="As the game says" label="Behind this card"></app-behind-pick>
+              <app-behind-pick (picked)="setBehind($event)" [value]="card.behind" follow="As the game says" label="Behind this card"></app-behind-pick>
               @if (!card.behind) {
-                <p class="hint">The game says: {{ gameBehind }}. <button (click)="tab = 'pictures'" class="link-btn" type="button">Change it for every card</button></p>
+                <p class="hint">The game says: {{ gameBehind }}. <button (click)="openTab('pictures')" class="link-btn" type="button">Change it for every card</button></p>
               }
             </div>
+            @if (cardShows.length) {
+              <!-- v0.61: which of the values on the cards this one has -->
+              <div class="behind">
+                <div class="tool-title">Values on it</div>
+                <div aria-label="Values on this card" class="values-on" role="group">
+                  @for (show of cardShows; track show.id) {
+                    @let on = isOn(show, card);
+                    @let full = isFullFor(show, card);
+                    <button (click)="putOnCard(show, card)" [attr.aria-pressed]="on" [class.on]="on" [disabled]="full && !on" type="button">
+                      <mat-icon>{{ full && on ? 'warning_amber' : on ? 'check' : 'add' }}</mat-icon>
+                      {{ showName(show) }}
+                    </button>
+                  }
+                </div>
+                @if (fullNote(card); as note) {
+                  <p class="hint">{{ note }}</p>
+                }
+              </div>
+            }
             <div class="behind">
               <div class="tool-title">Its name on the card</div>
-              <app-name-pick (picked)="setShowName(card, $event)" [value]="card.showName" follow="As the game says" label="This card's name on it"></app-name-pick>
-              @if (emptyCards.includes(selected ?? -1)) {
+              <app-name-pick (picked)="setShowName($event)" [value]="card.showName" follow="As the game says" label="This card's name on it"></app-name-pick>
+              @if (emptyCards.includes(selected!.places[0])) {
                 <p class="hint warn">Now {{ tableUnder(card) ? 'nobody sees this card on the table' : 'this card is empty' }}: no picture, no value and no name. Pick a picture above, or
-                  <button (click)="tab = 'on'" class="link-btn" type="button">show a value on the cards</button></p>
+                  <button (click)="openTab('on')" class="link-btn" type="button">show a value on the cards</button></p>
               } @else if (nameNote(card)) {
                 <p class="hint">{{ nameNote(card) }}</p>
               }
               @if (card.showName === undefined) {
-                <p class="hint">The game says: {{ pictures.showName === false ? 'not shown' : 'shown' }}. <button (click)="tab = 'pictures'" class="link-btn" type="button">Change it for every card</button></p>
+                <p class="hint">The game says: {{ pictures.showName === false ? 'not shown' : 'shown' }}. <button (click)="openTab('pictures')" class="link-btn" type="button">Change it for every card</button></p>
               }
             </div>
             <div class="editor-buttons">
@@ -257,15 +305,17 @@
                 <mat-icon>image</mat-icon>
                 Upload its picture
               </button>
-              <button (click)="duplicateSelected()" mat-stroked-button type="button">
-                <mat-icon>content_copy</mat-icon>
-                Add a copy
-              </button>
-              <button (click)="removeCard(selected)" color="warn" mat-stroked-button type="button">
+              @if (!grouping) {
+                <button (click)="duplicateSelected()" mat-stroked-button type="button">
+                  <mat-icon>content_copy</mat-icon>
+                  Add a copy
+                </button>
+              }
+              <button (click)="removeTile(selected!)" color="warn" mat-stroked-button type="button">
                 <mat-icon>delete</mat-icon>
-                Remove
+                {{ selected!.count > 1 ? 'Remove all ' + selected!.count : 'Remove' }}
               </button>
-              <button (click)="selected = null" mat-button type="button">Done</button>
+              <button (click)="edit(null)" mat-button type="button">Done</button>
             </div>
           </div>
         </div>
@@ -363,7 +413,7 @@
             </p>
             @if (emptyNote) {
               <p class="hint warn">{{ emptyNote }} Give such a card a picture, or
-                <button (click)="tab = 'on'" class="link-btn" type="button">show a value on the cards</button></p>
+                <button (click)="openTab('on')" class="link-btn" type="button">show a value on the cards</button></p>
             }
           </div>
           <div class="behind">
@@ -472,8 +522,8 @@
               </tr>
               </thead>
               <tbody>
-                @for (row of cardTable.rows; track row.index) {
-                  <tr [class.selected-row]="selected === row.index">
+                @for (row of cardTable.rows; track row.card) {
+                  <tr [class.selected-row]="isEdited(row)">
                     <td class="card-name">{{ row.name }}</td>
                     @for (column of cardTable.columns; track column.id) {
                       <td [class.pinned]="isPinned(row, column.id)">
@@ -482,8 +532,8 @@
                             <select (change)="setRowPin(row, column.id, $any($event.target).value)"
                                     [attr.aria-label]="column.name + ' of ' + row.name" class="value-input">
                               <option [selected]="!isPinned(row, column.id)" value="">{{ isPinned(row, column.id) ? 'From the shared value' : (row.values[column.id] ?? '') }}</option>
-                              @for (answer of pickOptions(variableOf(column.id)!, deck[row.index]?.values?.[column.id] ?? ''); track answer) {
-                                <option [selected]="isPinned(row, column.id) && pickValue(deck[row.index]?.values?.[column.id] ?? '', variableOf(column.id)!) === answer"
+                              @for (answer of pickOptions(variableOf(column.id)!, row.card.values?.[column.id] ?? ''); track answer) {
+                                <option [selected]="isPinned(row, column.id) && pickValue(row.card.values?.[column.id] ?? '', variableOf(column.id)!) === answer"
                                         [value]="answer">{{ answer }}</option>
                               }
                             </select>

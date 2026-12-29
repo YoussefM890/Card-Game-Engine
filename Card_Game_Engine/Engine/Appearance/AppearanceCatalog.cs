@@ -24,6 +24,18 @@ public class GameAppearance
     /// </summary>
     public Dictionary<string, string>? Sounds { get; set; }
 
+    /// <summary>
+    /// v0.61: how the game shows what its cards do: a line of <see cref="AnimationCatalog"/> ("card.move") → one of its choices
+    /// ("none"). Left out: the app's way, as in every game before.
+    /// </summary>
+    public Dictionary<string, string>? Animations { get; set; }
+
+    /// <summary>
+    /// v0.61: false: resting the mouse on a card, or holding it with a finger, doesn't show it big in this game (a board of
+    /// pieces, a game of speed). Left out: it does, unless a player switched it off for themselves.
+    /// </summary>
+    public bool? CardZoom { get; set; }
+
     /// <summary>v0.57: the tune at the table: a file of the game's, "none", or left out (the app's tune).</summary>
     public string? Music { get; set; }
 }

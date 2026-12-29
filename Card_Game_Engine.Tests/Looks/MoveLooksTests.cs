@@ -77,6 +77,22 @@ public class MoveLooksTests
         }
     }
 
+    /// <summary>v0.61: the same for a step the game shows fast, or all of it at once.</summary>
+    [Theory]
+    [InlineData("fast", MoveLooks.Quick)]
+    [InlineData("atOnce", MoveLooks.AtOnce)]
+    public void An_animation_takes_as_long_here_as_on_the_board(string name, int animation)
+    {
+        var there = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, double[]>>(BrowserFile("tests", "animation-times.json"))![name];
+        List<CardMotion> Laid(int count, bool sameCell) => Enumerable.Range(0, count).Select(i => new CardMotion(CardMotionKindEnum.Move, 0, sameCell ? 1 : i, sameCell ? 100 + i : 9, 1, null,
+            Flying: 1, OffPile: sameCell, Animation: animation)).ToList();
+        var dealt = new[] { 13, 5 }.Select((cards, hand) => new CardMotion(CardMotionKindEnum.Move, 0, 1, hand + 2, cards, null,
+            LandsAt: Enumerable.Range(0, cards).ToList(), Flying: cards, OffPile: true, Animation: animation)).ToList();
+        var here = new[] { MoveTiming.StepMs(Laid(1, true)), MoveTiming.StepMs(Laid(64, true)), MoveTiming.StepMs(Laid(6, false)), MoveTiming.StepMs(dealt, new HashSet<int> { 2, 3 }) };
+        for (var i = 0; i < there.Length; i++) Assert.True(here[i] >= there[i] - 1 && here[i] <= there[i] + 60, $"{name}, case {i}: {here[i]} here, {there[i]} on the board");
+        Assert.Equal(4, there.Length);
+    }
+
     [Theory]
     [InlineData("LEAVES", ActionParameterEnum.Leaves)]
     [InlineData("TRAVELS", ActionParameterEnum.Travels)]

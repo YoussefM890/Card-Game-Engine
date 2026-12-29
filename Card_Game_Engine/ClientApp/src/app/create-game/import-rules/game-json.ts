@@ -1,4 +1,5 @@
 import {normalizeFiles} from '../../shared/files/file-rules';
+import {keepPartsOf} from '../../shared/files/kept-parts';
 import {normalizeEffects} from '../../shared/effects/own-effects';
 import {isNothingPicked} from '../../shared/functions/picked-value';
 import {goalLines, goalToSave} from "../edit-modules/what-counts/what-counts";
@@ -14,6 +15,7 @@ import {FormArray, FormBuilder, FormControl, FormGroup} from "@angular/forms";
 import {Subject} from "rxjs";
 import {gridEntriesInOrder, overlayCell} from "../ai-chat/ai-deck";
 import {itemKind, upgradeRule, withoutRuleIds} from "../../_reusable-components/rule/namespace/rule-items";
+import {normalizeAnimations} from "../../shared/card-moves/animations";
 
 /**
  * Shared by the Import dialog and the AI chat: turns game-setup JSON text into the
@@ -240,6 +242,8 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any, sam
   setFunctions(form, fb, data.functions);
   // v0.60: the game's timers, kept the same way
   setTimers(form, fb, data.timers);
+  // v0.61: what this version doesn't know of the file waits beside the form, for the next save
+  keepPartsOf(form, data, sameGame);
   // v0.43: the game's variants travel with it (each holds only what differs from the game)
   if (!sameGame) {
     form.get('variants')?.setValue(Array.isArray(data.variants) ? data.variants.filter(v => v && typeof v.id === 'string' && v.id) : []);
@@ -540,8 +544,11 @@ function normalizeVariable(v: any, players: any[]): any {
     // (A card variable's value is a text or a formula about the card, kept as written.)
     if (v.type === 2 && v.scope !== 3) initialValue = String(byName(options, initialValue, 'name')?.id ?? initialValue);
     if (v.type === 3) initialValue = String(byName(players, initialValue, 'role')?.id ?? initialValue);
-    if (v.type === 4) initialValue = initialValue.split(',')
-      .map(p => String(byName(players, p.trim(), 'role')?.id ?? p.trim())).join(',');
+    if (v.type === 4) {
+      const parts = initialValue.split(',').map(p => p.trim()), found = parts.map(p => byName(players, p, 'role'));
+      // (v0.61: a formula keeps its commas and names: list(North, South).random(1). "North (dealer), South" are players)
+      if (!initialValue.includes('(') || found.every(p => p)) initialValue = parts.map((p, i) => String(found[i]?.id ?? p)).join(',');
+    }
   }
   return {
     ...v,
@@ -628,7 +635,10 @@ function normalizeAppearance(value: any): Appearance {
   // v0.57: only what is set, so a game that sets none of it is written as before
   if (Number.isFinite(value.tableShade)) look.tableShade = Math.min(90, Math.max(0, Math.round(value.tableShade)));
   if (pick(value.music)) look.music = pick(value.music);
+  if (value.cardZoom === false) look.cardZoom = false;
   const sounds = Object.entries(value.sounds && typeof value.sounds === 'object' ? value.sounds : {}).filter(([, sound]) => pick(sound));
   if (sounds.length) look.sounds = Object.fromEntries(sounds.map(([event, sound]) => [event, pick(sound)!]));
+  const animations = normalizeAnimations(value.animations);
+  if (animations) look.animations = animations;
   return look;
 }

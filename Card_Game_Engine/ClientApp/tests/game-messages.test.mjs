@@ -147,3 +147,91 @@ test('it may stand only where it covers nothing', () => {
   assert.equal(ng.hidesNothing(pill, [below, null, {left: 208, top: 5, right: 400, bottom: 49}]), true);
   assert.equal(ng.hidesNothing(pill, [below, {left: 150, top: 40, right: 230, bottom: 120}]), false);
 });
+
+// ---- v0.61: what stands at the top belongs to the game, so Undo takes it back
+
+const game = (said, banner, more = {}) => ({gameNumber: 3, started: true, said, banner, ...more});
+const heap = (number, words, step = 0) => ({number, style: Banner, text: words, step});
+const END = Number.MAX_SAFE_INTEGER;
+
+test('Undo: the banner before stands again, or none', t => {
+  const at = table(game(0, null), t);
+  at.update(game(1, heap(1, 'Heap 3'))); at.say(Banner, 'Heap 3', {number: 1});
+  at.update(game(2, heap(2, 'Heap 6'))); at.say(Banner, 'Heap 6', {number: 2});
+  assert.equal(at.shown.banner.text, 'Heap 6');
+  at.update(game(1, heap(1, 'Heap 3')));
+  assert.equal(at.shown.banner.text, 'Heap 3');
+  at.update(game(0, null));
+  assert.equal(at.shown.banner, null);
+  at.update(game(3, heap(3, 'Heap 5'))); at.say(Banner, 'Heap 5', {number: 3});
+  assert.equal(at.shown.banner.text, 'Heap 5');
+});
+
+test('who joins or reloads reads what stands there, and hears nothing', t => {
+  const heard = [], sounds = {offerMusic: () => false, musicAsked() {}, play: name => heard.push(name), playNamed: name => { heard.push(name); return true; }};
+  const at = table(game(7, heap(5, 'Heap 3', 40)), t, sounds);
+  assert.deepEqual([at.shown.banner.text, heard], ['Heap 3', []]);
+  at.update(game(8, heap(8, 'Heap 6', 41)));
+  at.say(Banner, 'Heap 6', {number: 8, step: 41});
+  assert.deepEqual([at.shown.banner.text, heard], ['Heap 6', ['message']]); // (once)
+});
+
+test('another seat has its own banner', t => {
+  const at = table(game(5, heap(5, 'Only you, North')), t);
+  at.update(game(5, heap(3, 'Heap 3')));
+  assert.equal(at.shown.banner.text, 'Heap 3');
+  at.update(game(5, {number: 4, style: Banner, text: ''}));
+  assert.equal(at.shown.banner, null);
+});
+
+test('banners of one update come with their steps; one that Undo took back never comes', t => {
+  const at = table(game(1, heap(1, 'Heap 3')), t);
+  at.clock.set(4);
+  at.update(game(3, heap(3, 'Then', 9)));
+  at.say(Banner, 'First', {number: 2, step: 6}); at.say(Banner, 'Then', {number: 3, step: 9});
+  assert.equal(at.shown.banner.text, 'Heap 3');
+  at.clock.set(6);
+  assert.equal(at.shown.banner.text, 'First');
+  at.update(game(1, heap(1, 'Heap 3')));
+  assert.equal(at.shown.banner.text, 'Heap 3');
+  at.clock.set(END);
+  assert.equal(at.shown.banner.text, 'Heap 3');
+});
+
+test('on a board that plays no steps the last of them stands', t => {
+  const at = table(game(1, heap(1, 'Heap 3')), t);
+  at.update(game(3, heap(3, 'Then', 9)));
+  at.say(Banner, 'First', {number: 2, step: 6}); at.say(Banner, 'Then', {number: 3, step: 9});
+  assert.equal(at.shown.banner.text, 'Then');
+});
+
+test('Undo takes the messages of a moment back too, and brings none again', async t => {
+  const at = table(game(1, null), t);
+  at.say(Toast, 'Before', {number: 1});
+  at.update(game(8, null));
+  at.say(Title, 'You won!', {number: 2}); at.say(Splash, 'A 1!', {number: 3}); at.say(Strip, 'Later', {number: 4});
+  for (const [i, text] of ['One', 'Two', 'Three'].entries()) at.say(Toast, text, {number: 5 + i});
+  at.clock.set(4);
+  at.say(Toast, 'Not reached yet', {number: 8, step: 9});
+  at.shown.bubbles = [{id: 1, number: 8, playerId: 1, text: 'Hello', leaving: false, tail: 'up'}];
+  at.update(game(1, null));
+  at.clock.set(END);
+  await new Promise(done => setTimeout(done, 450));
+  assert.deepEqual(onShow(at.shown), {...nothing, toasts: ['Before']});
+  at.update(game(0, null));
+  assert.deepEqual(onShow(at.shown), nothing);
+});
+
+test('a banner this player closed stays closed, also after Undo and a reload', t => {
+  const kept = new Map(), before = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  Object.defineProperty(globalThis, 'sessionStorage', {configurable: true, value: {getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value)}});
+  t.after(() => before ? Object.defineProperty(globalThis, 'sessionStorage', before) : delete globalThis.sessionStorage);
+  const at = table(game(1, heap(1, 'Heap 3')), t);
+  at.shown.closeBanner();
+  at.update(game(2, heap(2, 'Heap 6')));
+  assert.equal(at.shown.banner.text, 'Heap 6');
+  at.update(game(1, heap(1, 'Heap 3')));
+  assert.equal(at.shown.banner, null);
+  assert.equal(table(game(1, heap(1, 'Heap 3')), t).shown.banner, null);
+  assert.equal(table(game(2, heap(2, 'Heap 6')), t).shown.banner.text, 'Heap 6');
+});

@@ -87,11 +87,11 @@ public static class EffectSettings
             var told = EffectSpots.IsTold(Written(action, P.AtPositions), Written(action, P.Which));
             var look = Look.Of(action, P.Effect, formulas, label);
             if (look == null) return;
-            var usual = look.Text == null && Unseen(room, def);
-            var tells = usual || look.TellsAmount;
             var targets = changed.SelectMany(one =>
             {
-                var words = usual ? Amount(def, one, room) : look.Words(one.Card is { } card ? ChosenCards.About(card, one.Cell, formulas, formulas.Me) : formulas.ForOwner(def, one.Owner),
+                var usual = look.Text == null && Unseen(room, def, one.Card);
+                var tells = usual || look.TellsAmount;
+                var words = usual ? Amount(def, one, room) : look.Words(one.Card is { } card ? ChosenCards.About(card, one.Cell, formulas, formulas.Me).Drawing() : formulas.ForOwner(def, one.Owner),
                     () => Amount(def, one, room) ?? "0");
                 (VariableDefinition, int)? only = tells ? (def, one.Owner) : null;
                 return On(one, def, room, told).Select(on => on with { Text = words, TextOf = only });
@@ -109,7 +109,7 @@ public static class EffectSettings
         if (Look.Of(action, P.Animation, formulas, label) is not { } look) return;
         var targets = EffectSpots.Read(Written(action, P.Targets), formulas, formulas.Me, $"{label}: On").Select(on => on with
         {
-            Text = look.Words(on.CardId is { } id ? ChosenCards.About(room.Grid[on.Cell!.Value].Cards.First(c => c.Id == id), on.Cell!.Value, formulas, formulas.Me) : formulas, () => ""),
+            Text = look.Words(on.CardId is { } id ? ChosenCards.About(room.Grid[on.Cell!.Value].Cards.First(c => c.Id == id), on.Cell!.Value, formulas, formulas.Me).Drawing() : formulas, () => ""),
         }).ToList();
         if (look.Kind.Id == EffectCatalog.InFront) targets = Faces(action, context, targets, look.Text?.Contains('{') == true);
         // (nothing there right now: a card that already left. The table's own shaking needs no target)
@@ -130,7 +130,7 @@ public static class EffectSettings
         foreach (var on in targets.Where(on => on.Cell != null))
         {
             var cell = room.Grid[on.Cell!.Value];
-            var cards = on.CardId == null ? cell.Cards.Take(Room.ShownPlaces(cell)).ToList() : cell.Cards.Where(c => c.Id == on.CardId).ToList();
+            var cards = on.CardId == null ? cell.Cards.Take(Cells.CellLayouts.ShownCount(cell.Layout)).ToList() : cell.Cards.Where(c => c.Id == on.CardId).ToList();
             foreach (var card in cards.Take(EffectCatalog.MostInFront - found.Count))
             {
                 room.CardShows?.Refresh(card, cell);
@@ -176,9 +176,9 @@ public static class EffectSettings
         _ => new[] { new EffectOn { Variable = def.Id } },
     };
 
-    /// <summary>Nothing on the table shows by itself that this value changed: a score, or a card value that isn't drawn on the cards.</summary>
-    private static bool Unseen(Room room, VariableDefinition def) =>
-        def.Scope != VariableScopeEnum.Card || room.CardShows?.Shows.Any(s => s.Variable?.Id == def.Id || Reads(s.Show.Value, def.Name) || s.Show.IsState && Reads(s.Show.When, def.Name)) != true;
+    /// <summary>Nothing on the table shows by itself that this value changed: a score, or a card value that isn't drawn on this card.</summary>
+    private static bool Unseen(Room room, VariableDefinition def, Card? card) =>
+        def.Scope != VariableScopeEnum.Card || card == null || room.CardShows?.On(card).Any(s => s.Variable?.Id == def.Id || Reads(s.Show.Value, def.Name) || s.Show.IsState && Reads(s.Show.When, def.Name)) != true;
 
     private static bool Reads(string? formula, string name) => // ("this.Health + drummers(this)")
         System.Text.RegularExpressions.Regex.Matches(formula ?? "", @"[\p{L}\p{N}_]+").Any(word => Names.OneName.Same(word.Value, name));

@@ -1,0 +1,3421 @@
+{
+  "name": "Chess",
+  "rules": [
+    {
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "description": "The squares, then the pieces on them",
+      "actions": [
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "39"
+            },
+            {
+              "id": 8,
+              "value": "70,71,72,73,74,75,76,77,60,61,62,63,64,65,66,67,50,51,52,53,54,55,56,57,40,41,42,43,44,45,46,47,30,31,32,33,34,35,36,37,20,21,22,23,24,25,26,27,10,11,12,13,14,15,16,17,0,1,2,3,4,5,6,7"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "39"
+            },
+            {
+              "id": 8,
+              "value": "70,71,72,73,74,75,76,77,60,61,62,63,64,65,66,67,10,11,12,13,14,15,16,17,0,1,2,3,4,5,6,7"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "1"
+            },
+            {
+              "id": 9,
+              "value": "Playing"
+            }
+          ]
+        }
+      ],
+      "finishFirst": false,
+      "name": "sets_the_board"
+    },
+    {
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "description": "Take what stands there and move",
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "9"
+            },
+            {
+              "id": 9,
+              "value": "game.Piece.first.cell"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "6"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "4"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "11"
+            },
+            {
+              "id": 9,
+              "value": "game.Goal"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "In passing: the pawn taken stands beside",
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "inPassing(game.Left.N, game.Goal.N)"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "11"
+                  },
+                  {
+                    "id": 9,
+                    "value": "tables.Squares.at(game.Left.N / 8 * 8 + mod(game.Goal.N, 8)).Place"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "A piece is taken",
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Victim.top.Kind <= 6"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "6"
+                  },
+                  {
+                    "id": 9,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "14"
+                  },
+                  {
+                    "id": 9,
+                    "value": "worth(game.Victim.top.Kind + 0)"
+                  },
+                  {
+                    "id": 10,
+                    "value": "me"
+                  }
+                ]
+              },
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "game.Victim"
+                  },
+                  {
+                    "id": 2,
+                    "value": "me.Took"
+                  },
+                  {
+                    "id": 42,
+                    "value": "capture"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "12"
+            },
+            {
+              "id": 9,
+              "value": "game.Goal"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "Castling: the rook jumps over the king",
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "kindAt(game.Left.N) = 6 and abs(game.Goal.N - game.Left.N) = 2"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "12"
+                  },
+                  {
+                    "id": 9,
+                    "value": "tables.Squares.at(game.Left.N + if(game.Goal.N > game.Left.N, 3, -4)).Place"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "13"
+                  },
+                  {
+                    "id": 9,
+                    "value": "tables.Squares.at((game.Left.N + game.Goal.N) / 2).Place"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "5"
+            },
+            {
+              "id": 9,
+              "value": "-1"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "A pawn moved",
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "kindAt(game.Left.N) = 1"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "6"
+                  },
+                  {
+                    "id": 9,
+                    "value": "0"
+                  }
+                ]
+              },
+              {
+                "rule": {
+                  "description": "Two squares: it can be taken in passing on the next move only",
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "abs(game.Goal.N - game.Left.N) = 16"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 6,
+                      "parameters": [
+                        {
+                          "id": 12,
+                          "value": "5"
+                        },
+                        {
+                          "id": 9,
+                          "value": "(game.Left.N + game.Goal.N) / 2"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "15"
+            },
+            {
+              "id": 5,
+              "value": "game.Left"
+            },
+            {
+              "id": 23,
+              "value": "this.Kind <= 6"
+            },
+            {
+              "id": 9,
+              "value": "Yes"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 1,
+              "value": "game.Left"
+            },
+            {
+              "id": 2,
+              "value": "game.Goal"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "10"
+            },
+            {
+              "id": 9,
+              "value": "game.Goal"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "The rook of a castling",
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Rook_From <> game.Goal"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "15"
+                  },
+                  {
+                    "id": 5,
+                    "value": "game.Rook_From"
+                  },
+                  {
+                    "id": 23,
+                    "value": "this.Kind <= 6"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Yes"
+                  }
+                ]
+              },
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "game.Rook_From"
+                  },
+                  {
+                    "id": 2,
+                    "value": "game.Rook_To"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "A pawn reached the last line",
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "kindAt(game.Goal.N) = 1 and (game.Goal.Line = 8 or game.Goal.Line = 1)"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 15,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "3"
+                  },
+                  {
+                    "id": 16,
+                    "value": "me"
+                  },
+                  {
+                    "id": 27,
+                    "value": "Your pawn becomes a..."
+                  },
+                  {
+                    "id": 28,
+                    "value": "Queen"
+                  }
+                ]
+              },
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "game.Goal"
+                  },
+                  {
+                    "id": 2,
+                    "value": "39"
+                  },
+                  {
+                    "id": 90,
+                    "value": "2"
+                  }
+                ]
+              },
+              {
+                "id": 2,
+                "parameters": [
+                  {
+                    "id": 1,
+                    "value": "39"
+                  },
+                  {
+                    "id": 2,
+                    "value": "game.Goal"
+                  },
+                  {
+                    "id": 23,
+                    "value": "sideOf(this) = if(me = White, 1, 2) and this.Kind = 6 - (game.Becomes + 0)"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "description": "The other king is attacked",
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "inCheck(if(game.Turn = White, 1, 2))"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "4"
+                  },
+                  {
+                    "id": 9,
+                    "value": "if(game.Turn = White, 1, 2)"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "No move left",
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "noMoves(if(game.Turn = White, 1, 2))"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Over"
+                  }
+                ]
+              },
+              {
+                "rule": {
+                  "description": "Checkmate",
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "game.Check_On > 0"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 12,
+                      "parameters": [
+                        {
+                          "id": 18,
+                          "value": "Checkmate! {me} wins"
+                        },
+                        {
+                          "id": 9,
+                          "value": "{game.Turn}'s king has nowhere to go."
+                        },
+                        {
+                          "id": 45,
+                          "value": "me"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "rule": {
+                  "description": "Stalemate",
+                  "otherwise": true,
+                  "triggers": [],
+                  "actions": [
+                    {
+                      "id": 12,
+                      "parameters": [
+                        {
+                          "id": 18,
+                          "value": "Stalemate, it's a draw"
+                        },
+                        {
+                          "id": 9,
+                          "value": "{game.Turn} has no move, but isn't in check."
+                        },
+                        {
+                          "id": 47,
+                          "value": "draw"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "50 moves each without a capture or a pawn move",
+            "otherwise": true,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Quiet >= 100"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 12,
+                    "value": "1"
+                  },
+                  {
+                    "id": 9,
+                    "value": "Over"
+                  }
+                ]
+              },
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 18,
+                    "value": "It's a draw"
+                  },
+                  {
+                    "id": 9,
+                    "value": "50 moves each without a capture or a pawn move."
+                  },
+                  {
+                    "id": 47,
+                    "value": "draw"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "description": "Say it",
+            "otherwise": true,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Check_On > 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Check!"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "finishFirst": false,
+      "name": "plays"
+    }
+  ],
+  "startingDeck": [
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "H8",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "G8",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "F8",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "E8",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "D8",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "C8",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "B8",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "A8",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "H7",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "G7",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "F7",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "E7",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "D7",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "C7",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "B7",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "A7",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "H6",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "G6",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "F6",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "E6",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "D6",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "C6",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "B6",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "A6",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "H5",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "G5",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "F5",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "E5",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "D5",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "C5",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "B5",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "A5",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "H4",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "G4",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "F4",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "E4",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "D4",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "C4",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "B4",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "A4",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "H3",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "G3",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "F3",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "E3",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "D3",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "C3",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "B3",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "A3",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "H2",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "G2",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "F2",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "E2",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "D2",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "C2",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "B2",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "A2",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "H1",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "G1",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "F1",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "E1",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "D1",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "C1",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 107,
+      "suit": 5,
+      "name": "B1",
+      "face": "pic:light-square"
+    },
+    {
+      "value": 108,
+      "suit": 5,
+      "name": "A1",
+      "face": "pic:dark-square"
+    },
+    {
+      "value": 104,
+      "suit": 102,
+      "name": "Black Rook",
+      "behind": "none",
+      "face": "pic:black-rook"
+    },
+    {
+      "value": 102,
+      "suit": 102,
+      "name": "Black Knight",
+      "behind": "none",
+      "face": "pic:black-knight"
+    },
+    {
+      "value": 103,
+      "suit": 102,
+      "name": "Black Bishop",
+      "behind": "none",
+      "face": "pic:black-bishop"
+    },
+    {
+      "value": 13,
+      "suit": 102,
+      "name": "Black King",
+      "behind": "none",
+      "face": "pic:black-king"
+    },
+    {
+      "value": 12,
+      "suit": 102,
+      "name": "Black Queen",
+      "behind": "none",
+      "face": "pic:black-queen"
+    },
+    {
+      "value": 103,
+      "suit": 102,
+      "name": "Black Bishop",
+      "behind": "none",
+      "face": "pic:black-bishop"
+    },
+    {
+      "value": 102,
+      "suit": 102,
+      "name": "Black Knight",
+      "behind": "none",
+      "face": "pic:black-knight"
+    },
+    {
+      "value": 104,
+      "suit": 102,
+      "name": "Black Rook",
+      "behind": "none",
+      "face": "pic:black-rook"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Black Pawn",
+      "behind": "none",
+      "face": "pic:black-pawn"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Black Pawn",
+      "behind": "none",
+      "face": "pic:black-pawn"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Black Pawn",
+      "behind": "none",
+      "face": "pic:black-pawn"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Black Pawn",
+      "behind": "none",
+      "face": "pic:black-pawn"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Black Pawn",
+      "behind": "none",
+      "face": "pic:black-pawn"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Black Pawn",
+      "behind": "none",
+      "face": "pic:black-pawn"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Black Pawn",
+      "behind": "none",
+      "face": "pic:black-pawn"
+    },
+    {
+      "value": 101,
+      "suit": 102,
+      "name": "Black Pawn",
+      "behind": "none",
+      "face": "pic:black-pawn"
+    },
+    {
+      "value": 101,
+      "suit": 101,
+      "name": "White Pawn",
+      "behind": "none",
+      "face": "pic:white-pawn"
+    },
+    {
+      "value": 101,
+      "suit": 101,
+      "name": "White Pawn",
+      "behind": "none",
+      "face": "pic:white-pawn"
+    },
+    {
+      "value": 101,
+      "suit": 101,
+      "name": "White Pawn",
+      "behind": "none",
+      "face": "pic:white-pawn"
+    },
+    {
+      "value": 101,
+      "suit": 101,
+      "name": "White Pawn",
+      "behind": "none",
+      "face": "pic:white-pawn"
+    },
+    {
+      "value": 101,
+      "suit": 101,
+      "name": "White Pawn",
+      "behind": "none",
+      "face": "pic:white-pawn"
+    },
+    {
+      "value": 101,
+      "suit": 101,
+      "name": "White Pawn",
+      "behind": "none",
+      "face": "pic:white-pawn"
+    },
+    {
+      "value": 101,
+      "suit": 101,
+      "name": "White Pawn",
+      "behind": "none",
+      "face": "pic:white-pawn"
+    },
+    {
+      "value": 101,
+      "suit": 101,
+      "name": "White Pawn",
+      "behind": "none",
+      "face": "pic:white-pawn"
+    },
+    {
+      "value": 104,
+      "suit": 101,
+      "name": "White Rook",
+      "behind": "none",
+      "face": "pic:white-rook"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "White Knight",
+      "behind": "none",
+      "face": "pic:white-knight"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "White Bishop",
+      "behind": "none",
+      "face": "pic:white-bishop"
+    },
+    {
+      "value": 13,
+      "suit": 101,
+      "name": "White King",
+      "behind": "none",
+      "face": "pic:white-king"
+    },
+    {
+      "value": 12,
+      "suit": 101,
+      "name": "White Queen",
+      "behind": "none",
+      "face": "pic:white-queen"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "White Bishop",
+      "behind": "none",
+      "face": "pic:white-bishop"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "White Knight",
+      "behind": "none",
+      "face": "pic:white-knight"
+    },
+    {
+      "value": 104,
+      "suit": 101,
+      "name": "White Rook",
+      "behind": "none",
+      "face": "pic:white-rook"
+    },
+    {
+      "value": 12,
+      "suit": 101,
+      "name": "White Queen",
+      "behind": "none",
+      "face": "pic:white-queen"
+    },
+    {
+      "value": 12,
+      "suit": 101,
+      "name": "White Queen",
+      "behind": "none",
+      "face": "pic:white-queen"
+    },
+    {
+      "value": 12,
+      "suit": 101,
+      "name": "White Queen",
+      "behind": "none",
+      "face": "pic:white-queen"
+    },
+    {
+      "value": 12,
+      "suit": 101,
+      "name": "White Queen",
+      "behind": "none",
+      "face": "pic:white-queen"
+    },
+    {
+      "value": 12,
+      "suit": 101,
+      "name": "White Queen",
+      "behind": "none",
+      "face": "pic:white-queen"
+    },
+    {
+      "value": 12,
+      "suit": 101,
+      "name": "White Queen",
+      "behind": "none",
+      "face": "pic:white-queen"
+    },
+    {
+      "value": 12,
+      "suit": 101,
+      "name": "White Queen",
+      "behind": "none",
+      "face": "pic:white-queen"
+    },
+    {
+      "value": 12,
+      "suit": 101,
+      "name": "White Queen",
+      "behind": "none",
+      "face": "pic:white-queen"
+    },
+    {
+      "value": 104,
+      "suit": 101,
+      "name": "White Rook",
+      "behind": "none",
+      "face": "pic:white-rook"
+    },
+    {
+      "value": 104,
+      "suit": 101,
+      "name": "White Rook",
+      "behind": "none",
+      "face": "pic:white-rook"
+    },
+    {
+      "value": 104,
+      "suit": 101,
+      "name": "White Rook",
+      "behind": "none",
+      "face": "pic:white-rook"
+    },
+    {
+      "value": 104,
+      "suit": 101,
+      "name": "White Rook",
+      "behind": "none",
+      "face": "pic:white-rook"
+    },
+    {
+      "value": 104,
+      "suit": 101,
+      "name": "White Rook",
+      "behind": "none",
+      "face": "pic:white-rook"
+    },
+    {
+      "value": 104,
+      "suit": 101,
+      "name": "White Rook",
+      "behind": "none",
+      "face": "pic:white-rook"
+    },
+    {
+      "value": 104,
+      "suit": 101,
+      "name": "White Rook",
+      "behind": "none",
+      "face": "pic:white-rook"
+    },
+    {
+      "value": 104,
+      "suit": 101,
+      "name": "White Rook",
+      "behind": "none",
+      "face": "pic:white-rook"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "White Bishop",
+      "behind": "none",
+      "face": "pic:white-bishop"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "White Bishop",
+      "behind": "none",
+      "face": "pic:white-bishop"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "White Bishop",
+      "behind": "none",
+      "face": "pic:white-bishop"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "White Bishop",
+      "behind": "none",
+      "face": "pic:white-bishop"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "White Bishop",
+      "behind": "none",
+      "face": "pic:white-bishop"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "White Bishop",
+      "behind": "none",
+      "face": "pic:white-bishop"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "White Bishop",
+      "behind": "none",
+      "face": "pic:white-bishop"
+    },
+    {
+      "value": 103,
+      "suit": 101,
+      "name": "White Bishop",
+      "behind": "none",
+      "face": "pic:white-bishop"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "White Knight",
+      "behind": "none",
+      "face": "pic:white-knight"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "White Knight",
+      "behind": "none",
+      "face": "pic:white-knight"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "White Knight",
+      "behind": "none",
+      "face": "pic:white-knight"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "White Knight",
+      "behind": "none",
+      "face": "pic:white-knight"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "White Knight",
+      "behind": "none",
+      "face": "pic:white-knight"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "White Knight",
+      "behind": "none",
+      "face": "pic:white-knight"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "White Knight",
+      "behind": "none",
+      "face": "pic:white-knight"
+    },
+    {
+      "value": 102,
+      "suit": 101,
+      "name": "White Knight",
+      "behind": "none",
+      "face": "pic:white-knight"
+    },
+    {
+      "value": 12,
+      "suit": 102,
+      "name": "Black Queen",
+      "behind": "none",
+      "face": "pic:black-queen"
+    },
+    {
+      "value": 12,
+      "suit": 102,
+      "name": "Black Queen",
+      "behind": "none",
+      "face": "pic:black-queen"
+    },
+    {
+      "value": 12,
+      "suit": 102,
+      "name": "Black Queen",
+      "behind": "none",
+      "face": "pic:black-queen"
+    },
+    {
+      "value": 12,
+      "suit": 102,
+      "name": "Black Queen",
+      "behind": "none",
+      "face": "pic:black-queen"
+    },
+    {
+      "value": 12,
+      "suit": 102,
+      "name": "Black Queen",
+      "behind": "none",
+      "face": "pic:black-queen"
+    },
+    {
+      "value": 12,
+      "suit": 102,
+      "name": "Black Queen",
+      "behind": "none",
+      "face": "pic:black-queen"
+    },
+    {
+      "value": 12,
+      "suit": 102,
+      "name": "Black Queen",
+      "behind": "none",
+      "face": "pic:black-queen"
+    },
+    {
+      "value": 12,
+      "suit": 102,
+      "name": "Black Queen",
+      "behind": "none",
+      "face": "pic:black-queen"
+    },
+    {
+      "value": 104,
+      "suit": 102,
+      "name": "Black Rook",
+      "behind": "none",
+      "face": "pic:black-rook"
+    },
+    {
+      "value": 104,
+      "suit": 102,
+      "name": "Black Rook",
+      "behind": "none",
+      "face": "pic:black-rook"
+    },
+    {
+      "value": 104,
+      "suit": 102,
+      "name": "Black Rook",
+      "behind": "none",
+      "face": "pic:black-rook"
+    },
+    {
+      "value": 104,
+      "suit": 102,
+      "name": "Black Rook",
+      "behind": "none",
+      "face": "pic:black-rook"
+    },
+    {
+      "value": 104,
+      "suit": 102,
+      "name": "Black Rook",
+      "behind": "none",
+      "face": "pic:black-rook"
+    },
+    {
+      "value": 104,
+      "suit": 102,
+      "name": "Black Rook",
+      "behind": "none",
+      "face": "pic:black-rook"
+    },
+    {
+      "value": 104,
+      "suit": 102,
+      "name": "Black Rook",
+      "behind": "none",
+      "face": "pic:black-rook"
+    },
+    {
+      "value": 104,
+      "suit": 102,
+      "name": "Black Rook",
+      "behind": "none",
+      "face": "pic:black-rook"
+    },
+    {
+      "value": 103,
+      "suit": 102,
+      "name": "Black Bishop",
+      "behind": "none",
+      "face": "pic:black-bishop"
+    },
+    {
+      "value": 103,
+      "suit": 102,
+      "name": "Black Bishop",
+      "behind": "none",
+      "face": "pic:black-bishop"
+    },
+    {
+      "value": 103,
+      "suit": 102,
+      "name": "Black Bishop",
+      "behind": "none",
+      "face": "pic:black-bishop"
+    },
+    {
+      "value": 103,
+      "suit": 102,
+      "name": "Black Bishop",
+      "behind": "none",
+      "face": "pic:black-bishop"
+    },
+    {
+      "value": 103,
+      "suit": 102,
+      "name": "Black Bishop",
+      "behind": "none",
+      "face": "pic:black-bishop"
+    },
+    {
+      "value": 103,
+      "suit": 102,
+      "name": "Black Bishop",
+      "behind": "none",
+      "face": "pic:black-bishop"
+    },
+    {
+      "value": 103,
+      "suit": 102,
+      "name": "Black Bishop",
+      "behind": "none",
+      "face": "pic:black-bishop"
+    },
+    {
+      "value": 103,
+      "suit": 102,
+      "name": "Black Bishop",
+      "behind": "none",
+      "face": "pic:black-bishop"
+    },
+    {
+      "value": 102,
+      "suit": 102,
+      "name": "Black Knight",
+      "behind": "none",
+      "face": "pic:black-knight"
+    },
+    {
+      "value": 102,
+      "suit": 102,
+      "name": "Black Knight",
+      "behind": "none",
+      "face": "pic:black-knight"
+    },
+    {
+      "value": 102,
+      "suit": 102,
+      "name": "Black Knight",
+      "behind": "none",
+      "face": "pic:black-knight"
+    },
+    {
+      "value": 102,
+      "suit": 102,
+      "name": "Black Knight",
+      "behind": "none",
+      "face": "pic:black-knight"
+    },
+    {
+      "value": 102,
+      "suit": 102,
+      "name": "Black Knight",
+      "behind": "none",
+      "face": "pic:black-knight"
+    },
+    {
+      "value": 102,
+      "suit": 102,
+      "name": "Black Knight",
+      "behind": "none",
+      "face": "pic:black-knight"
+    },
+    {
+      "value": 102,
+      "suit": 102,
+      "name": "Black Knight",
+      "behind": "none",
+      "face": "pic:black-knight"
+    },
+    {
+      "value": 102,
+      "suit": 102,
+      "name": "Black Knight",
+      "behind": "none",
+      "face": "pic:black-knight"
+    }
+  ],
+  "startingPosition": 39,
+  "grid": {
+    "0": {
+      "id": 0,
+      "visibility": 2,
+      "name": "A8"
+    },
+    "1": {
+      "id": 1,
+      "visibility": 2,
+      "name": "B8"
+    },
+    "2": {
+      "id": 2,
+      "visibility": 2,
+      "name": "C8"
+    },
+    "3": {
+      "id": 3,
+      "visibility": 2,
+      "name": "D8"
+    },
+    "4": {
+      "id": 4,
+      "visibility": 2,
+      "name": "E8"
+    },
+    "5": {
+      "id": 5,
+      "visibility": 2,
+      "name": "F8"
+    },
+    "6": {
+      "id": 6,
+      "visibility": 2,
+      "name": "G8"
+    },
+    "7": {
+      "id": 7,
+      "visibility": 2,
+      "name": "H8"
+    },
+    "8": {
+      "id": 8,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "9": {
+      "id": 9,
+      "visibility": 2,
+      "layout": "grid",
+      "mergeTo": 29,
+      "name": "Black_took"
+    },
+    "10": {
+      "id": 10,
+      "visibility": 2,
+      "name": "A7"
+    },
+    "11": {
+      "id": 11,
+      "visibility": 2,
+      "name": "B7"
+    },
+    "12": {
+      "id": 12,
+      "visibility": 2,
+      "name": "C7"
+    },
+    "13": {
+      "id": 13,
+      "visibility": 2,
+      "name": "D7"
+    },
+    "14": {
+      "id": 14,
+      "visibility": 2,
+      "name": "E7"
+    },
+    "15": {
+      "id": 15,
+      "visibility": 2,
+      "name": "F7"
+    },
+    "16": {
+      "id": 16,
+      "visibility": 2,
+      "name": "G7"
+    },
+    "17": {
+      "id": 17,
+      "visibility": 2,
+      "name": "H7"
+    },
+    "18": {
+      "id": 18,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "20": {
+      "id": 20,
+      "visibility": 2,
+      "name": "A6"
+    },
+    "21": {
+      "id": 21,
+      "visibility": 2,
+      "name": "B6"
+    },
+    "22": {
+      "id": 22,
+      "visibility": 2,
+      "name": "C6"
+    },
+    "23": {
+      "id": 23,
+      "visibility": 2,
+      "name": "D6"
+    },
+    "24": {
+      "id": 24,
+      "visibility": 2,
+      "name": "E6"
+    },
+    "25": {
+      "id": 25,
+      "visibility": 2,
+      "name": "F6"
+    },
+    "26": {
+      "id": 26,
+      "visibility": 2,
+      "name": "G6"
+    },
+    "27": {
+      "id": 27,
+      "visibility": 2,
+      "name": "H6"
+    },
+    "28": {
+      "id": 28,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "30": {
+      "id": 30,
+      "visibility": 2,
+      "name": "A5"
+    },
+    "31": {
+      "id": 31,
+      "visibility": 2,
+      "name": "B5"
+    },
+    "32": {
+      "id": 32,
+      "visibility": 2,
+      "name": "C5"
+    },
+    "33": {
+      "id": 33,
+      "visibility": 2,
+      "name": "D5"
+    },
+    "34": {
+      "id": 34,
+      "visibility": 2,
+      "name": "E5"
+    },
+    "35": {
+      "id": 35,
+      "visibility": 2,
+      "name": "F5"
+    },
+    "36": {
+      "id": 36,
+      "visibility": 2,
+      "name": "G5"
+    },
+    "37": {
+      "id": 37,
+      "visibility": 2,
+      "name": "H5"
+    },
+    "38": {
+      "id": 38,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "39": {
+      "id": 39,
+      "visibility": 3,
+      "mergeTo": 49,
+      "name": "Box"
+    },
+    "40": {
+      "id": 40,
+      "visibility": 2,
+      "name": "A4"
+    },
+    "41": {
+      "id": 41,
+      "visibility": 2,
+      "name": "B4"
+    },
+    "42": {
+      "id": 42,
+      "visibility": 2,
+      "name": "C4"
+    },
+    "43": {
+      "id": 43,
+      "visibility": 2,
+      "name": "D4"
+    },
+    "44": {
+      "id": 44,
+      "visibility": 2,
+      "name": "E4"
+    },
+    "45": {
+      "id": 45,
+      "visibility": 2,
+      "name": "F4"
+    },
+    "46": {
+      "id": 46,
+      "visibility": 2,
+      "name": "G4"
+    },
+    "47": {
+      "id": 47,
+      "visibility": 2,
+      "name": "H4"
+    },
+    "48": {
+      "id": 48,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "50": {
+      "id": 50,
+      "visibility": 2,
+      "name": "A3"
+    },
+    "51": {
+      "id": 51,
+      "visibility": 2,
+      "name": "B3"
+    },
+    "52": {
+      "id": 52,
+      "visibility": 2,
+      "name": "C3"
+    },
+    "53": {
+      "id": 53,
+      "visibility": 2,
+      "name": "D3"
+    },
+    "54": {
+      "id": 54,
+      "visibility": 2,
+      "name": "E3"
+    },
+    "55": {
+      "id": 55,
+      "visibility": 2,
+      "name": "F3"
+    },
+    "56": {
+      "id": 56,
+      "visibility": 2,
+      "name": "G3"
+    },
+    "57": {
+      "id": 57,
+      "visibility": 2,
+      "name": "H3"
+    },
+    "58": {
+      "id": 58,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "59": {
+      "id": 59,
+      "visibility": 2,
+      "layout": "grid",
+      "mergeTo": 79,
+      "name": "White_took"
+    },
+    "60": {
+      "id": 60,
+      "visibility": 2,
+      "name": "A2"
+    },
+    "61": {
+      "id": 61,
+      "visibility": 2,
+      "name": "B2"
+    },
+    "62": {
+      "id": 62,
+      "visibility": 2,
+      "name": "C2"
+    },
+    "63": {
+      "id": 63,
+      "visibility": 2,
+      "name": "D2"
+    },
+    "64": {
+      "id": 64,
+      "visibility": 2,
+      "name": "E2"
+    },
+    "65": {
+      "id": 65,
+      "visibility": 2,
+      "name": "F2"
+    },
+    "66": {
+      "id": 66,
+      "visibility": 2,
+      "name": "G2"
+    },
+    "67": {
+      "id": 67,
+      "visibility": 2,
+      "name": "H2"
+    },
+    "68": {
+      "id": 68,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    },
+    "70": {
+      "id": 70,
+      "visibility": 2,
+      "name": "A1"
+    },
+    "71": {
+      "id": 71,
+      "visibility": 2,
+      "name": "B1"
+    },
+    "72": {
+      "id": 72,
+      "visibility": 2,
+      "name": "C1"
+    },
+    "73": {
+      "id": 73,
+      "visibility": 2,
+      "name": "D1"
+    },
+    "74": {
+      "id": 74,
+      "visibility": 2,
+      "name": "E1"
+    },
+    "75": {
+      "id": 75,
+      "visibility": 2,
+      "name": "F1"
+    },
+    "76": {
+      "id": 76,
+      "visibility": 2,
+      "name": "G1"
+    },
+    "77": {
+      "id": 77,
+      "visibility": 2,
+      "name": "H1"
+    },
+    "78": {
+      "id": 78,
+      "visibility": 3,
+      "visibleTo": [],
+      "visibleToTeams": [],
+      "unused": true
+    }
+  },
+  "width": 10,
+  "height": 8,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Play",
+      "description": "Click a piece, then the square it goes to",
+      "visibleTo": [
+        -1,
+        -2
+      ],
+      "availableWhen": "game.Phase = Playing and game.Turn = me",
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 7,
+          "from": [
+            "tables.Squares.Place"
+          ],
+          "which": "sideOf(this) = if(me = White, 1, 2) and canMove(this.cell.N)",
+          "min": 1,
+          "max": 1,
+          "prompt": "Pick a piece"
+        },
+        {
+          "variable": 8,
+          "from": [
+            "tables.Squares.Place"
+          ],
+          "which": "legal(game.Piece.first.cell.N, here.N)",
+          "prompt": "Where does it go?"
+        }
+      ]
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "White",
+      "description": "White",
+      "perspective": 1,
+      "teamId": -1
+    },
+    {
+      "id": -2,
+      "role": "Black",
+      "description": "Black",
+      "perspective": 2,
+      "teamId": -2
+    }
+  ],
+  "modules": [
+    "variables",
+    "permissions"
+  ],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Phase",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Waiting"
+        },
+        {
+          "id": 2,
+          "name": "Playing"
+        },
+        {
+          "id": 3,
+          "name": "Over"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Turn",
+      "type": 3,
+      "scope": 0,
+      "initialValue": "-1"
+    },
+    {
+      "id": 3,
+      "name": "Becomes",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Queen"
+        },
+        {
+          "id": 2,
+          "name": "Rook"
+        },
+        {
+          "id": 3,
+          "name": "Bishop"
+        },
+        {
+          "id": 4,
+          "name": "Knight"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 4,
+      "name": "Check_On",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 5,
+      "name": "Jumped",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "-1",
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 6,
+      "name": "Quiet",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 7,
+      "name": "Piece",
+      "type": 5,
+      "scope": 0,
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 8,
+      "name": "Goal",
+      "type": 6,
+      "scope": 0,
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 9,
+      "name": "Left",
+      "type": 6,
+      "scope": 0,
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 10,
+      "name": "Landed",
+      "type": 6,
+      "scope": 0,
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 11,
+      "name": "Victim",
+      "type": 6,
+      "scope": 0,
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 12,
+      "name": "Rook_From",
+      "type": 6,
+      "scope": 0,
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 13,
+      "name": "Rook_To",
+      "type": 6,
+      "scope": 0,
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 14,
+      "name": "Captured",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "shownAs": "Captured points"
+    },
+    {
+      "id": 15,
+      "name": "Has_Moved",
+      "type": 1,
+      "scope": 3,
+      "initialValue": "No",
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    }
+  ],
+  "cardShows": [
+    {
+      "id": 1,
+      "value": "this.Kind > 6 and (this.cell = game.Left or this.cell = game.Landed)",
+      "name": "Last move",
+      "look": "hue",
+      "full": "1",
+      "strength": 0.32,
+      "travel": "instant",
+      "duration": 0,
+      "colors": [
+        "#f2c230",
+        "#f2c230",
+        "#f2c230"
+      ]
+    },
+    {
+      "id": 2,
+      "value": "this.Kind > 6 and this.cell.top.Kind = 6 and sideOf(this.cell.top) = game.Check_On",
+      "name": "In check",
+      "look": "frame",
+      "full": "1",
+      "travel": "instant",
+      "duration": 0,
+      "colors": [
+        "#e23b3b",
+        "#e23b3b",
+        "#e23b3b"
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "id": 1,
+      "name": "Squares",
+      "key": "Place",
+      "columns": [
+        {
+          "name": "Place",
+          "type": "cell"
+        },
+        {
+          "name": "N",
+          "type": "number"
+        },
+        {
+          "name": "Line",
+          "type": "number"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Place": 70,
+          "N": "0",
+          "Line": "1"
+        },
+        {
+          "id": 2,
+          "Place": 71,
+          "N": "1",
+          "Line": "1"
+        },
+        {
+          "id": 3,
+          "Place": 72,
+          "N": "2",
+          "Line": "1"
+        },
+        {
+          "id": 4,
+          "Place": 73,
+          "N": "3",
+          "Line": "1"
+        },
+        {
+          "id": 5,
+          "Place": 74,
+          "N": "4",
+          "Line": "1"
+        },
+        {
+          "id": 6,
+          "Place": 75,
+          "N": "5",
+          "Line": "1"
+        },
+        {
+          "id": 7,
+          "Place": 76,
+          "N": "6",
+          "Line": "1"
+        },
+        {
+          "id": 8,
+          "Place": 77,
+          "N": "7",
+          "Line": "1"
+        },
+        {
+          "id": 9,
+          "Place": 60,
+          "N": "8",
+          "Line": "2"
+        },
+        {
+          "id": 10,
+          "Place": 61,
+          "N": "9",
+          "Line": "2"
+        },
+        {
+          "id": 11,
+          "Place": 62,
+          "N": "10",
+          "Line": "2"
+        },
+        {
+          "id": 12,
+          "Place": 63,
+          "N": "11",
+          "Line": "2"
+        },
+        {
+          "id": 13,
+          "Place": 64,
+          "N": "12",
+          "Line": "2"
+        },
+        {
+          "id": 14,
+          "Place": 65,
+          "N": "13",
+          "Line": "2"
+        },
+        {
+          "id": 15,
+          "Place": 66,
+          "N": "14",
+          "Line": "2"
+        },
+        {
+          "id": 16,
+          "Place": 67,
+          "N": "15",
+          "Line": "2"
+        },
+        {
+          "id": 17,
+          "Place": 50,
+          "N": "16",
+          "Line": "3"
+        },
+        {
+          "id": 18,
+          "Place": 51,
+          "N": "17",
+          "Line": "3"
+        },
+        {
+          "id": 19,
+          "Place": 52,
+          "N": "18",
+          "Line": "3"
+        },
+        {
+          "id": 20,
+          "Place": 53,
+          "N": "19",
+          "Line": "3"
+        },
+        {
+          "id": 21,
+          "Place": 54,
+          "N": "20",
+          "Line": "3"
+        },
+        {
+          "id": 22,
+          "Place": 55,
+          "N": "21",
+          "Line": "3"
+        },
+        {
+          "id": 23,
+          "Place": 56,
+          "N": "22",
+          "Line": "3"
+        },
+        {
+          "id": 24,
+          "Place": 57,
+          "N": "23",
+          "Line": "3"
+        },
+        {
+          "id": 25,
+          "Place": 40,
+          "N": "24",
+          "Line": "4"
+        },
+        {
+          "id": 26,
+          "Place": 41,
+          "N": "25",
+          "Line": "4"
+        },
+        {
+          "id": 27,
+          "Place": 42,
+          "N": "26",
+          "Line": "4"
+        },
+        {
+          "id": 28,
+          "Place": 43,
+          "N": "27",
+          "Line": "4"
+        },
+        {
+          "id": 29,
+          "Place": 44,
+          "N": "28",
+          "Line": "4"
+        },
+        {
+          "id": 30,
+          "Place": 45,
+          "N": "29",
+          "Line": "4"
+        },
+        {
+          "id": 31,
+          "Place": 46,
+          "N": "30",
+          "Line": "4"
+        },
+        {
+          "id": 32,
+          "Place": 47,
+          "N": "31",
+          "Line": "4"
+        },
+        {
+          "id": 33,
+          "Place": 30,
+          "N": "32",
+          "Line": "5"
+        },
+        {
+          "id": 34,
+          "Place": 31,
+          "N": "33",
+          "Line": "5"
+        },
+        {
+          "id": 35,
+          "Place": 32,
+          "N": "34",
+          "Line": "5"
+        },
+        {
+          "id": 36,
+          "Place": 33,
+          "N": "35",
+          "Line": "5"
+        },
+        {
+          "id": 37,
+          "Place": 34,
+          "N": "36",
+          "Line": "5"
+        },
+        {
+          "id": 38,
+          "Place": 35,
+          "N": "37",
+          "Line": "5"
+        },
+        {
+          "id": 39,
+          "Place": 36,
+          "N": "38",
+          "Line": "5"
+        },
+        {
+          "id": 40,
+          "Place": 37,
+          "N": "39",
+          "Line": "5"
+        },
+        {
+          "id": 41,
+          "Place": 20,
+          "N": "40",
+          "Line": "6"
+        },
+        {
+          "id": 42,
+          "Place": 21,
+          "N": "41",
+          "Line": "6"
+        },
+        {
+          "id": 43,
+          "Place": 22,
+          "N": "42",
+          "Line": "6"
+        },
+        {
+          "id": 44,
+          "Place": 23,
+          "N": "43",
+          "Line": "6"
+        },
+        {
+          "id": 45,
+          "Place": 24,
+          "N": "44",
+          "Line": "6"
+        },
+        {
+          "id": 46,
+          "Place": 25,
+          "N": "45",
+          "Line": "6"
+        },
+        {
+          "id": 47,
+          "Place": 26,
+          "N": "46",
+          "Line": "6"
+        },
+        {
+          "id": 48,
+          "Place": 27,
+          "N": "47",
+          "Line": "6"
+        },
+        {
+          "id": 49,
+          "Place": 10,
+          "N": "48",
+          "Line": "7"
+        },
+        {
+          "id": 50,
+          "Place": 11,
+          "N": "49",
+          "Line": "7"
+        },
+        {
+          "id": 51,
+          "Place": 12,
+          "N": "50",
+          "Line": "7"
+        },
+        {
+          "id": 52,
+          "Place": 13,
+          "N": "51",
+          "Line": "7"
+        },
+        {
+          "id": 53,
+          "Place": 14,
+          "N": "52",
+          "Line": "7"
+        },
+        {
+          "id": 54,
+          "Place": 15,
+          "N": "53",
+          "Line": "7"
+        },
+        {
+          "id": 55,
+          "Place": 16,
+          "N": "54",
+          "Line": "7"
+        },
+        {
+          "id": 56,
+          "Place": 17,
+          "N": "55",
+          "Line": "7"
+        },
+        {
+          "id": 57,
+          "Place": 0,
+          "N": "56",
+          "Line": "8"
+        },
+        {
+          "id": 58,
+          "Place": 1,
+          "N": "57",
+          "Line": "8"
+        },
+        {
+          "id": 59,
+          "Place": 2,
+          "N": "58",
+          "Line": "8"
+        },
+        {
+          "id": 60,
+          "Place": 3,
+          "N": "59",
+          "Line": "8"
+        },
+        {
+          "id": 61,
+          "Place": 4,
+          "N": "60",
+          "Line": "8"
+        },
+        {
+          "id": 62,
+          "Place": 5,
+          "N": "61",
+          "Line": "8"
+        },
+        {
+          "id": 63,
+          "Place": 6,
+          "N": "62",
+          "Line": "8"
+        },
+        {
+          "id": 64,
+          "Place": 7,
+          "N": "63",
+          "Line": "8"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Sides",
+      "key": "Player",
+      "columns": [
+        {
+          "name": "Player",
+          "type": "player"
+        },
+        {
+          "name": "Took",
+          "type": "cell"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Player": "White",
+          "Took": 59
+        },
+        {
+          "id": 2,
+          "Player": "Black",
+          "Took": 9
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "id": 1,
+      "name": "sideOf",
+      "description": "Whose piece it is: 1 White, 2 Black, 3 a square",
+      "inputs": [
+        {
+          "name": "c",
+          "type": "card"
+        }
+      ],
+      "formula": "c.Side + 0"
+    },
+    {
+      "id": 2,
+      "name": "kindAt",
+      "description": "What stands on square n: 1 pawn to 6 king, 7 and 8 an empty square",
+      "inputs": [
+        {
+          "name": "n",
+          "type": "number"
+        }
+      ],
+      "formula": "tables.Squares.at(n).Place.top.Kind + 0"
+    },
+    {
+      "id": 3,
+      "name": "way",
+      "description": "Which way a number points: 1, 0 or -1",
+      "inputs": [
+        {
+          "name": "x",
+          "type": "number"
+        }
+      ],
+      "formula": "if(x > 0, 1, if(x < 0, -1, 0))"
+    },
+    {
+      "id": 4,
+      "name": "filled",
+      "description": "Is something on square n, once a piece went from off to on and the one on gone was taken",
+      "inputs": [
+        {
+          "name": "n",
+          "type": "number"
+        },
+        {
+          "name": "off",
+          "type": "number"
+        },
+        {
+          "name": "on",
+          "type": "number"
+        },
+        {
+          "name": "gone",
+          "type": "number"
+        }
+      ],
+      "formula": "n = on or (n <> off and n <> gone and kindAt(n) <= 6)"
+    },
+    {
+      "id": 5,
+      "name": "clear",
+      "description": "Nothing stands between a and b",
+      "inputs": [
+        {
+          "name": "a",
+          "type": "number"
+        },
+        {
+          "name": "b",
+          "type": "number"
+        },
+        {
+          "name": "off",
+          "type": "number"
+        },
+        {
+          "name": "on",
+          "type": "number"
+        },
+        {
+          "name": "gone",
+          "type": "number"
+        }
+      ],
+      "with": [
+        {
+          "name": "dx",
+          "formula": "mod(b, 8) - mod(a, 8)"
+        },
+        {
+          "name": "dy",
+          "formula": "b / 8 - a / 8"
+        },
+        {
+          "name": "far",
+          "formula": "max(abs(dx), abs(dy))"
+        }
+      ],
+      "formula": "far <= 1 or not range(1, far - 1).any(k => filled(a + k * (way(dx) + 8 * way(dy)), off, on, gone))"
+    },
+    {
+      "id": 6,
+      "name": "hits",
+      "description": "Does this kind of piece on a attack b",
+      "inputs": [
+        {
+          "name": "kind",
+          "type": "number"
+        },
+        {
+          "name": "side",
+          "type": "number"
+        },
+        {
+          "name": "a",
+          "type": "number"
+        },
+        {
+          "name": "b",
+          "type": "number"
+        },
+        {
+          "name": "off",
+          "type": "number"
+        },
+        {
+          "name": "on",
+          "type": "number"
+        },
+        {
+          "name": "gone",
+          "type": "number"
+        }
+      ],
+      "with": [
+        {
+          "name": "x",
+          "formula": "abs(mod(b, 8) - mod(a, 8))"
+        },
+        {
+          "name": "up",
+          "formula": "b / 8 - a / 8"
+        },
+        {
+          "name": "y",
+          "formula": "abs(up)"
+        },
+        {
+          "name": "straight",
+          "formula": "x * y = 0 and (kind = 4 or kind = 5)"
+        },
+        {
+          "name": "slanted",
+          "formula": "x = y and (kind = 3 or kind = 5)"
+        }
+      ],
+      "formula": "a <> b and ((kind = 1 and x = 1 and up = if(side = 1, 1, -1)) or (kind = 2 and x * y = 2) or (kind = 6 and max(x, y) = 1) or ((straight or slanted) and clear(a, b, off, on, gone)))"
+    },
+    {
+      "id": 7,
+      "name": "attacked",
+      "description": "Can the other side take on n, once a piece went from off to on and the one on gone was taken",
+      "inputs": [
+        {
+          "name": "n",
+          "type": "number"
+        },
+        {
+          "name": "side",
+          "type": "number"
+        },
+        {
+          "name": "off",
+          "type": "number"
+        },
+        {
+          "name": "on",
+          "type": "number"
+        },
+        {
+          "name": "gone",
+          "type": "number"
+        }
+      ],
+      "formula": "tables.Squares.any(s => s.Place.top.Kind <= 6 and s.N <> off and s.N <> on and s.N <> gone and sideOf(s.Place.top) <> side and hits(s.Place.top.Kind + 0, 3 - side, s.N, n, off, on, gone))"
+    },
+    {
+      "id": 8,
+      "name": "kingPlace",
+      "description": "The square this side's king stands on",
+      "inputs": [
+        {
+          "name": "side",
+          "type": "number"
+        }
+      ],
+      "formula": "tables.Squares.where(s => s.Place.top.Kind = 6 and sideOf(s.Place.top) = side).map(s => s.N).max"
+    },
+    {
+      "id": 9,
+      "name": "inCheck",
+      "description": "Is this side's king attacked now",
+      "inputs": [
+        {
+          "name": "side",
+          "type": "number"
+        }
+      ],
+      "formula": "attacked(kingPlace(side), side, -1, -1, -1)"
+    },
+    {
+      "id": 10,
+      "name": "castles",
+      "description": "May the king on a castle to b: neither it nor that rook has moved, nothing between them, no attacked square on its way",
+      "inputs": [
+        {
+          "name": "a",
+          "type": "number"
+        },
+        {
+          "name": "b",
+          "type": "number"
+        }
+      ],
+      "with": [
+        {
+          "name": "its_king",
+          "formula": "tables.Squares.at(a).Place.top"
+        },
+        {
+          "name": "corner",
+          "formula": "if(its_king.Has_Moved or mod(a, 8) <> 4 or abs(b - a) <> 2, a, if(b > a, a + 3, a - 4))"
+        },
+        {
+          "name": "its_rook",
+          "formula": "tables.Squares.at(corner).Place.top"
+        },
+        {
+          "name": "side",
+          "formula": "sideOf(its_king)"
+        }
+      ],
+      "formula": "a / 8 = b / 8 and abs(b - a) = 2 and not its_king.Has_Moved and its_rook.Kind = 4 and sideOf(its_rook) = side and not its_rook.Has_Moved and clear(a, corner, -1, -1, -1) and not attacked(a, side, -1, -1, -1) and not attacked((a + b) / 2, side, a, (a + b) / 2, -1)"
+    },
+    {
+      "id": 11,
+      "name": "inPassing",
+      "description": "Does the pawn on a take in passing by going to b",
+      "inputs": [
+        {
+          "name": "a",
+          "type": "number"
+        },
+        {
+          "name": "b",
+          "type": "number"
+        }
+      ],
+      "formula": "kindAt(a) = 1 and b = game.Jumped and mod(a, 8) <> mod(b, 8)"
+    },
+    {
+      "id": 12,
+      "name": "pawnGoes",
+      "description": "May a pawn go from a to b: one ahead, two from its first line, or a capture",
+      "inputs": [
+        {
+          "name": "side",
+          "type": "number"
+        },
+        {
+          "name": "a",
+          "type": "number"
+        },
+        {
+          "name": "b",
+          "type": "number"
+        }
+      ],
+      "with": [
+        {
+          "name": "up",
+          "formula": "(b / 8 - a / 8) * if(side = 1, 1, -1)"
+        },
+        {
+          "name": "ahead",
+          "formula": "mod(a, 8) = mod(b, 8) and kindAt(b) > 6 and (up = 1 or (up = 2 and a / 8 = if(side = 1, 1, 6) and clear(a, b, -1, -1, -1)))"
+        }
+      ],
+      "formula": "ahead or ((kindAt(b) <= 6 or b = game.Jumped) and hits(1, side, a, b, -1, -1, -1))"
+    },
+    {
+      "id": 13,
+      "name": "legal",
+      "description": "May the piece on a go to b, its own king safe afterwards",
+      "inputs": [
+        {
+          "name": "a",
+          "type": "number"
+        },
+        {
+          "name": "b",
+          "type": "number"
+        }
+      ],
+      "with": [
+        {
+          "name": "kind",
+          "formula": "kindAt(a)"
+        },
+        {
+          "name": "side",
+          "formula": "sideOf(tables.Squares.at(a).Place.top)"
+        },
+        {
+          "name": "goes",
+          "formula": "if(kind = 1, pawnGoes(side, a, b), (hits(kind, side, a, b, -1, -1, -1) or (kind = 6 and castles(a, b))))"
+        },
+        {
+          "name": "gone",
+          "formula": "if(inPassing(a, b), (a / 8 * 8 + mod(b, 8)), -1)"
+        }
+      ],
+      "formula": "(kindAt(b) > 6 or sideOf(tables.Squares.at(b).Place.top) <> side) and goes and not attacked(if(kind = 6, b, kingPlace(side)), side, a, b, gone)"
+    },
+    {
+      "id": 14,
+      "name": "canMove",
+      "description": "Has the piece on a any move",
+      "inputs": [
+        {
+          "name": "a",
+          "type": "number"
+        }
+      ],
+      "formula": "range(0, 63).any(b => legal(a, b))"
+    },
+    {
+      "id": 15,
+      "name": "noMoves",
+      "description": "This side can't move at all",
+      "inputs": [
+        {
+          "name": "side",
+          "type": "number"
+        }
+      ],
+      "formula": "not tables.Squares.any(s => s.Place.top.Kind <= 6 and sideOf(s.Place.top) = side and canMove(s.N))"
+    },
+    {
+      "id": 16,
+      "name": "worth",
+      "description": "What a piece counts: pawn 1, knight and bishop 3, rook 5, queen 9",
+      "inputs": [
+        {
+          "name": "kind",
+          "type": "number"
+        }
+      ],
+      "formula": "list(1, 3, 3, 5, 9, 0).at(kind - 1)"
+    }
+  ],
+  "cardColumns": {
+    "rank": {
+      "name": "Kind",
+      "options": [
+        {
+          "id": 101,
+          "name": "Pawn",
+          "number": 1
+        },
+        {
+          "id": 102,
+          "name": "Knight",
+          "number": 2
+        },
+        {
+          "id": 103,
+          "name": "Bishop",
+          "number": 3
+        },
+        {
+          "id": 104,
+          "name": "Rook",
+          "number": 4
+        },
+        {
+          "id": 12,
+          "name": "Queen",
+          "number": 5
+        },
+        {
+          "id": 13,
+          "name": "King",
+          "number": 6
+        },
+        {
+          "id": 107,
+          "name": "Light square",
+          "number": 7
+        },
+        {
+          "id": 108,
+          "name": "Dark square",
+          "number": 8
+        }
+      ]
+    },
+    "suit": {
+      "name": "Side",
+      "options": [
+        {
+          "id": 101,
+          "name": "White",
+          "number": 1
+        },
+        {
+          "id": 102,
+          "name": "Black",
+          "number": 2
+        },
+        {
+          "id": 5,
+          "name": "No side",
+          "number": 3
+        }
+      ]
+    },
+    "color": {
+      "off": true
+    }
+  },
+  "permissions": {
+    "denyByDefault": true,
+    "entries": []
+  },
+  "board": {
+    "fill": false,
+    "gapWidth": 0,
+    "gapHeight": 0
+  },
+  "tests": [
+    {
+      "kind": 0,
+      "name": "A piece stands on its square",
+      "formula": "game.Phase = Waiting or tables.Squares.all(s => cards(s.Place) = if(s.Place.top.Kind > 6, 1, 2))"
+    },
+    {
+      "kind": 0,
+      "name": "Every card is somewhere",
+      "formula": "cards(39, 59, 9, tables.Squares.Place) = 160"
+    },
+    {
+      "kind": 0,
+      "name": "Both kings stand",
+      "formula": "game.Phase = Waiting or tables.Squares.count(s => s.Place.top.Kind = 6) = 2"
+    }
+  ],
+  "pictures": {
+    "fit": "stretch",
+    "back": "back",
+    "items": {
+      "light-square": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iI2VjZDliMCIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2I5OTU1YyIgc3Ryb2tlLXdpZHRoPSIzIiBvcGFjaXR5PSIuMjIiPjxwYXRoIGQ9Ik0zOCAwQzUyIDEyMCAyNCAyNjAgNDUgNDAwIi8+PHBhdGggZD0iTTkyIDBDMTAyIDEyMCA4MiAyNjAgOTcgNDAwIi8+PHBhdGggZD0iTTE1MCAwQzE2OCAxMjAgMTMyIDI2MCAxNTkgNDAwIi8+PHBhdGggZD0iTTIxNCAwQzIyNiAxMjAgMjAyIDI2MCAyMjAgNDAwIi8+PHBhdGggZD0iTTI2MiAwQzI3OCAxMjAgMjQ2IDI2MCAyNzAgNDAwIi8+PC9nPjwvc3ZnPg==",
+      "dark-square": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iI2E4NzQ0NiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzVmM2IxYyIgc3Ryb2tlLXdpZHRoPSIzIiBvcGFjaXR5PSIuMjIiPjxwYXRoIGQ9Ik0zOCAwQzUyIDEyMCAyNCAyNjAgNDUgNDAwIi8+PHBhdGggZD0iTTkyIDBDMTAyIDEyMCA4MiAyNjAgOTcgNDAwIi8+PHBhdGggZD0iTTE1MCAwQzE2OCAxMjAgMTMyIDI2MCAxNTkgNDAwIi8+PHBhdGggZD0iTTIxNCAwQzIyNiAxMjAgMjAyIDI2MCAyMjAgNDAwIi8+PHBhdGggZD0iTTI2MiAwQzI3OCAxMjAgMjQ2IDI2MCAyNzAgNDAwIi8+PC9nPjwvc3ZnPg==",
+      "back": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iIzhhNWEzMyIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzNkMjQxMCIgc3Ryb2tlLXdpZHRoPSIzIiBvcGFjaXR5PSIuMjIiPjxwYXRoIGQ9Ik0zOCAwQzUyIDEyMCAyNCAyNjAgNDUgNDAwIi8+PHBhdGggZD0iTTkyIDBDMTAyIDEyMCA4MiAyNjAgOTcgNDAwIi8+PHBhdGggZD0iTTE1MCAwQzE2OCAxMjAgMTMyIDI2MCAxNTkgNDAwIi8+PHBhdGggZD0iTTIxNCAwQzIyNiAxMjAgMjAyIDI2MCAyMjAgNDAwIi8+PHBhdGggZD0iTTI2MiAwQzI3OCAxMjAgMjQ2IDI2MCAyNzAgNDAwIi8+PC9nPjxyZWN0IHg9IjI0IiB5PSIyNCIgd2lkdGg9IjI1MiIgaGVpZ2h0PSIzNTIiIHJ4PSIxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjM2QyNDEwIiBzdHJva2Utd2lkdGg9IjYiIG9wYWNpdHk9Ii41Ii8+PC9zdmc+",
+      "white-pawn": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48ZyBpZD0iYSI+PHJlY3QgeD0iNTgiIHk9IjM0MCIgd2lkdGg9IjE4NCIgaGVpZ2h0PSI0NiIgcng9IjIyIi8+PHBhdGggZD0iTTExNiAyMzZRMTEyIDMwNiA3NCAzNDZIMjI2UTE4OCAzMDYgMTg0IDIzNloiLz48Y2lyY2xlIGN4PSIxNTAiIGN5PSIxODQiIHI9IjgwIi8+PC9nPjwvZGVmcz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IDEyKSBzY2FsZSguOTUpIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjx1c2UgaHJlZj0iI2EiIGZpbGw9IiNmZmY4ZTYiIHN0cm9rZT0iIzNhMjQxOCIgc3Ryb2tlLXdpZHRoPSIxMSIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzNhMjQxOCIgc3Ryb2tlLXdpZHRoPSI5Ij48Y2lyY2xlIGN4PSIxMTYiIGN5PSIxNzIiIHI9IjMyIiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMTI1IiBjeT0iMTgwIiByPSIxNyIgZmlsbD0iIzE3MTMxZiIgc3Ryb2tlPSJub25lIi8+PGNpcmNsZSBjeD0iMTg2IiBjeT0iMTc4IiByPSIyNyIgZmlsbD0iI2ZmZiIvPjxjaXJjbGUgY3g9IjE3OCIgY3k9IjE3MSIgcj0iMTQiIGZpbGw9IiMxNzEzMWYiIHN0cm9rZT0ibm9uZSIvPjxwYXRoIGQ9Ik0xMjQgMjMyUTEzNCAyMTggMTQ2IDIzMFQxNzAgMjI4Ii8+PHBhdGggZD0iTTk4IDEzMEwxMjQgMTIyTTIwMiAxMzZMMTgwIDEyOCIvPjxwYXRoIGQ9Ik0yNDYgODJxMjIgMzIgMCAzOHEtMjIgLTYgMCAtMzhaIiBmaWxsPSIjN2NjOGYwIiBzdHJva2Utd2lkdGg9IjciLz48L2c+PC9nPjwvc3ZnPg==",
+      "white-rook": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48ZyBpZD0iYSI+PHJlY3QgeD0iMzgiIHk9IjMzNiIgd2lkdGg9IjIyNCIgaGVpZ2h0PSI1MCIgcng9IjI0Ii8+PHBhdGggZD0iTTcyIDE0MEw1OCAzNDRIMjQyTDIyOCAxNDBaIi8+PHBhdGggZD0iTTM2IDU4UTM2IDQ0IDUwIDQ0SDg0UTk2IDQ0IDk2IDU2VjgySDEyNFY1NlExMjQgNDQgMTM2IDQ0SDE2NFExNzYgNDQgMTc2IDU2VjgySDIwNFY1NlEyMDQgNDQgMjE2IDQ0SDI1MFEyNjQgNDQgMjY0IDU4VjE0MlEyNjQgMTU4IDI0OCAxNThINTJRMzYgMTU4IDM2IDE0MloiIGZpbGw9IiNmMmJkNmIiLz48L2c+PC9kZWZzPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDggMTIpIHNjYWxlKC45NSkiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHVzZSBocmVmPSIjYSIgZmlsbD0iI2ZmZjhlNiIgc3Ryb2tlPSIjM2EyNDE4IiBzdHJva2Utd2lkdGg9IjExIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjM2EyNDE4IiBzdHJva2Utd2lkdGg9IjkiPjxjaXJjbGUgY3g9IjExMiIgY3k9IjIxNCIgcj0iMzAiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSIxMjEiIGN5PSIyMjEiIHI9IjE2IiBmaWxsPSIjMTcxMzFmIiBzdHJva2U9Im5vbmUiLz48Y2lyY2xlIGN4PSIxODgiIGN5PSIyMTQiIHI9IjMwIiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMTc5IiBjeT0iMjIxIiByPSIxNiIgZmlsbD0iIzE3MTMxZiIgc3Ryb2tlPSJub25lIi8+PHBhdGggZD0iTTc0IDE3MkwxMzggMjAwTTIyNiAxNzJMMTYyIDIwMCIgc3Ryb2tlLXdpZHRoPSIxNSIvPjxyZWN0IHg9IjkyIiB5PSIyNjYiIHdpZHRoPSIxMTYiIGhlaWdodD0iNDYiIHJ4PSIxMiIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0xMjEgMjY4VjMxME0xNTAgMjY4VjMxME0xNzkgMjY4VjMxME05NCAyODlIMjA2IiBzdHJva2Utd2lkdGg9IjYiLz48L2c+PC9nPjwvc3ZnPg==",
+      "white-knight": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48ZyBpZD0iYSI+PHBhdGggZD0iTTE1MCA2MEMxOTYgMTAgMjM2IDYwIDIzMiA4NkMyNzYgOTIgMjg0IDE0MiAyNjQgMTYwQzI5OCAxODQgMjg4IDIzMiAyNjggMjQyQzI5MiAyNzYgMjY4IDMzMCAyMzYgMzMwWiIgZmlsbD0iI2YyYmQ2YiIvPjxwYXRoIGQ9Ik04NCAzNDZDOTIgMzAyIDEyOCAyODAgMTM2IDI1MEMxMTYgMjcwIDg0IDI4MCA1NCAyNjhDMTYgMjU0IDE0IDIwNiA0MiAxODZDNzIgMTYyIDkwIDEzMCAxMDQgOThMOTggMzJRMTM0IDQyIDE1NiA3OEMyMjQgODQgMjYyIDE4MCAyMzIgMzQ2WiIvPjxyZWN0IHg9IjM4IiB5PSIzMzYiIHdpZHRoPSIyMjQiIGhlaWdodD0iNTAiIHJ4PSIyNCIvPjwvZz48L2RlZnM+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOCAxMikgc2NhbGUoLjk1KSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48dXNlIGhyZWY9IiNhIiBmaWxsPSIjZmZmOGU2IiBzdHJva2U9IiMzYTI0MTgiIHN0cm9rZS13aWR0aD0iMTEiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiMzYTI0MTgiIHN0cm9rZS13aWR0aD0iOSI+PGNpcmNsZSBjeD0iMTM4IiBjeT0iMTUwIiByPSIzNiIgZmlsbD0iI2ZmZiIvPjxjaXJjbGUgY3g9IjEyOCIgY3k9IjE1OSIgcj0iMTkiIGZpbGw9IiMxNzEzMWYiIHN0cm9rZT0ibm9uZSIvPjxjaXJjbGUgY3g9IjQ4IiBjeT0iMjE4IiByPSI4IiBmaWxsPSIjM2EyNDE4IiBzdHJva2U9Im5vbmUiLz48cGF0aCBkPSJNNjAgMjcwaDI3djMyaC0yN3pNODcgMjY4aDI1djMyaC0yNXoiIGZpbGw9IiNmZmYiIHN0cm9rZS13aWR0aD0iNyIvPjxwYXRoIGQ9Ik0zNiAyNDZRNzQgMjY2IDExMiAyMzgiLz48cGF0aCBkPSJNMTIwIDk4cTI0IC0xMCA0NCA4IiBzdHJva2Utd2lkdGg9IjEzIi8+PC9nPjwvZz48L3N2Zz4=",
+      "white-bishop": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48ZyBpZD0iYSI+PHBhdGggZD0iTTExMiAyNDZRMTEwIDMwNiA3MCAzNDRIMjMwUTE5MCAzMDYgMTg4IDI0NloiLz48Y2lyY2xlIGN4PSIxNTAiIGN5PSIzNiIgcj0iMjAiIGZpbGw9IiNmMmJkNmIiLz48cGF0aCBkPSJNMTUwIDU0QzIyNiAxMDggMjU0IDE5OCAyMDYgMjU4SDk0QzQ2IDE5OCA3NCAxMDggMTUwIDU0WiIvPjxyZWN0IHg9IjM4IiB5PSIzMzYiIHdpZHRoPSIyMjQiIGhlaWdodD0iNTAiIHJ4PSIyNCIvPjwvZz48L2RlZnM+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOCAxMikgc2NhbGUoLjk1KSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48dXNlIGhyZWY9IiNhIiBmaWxsPSIjZmZmOGU2IiBzdHJva2U9IiMzYTI0MTgiIHN0cm9rZS13aWR0aD0iMTEiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiMzYTI0MTgiIHN0cm9rZS13aWR0aD0iOSI+PHBhdGggZD0iTTE4OCAxMDhMMTU2IDE0MiIgc3Ryb2tlLXdpZHRoPSIxNyIvPjxjaXJjbGUgY3g9IjExNCIgY3k9IjE5MiIgcj0iMzAiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSIxMjMiIGN5PSIyMDIiIHI9IjE2IiBmaWxsPSIjMTcxMzFmIiBzdHJva2U9Im5vbmUiLz48Y2lyY2xlIGN4PSIxODQiIGN5PSIxOTIiIHI9IjMwIiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMTkzIiBjeT0iMjAyIiByPSIxNiIgZmlsbD0iIzE3MTMxZiIgc3Ryb2tlPSJub25lIi8+PHBhdGggZD0iTTg0IDE5NEEzMCAzMCAwIDAgMSAxNDQgMTk0WiIgZmlsbD0iI2YyYmQ2YiIvPjxwYXRoIGQ9Ik0xNTQgMTk0QTMwIDMwIDAgMCAxIDIxNCAxOTRaIiBmaWxsPSIjZjJiZDZiIi8+PHBhdGggZD0iTTExMiAyMzRRMTYwIDI1NiAxOTQgMjIyIi8+PC9nPjwvZz48L3N2Zz4=",
+      "white-queen": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48ZyBpZD0iYSI+PHBhdGggZD0iTTExMCAyNjJRMTA4IDMxMCA2NiAzNDRIMjM0UTE5MiAzMTAgMTkwIDI2MloiLz48Y2lyY2xlIGN4PSIxNTAiIGN5PSIyMDQiIHI9Ijg0Ii8+PHJlY3QgeD0iMzgiIHk9IjMzNiIgd2lkdGg9IjIyNCIgaGVpZ2h0PSI1MCIgcng9IjI0Ii8+PHBhdGggZD0iTTcwIDE0OEwzNCA2MEw5MCA5NEwxMDYgMzRMMTUwIDg2TDE5NCAzNEwyMTAgOTRMMjY2IDYwTDIzMCAxNDhRMTUwIDEyMiA3MCAxNDhaIiBmaWxsPSIjZmZjOTNjIi8+PGNpcmNsZSBjeD0iMzQiIGN5PSI1NiIgcj0iMTQiIGZpbGw9IiNlMjQ4M2QiLz48Y2lyY2xlIGN4PSIxMDYiIGN5PSIzMiIgcj0iMTQiIGZpbGw9IiNlMjQ4M2QiLz48Y2lyY2xlIGN4PSIxOTQiIGN5PSIzMiIgcj0iMTQiIGZpbGw9IiNlMjQ4M2QiLz48Y2lyY2xlIGN4PSIyNjYiIGN5PSI1NiIgcj0iMTQiIGZpbGw9IiNlMjQ4M2QiLz48L2c+PC9kZWZzPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDggMTIpIHNjYWxlKC45NSkiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHVzZSBocmVmPSIjYSIgZmlsbD0iI2ZmZjhlNiIgc3Ryb2tlPSIjM2EyNDE4IiBzdHJva2Utd2lkdGg9IjExIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjM2EyNDE4IiBzdHJva2Utd2lkdGg9IjkiPjxjaXJjbGUgY3g9IjExNCIgY3k9IjE5NCIgcj0iMjgiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSIxMjIiIGN5PSIxOTkiIHI9IjE1IiBmaWxsPSIjMTcxMzFmIiBzdHJva2U9Im5vbmUiLz48Y2lyY2xlIGN4PSIxODYiIGN5PSIxOTQiIHI9IjI4IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMTc4IiBjeT0iMTk5IiByPSIxNSIgZmlsbD0iIzE3MTMxZiIgc3Ryb2tlPSJub25lIi8+PHBhdGggZD0iTTkwIDE3NmwtMTIgLTE2TTgwIDE4OGwtMTcgLTkiIHN0cm9rZS13aWR0aD0iOCIvPjxwYXRoIGQ9Ik0yMTAgMTc2bDEyIC0xNk0yMjAgMTg4bDE3IC05IiBzdHJva2Utd2lkdGg9IjgiLz48cGF0aCBkPSJNMTIwIDI0OFExNTYgMjY4IDE4NCAyMzgiLz48ZWxsaXBzZSBjeD0iODgiIGN5PSIyMzIiIHJ4PSIxNSIgcnk9IjEwIiBmaWxsPSIjZjc5YTlhIiBzdHJva2U9Im5vbmUiLz48ZWxsaXBzZSBjeD0iMjEyIiBjeT0iMjMyIiByeD0iMTUiIHJ5PSIxMCIgZmlsbD0iI2Y3OWE5YSIgc3Ryb2tlPSJub25lIi8+PC9nPjwvZz48L3N2Zz4=",
+      "white-king": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48ZyBpZD0iYSI+PHBhdGggZD0iTTk2IDI3MFE5MCAzMTQgNTAgMzQ0SDI1MFEyMTAgMzE0IDIwNCAyNzBaIi8+PHJlY3QgeD0iNTYiIHk9IjEyNCIgd2lkdGg9IjE4OCIgaGVpZ2h0PSIxNzAiIHJ4PSI2MiIvPjxyZWN0IHg9IjM4IiB5PSIzMzYiIHdpZHRoPSIyMjQiIGhlaWdodD0iNTAiIHJ4PSIyNCIvPjxwYXRoIGQ9Ik0xMzcgOEgxNjNWMjZIMTgyVjUwSDE2M1Y4MEgxMzdWNTBIMTE4VjI2SDEzN1oiIGZpbGw9IiNmZmM5M2MiLz48cGF0aCBkPSJNNjQgMTUyTDQ2IDc2TDEwNCAxMTBMMTUwIDY2TDE5NiAxMTBMMjU0IDc2TDIzNiAxNTJRMTUwIDEyOCA2NCAxNTJaIiBmaWxsPSIjZmZjOTNjIi8+PC9nPjwvZGVmcz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IDEyKSBzY2FsZSguOTUpIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjx1c2UgaHJlZj0iI2EiIGZpbGw9IiNmZmY4ZTYiIHN0cm9rZT0iIzNhMjQxOCIgc3Ryb2tlLXdpZHRoPSIxMSIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzNhMjQxOCIgc3Ryb2tlLXdpZHRoPSI5Ij48Y2lyY2xlIGN4PSIxMTIiIGN5PSIxOTAiIHI9IjI4IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMTIwIiBjeT0iMTg1IiByPSIxNSIgZmlsbD0iIzE3MTMxZiIgc3Ryb2tlPSJub25lIi8+PGNpcmNsZSBjeD0iMTg4IiBjeT0iMTkwIiByPSIyOCIgZmlsbD0iI2ZmZiIvPjxjaXJjbGUgY3g9IjE4MCIgY3k9IjE5NiIgcj0iMTUiIGZpbGw9IiMxNzEzMWYiIHN0cm9rZT0ibm9uZSIvPjxwYXRoIGQ9Ik0xNTAgMjM2QzExOCAyMDYgNjYgMjI2IDQ0IDI3NEM5MiAyODggMTM0IDI4NCAxNTAgMjU0QzE2NiAyODQgMjA4IDI4OCAyNTYgMjc0QzIzNCAyMjYgMTgyIDIwNiAxNTAgMjM2WiIgZmlsbD0iI2YyYmQ2YiIvPjwvZz48L2c+PC9zdmc+",
+      "black-pawn": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48ZyBpZD0iYSI+PHJlY3QgeD0iNTgiIHk9IjM0MCIgd2lkdGg9IjE4NCIgaGVpZ2h0PSI0NiIgcng9IjIyIi8+PHBhdGggZD0iTTExNiAyMzZRMTEyIDMwNiA3NCAzNDZIMjI2UTE4OCAzMDYgMTg0IDIzNloiLz48Y2lyY2xlIGN4PSIxNTAiIGN5PSIxODQiIHI9IjgwIi8+PC9nPjwvZGVmcz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IDEyKSBzY2FsZSguOTUpIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjx1c2UgaHJlZj0iI2EiIHN0cm9rZT0iI2Y2ZWFkMCIgc3Ryb2tlLXdpZHRoPSIyNSIvPjx1c2UgaHJlZj0iI2EiIGZpbGw9IiM0YTNhODYiIHN0cm9rZT0iIzE1MGYyYiIgc3Ryb2tlLXdpZHRoPSIxMSIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE1MGYyYiIgc3Ryb2tlLXdpZHRoPSI5Ij48Y2lyY2xlIGN4PSIxMTYiIGN5PSIxNzIiIHI9IjMyIiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMTI1IiBjeT0iMTgwIiByPSIxNyIgZmlsbD0iIzE3MTMxZiIgc3Ryb2tlPSJub25lIi8+PGNpcmNsZSBjeD0iMTg2IiBjeT0iMTc4IiByPSIyNyIgZmlsbD0iI2ZmZiIvPjxjaXJjbGUgY3g9IjE3OCIgY3k9IjE3MSIgcj0iMTQiIGZpbGw9IiMxNzEzMWYiIHN0cm9rZT0ibm9uZSIvPjxwYXRoIGQ9Ik0xMjQgMjMyUTEzNCAyMTggMTQ2IDIzMFQxNzAgMjI4Ii8+PHBhdGggZD0iTTk4IDEzMEwxMjQgMTIyTTIwMiAxMzZMMTgwIDEyOCIvPjxwYXRoIGQ9Ik0yNDYgODJxMjIgMzIgMCAzOHEtMjIgLTYgMCAtMzhaIiBmaWxsPSIjN2NjOGYwIiBzdHJva2Utd2lkdGg9IjciLz48L2c+PC9nPjwvc3ZnPg==",
+      "black-rook": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48ZyBpZD0iYSI+PHJlY3QgeD0iMzgiIHk9IjMzNiIgd2lkdGg9IjIyNCIgaGVpZ2h0PSI1MCIgcng9IjI0Ii8+PHBhdGggZD0iTTcyIDE0MEw1OCAzNDRIMjQyTDIyOCAxNDBaIi8+PHBhdGggZD0iTTM2IDU4UTM2IDQ0IDUwIDQ0SDg0UTk2IDQ0IDk2IDU2VjgySDEyNFY1NlExMjQgNDQgMTM2IDQ0SDE2NFExNzYgNDQgMTc2IDU2VjgySDIwNFY1NlEyMDQgNDQgMjE2IDQ0SDI1MFEyNjQgNDQgMjY0IDU4VjE0MlEyNjQgMTU4IDI0OCAxNThINTJRMzYgMTU4IDM2IDE0MloiIGZpbGw9IiM4ZjdiZDAiLz48L2c+PC9kZWZzPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDggMTIpIHNjYWxlKC45NSkiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHVzZSBocmVmPSIjYSIgc3Ryb2tlPSIjZjZlYWQwIiBzdHJva2Utd2lkdGg9IjI1Ii8+PHVzZSBocmVmPSIjYSIgZmlsbD0iIzRhM2E4NiIgc3Ryb2tlPSIjMTUwZjJiIiBzdHJva2Utd2lkdGg9IjExIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTUwZjJiIiBzdHJva2Utd2lkdGg9IjkiPjxjaXJjbGUgY3g9IjExMiIgY3k9IjIxNCIgcj0iMzAiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSIxMjEiIGN5PSIyMjEiIHI9IjE2IiBmaWxsPSIjMTcxMzFmIiBzdHJva2U9Im5vbmUiLz48Y2lyY2xlIGN4PSIxODgiIGN5PSIyMTQiIHI9IjMwIiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMTc5IiBjeT0iMjIxIiByPSIxNiIgZmlsbD0iIzE3MTMxZiIgc3Ryb2tlPSJub25lIi8+PHBhdGggZD0iTTc0IDE3MkwxMzggMjAwTTIyNiAxNzJMMTYyIDIwMCIgc3Ryb2tlLXdpZHRoPSIxNSIvPjxyZWN0IHg9IjkyIiB5PSIyNjYiIHdpZHRoPSIxMTYiIGhlaWdodD0iNDYiIHJ4PSIxMiIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0xMjEgMjY4VjMxME0xNTAgMjY4VjMxME0xNzkgMjY4VjMxME05NCAyODlIMjA2IiBzdHJva2Utd2lkdGg9IjYiLz48L2c+PC9nPjwvc3ZnPg==",
+      "black-knight": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48ZyBpZD0iYSI+PHBhdGggZD0iTTE1MCA2MEMxOTYgMTAgMjM2IDYwIDIzMiA4NkMyNzYgOTIgMjg0IDE0MiAyNjQgMTYwQzI5OCAxODQgMjg4IDIzMiAyNjggMjQyQzI5MiAyNzYgMjY4IDMzMCAyMzYgMzMwWiIgZmlsbD0iIzhmN2JkMCIvPjxwYXRoIGQ9Ik04NCAzNDZDOTIgMzAyIDEyOCAyODAgMTM2IDI1MEMxMTYgMjcwIDg0IDI4MCA1NCAyNjhDMTYgMjU0IDE0IDIwNiA0MiAxODZDNzIgMTYyIDkwIDEzMCAxMDQgOThMOTggMzJRMTM0IDQyIDE1NiA3OEMyMjQgODQgMjYyIDE4MCAyMzIgMzQ2WiIvPjxyZWN0IHg9IjM4IiB5PSIzMzYiIHdpZHRoPSIyMjQiIGhlaWdodD0iNTAiIHJ4PSIyNCIvPjwvZz48L2RlZnM+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOCAxMikgc2NhbGUoLjk1KSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48dXNlIGhyZWY9IiNhIiBzdHJva2U9IiNmNmVhZDAiIHN0cm9rZS13aWR0aD0iMjUiLz48dXNlIGhyZWY9IiNhIiBmaWxsPSIjNGEzYTg2IiBzdHJva2U9IiMxNTBmMmIiIHN0cm9rZS13aWR0aD0iMTEiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiMxNTBmMmIiIHN0cm9rZS13aWR0aD0iOSI+PGNpcmNsZSBjeD0iMTM4IiBjeT0iMTUwIiByPSIzNiIgZmlsbD0iI2ZmZiIvPjxjaXJjbGUgY3g9IjEyOCIgY3k9IjE1OSIgcj0iMTkiIGZpbGw9IiMxNzEzMWYiIHN0cm9rZT0ibm9uZSIvPjxjaXJjbGUgY3g9IjQ4IiBjeT0iMjE4IiByPSI4IiBmaWxsPSIjMTUwZjJiIiBzdHJva2U9Im5vbmUiLz48cGF0aCBkPSJNNjAgMjcwaDI3djMyaC0yN3pNODcgMjY4aDI1djMyaC0yNXoiIGZpbGw9IiNmZmYiIHN0cm9rZS13aWR0aD0iNyIvPjxwYXRoIGQ9Ik0zNiAyNDZRNzQgMjY2IDExMiAyMzgiLz48cGF0aCBkPSJNMTIwIDk4cTI0IC0xMCA0NCA4IiBzdHJva2Utd2lkdGg9IjEzIi8+PC9nPjwvZz48L3N2Zz4=",
+      "black-bishop": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48ZyBpZD0iYSI+PHBhdGggZD0iTTExMiAyNDZRMTEwIDMwNiA3MCAzNDRIMjMwUTE5MCAzMDYgMTg4IDI0NloiLz48Y2lyY2xlIGN4PSIxNTAiIGN5PSIzNiIgcj0iMjAiIGZpbGw9IiM4ZjdiZDAiLz48cGF0aCBkPSJNMTUwIDU0QzIyNiAxMDggMjU0IDE5OCAyMDYgMjU4SDk0QzQ2IDE5OCA3NCAxMDggMTUwIDU0WiIvPjxyZWN0IHg9IjM4IiB5PSIzMzYiIHdpZHRoPSIyMjQiIGhlaWdodD0iNTAiIHJ4PSIyNCIvPjwvZz48L2RlZnM+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOCAxMikgc2NhbGUoLjk1KSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48dXNlIGhyZWY9IiNhIiBzdHJva2U9IiNmNmVhZDAiIHN0cm9rZS13aWR0aD0iMjUiLz48dXNlIGhyZWY9IiNhIiBmaWxsPSIjNGEzYTg2IiBzdHJva2U9IiMxNTBmMmIiIHN0cm9rZS13aWR0aD0iMTEiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiMxNTBmMmIiIHN0cm9rZS13aWR0aD0iOSI+PHBhdGggZD0iTTE4OCAxMDhMMTU2IDE0MiIgc3Ryb2tlLXdpZHRoPSIxNyIvPjxjaXJjbGUgY3g9IjExNCIgY3k9IjE5MiIgcj0iMzAiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSIxMjMiIGN5PSIyMDIiIHI9IjE2IiBmaWxsPSIjMTcxMzFmIiBzdHJva2U9Im5vbmUiLz48Y2lyY2xlIGN4PSIxODQiIGN5PSIxOTIiIHI9IjMwIiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMTkzIiBjeT0iMjAyIiByPSIxNiIgZmlsbD0iIzE3MTMxZiIgc3Ryb2tlPSJub25lIi8+PHBhdGggZD0iTTg0IDE5NEEzMCAzMCAwIDAgMSAxNDQgMTk0WiIgZmlsbD0iIzhmN2JkMCIvPjxwYXRoIGQ9Ik0xNTQgMTk0QTMwIDMwIDAgMCAxIDIxNCAxOTRaIiBmaWxsPSIjOGY3YmQwIi8+PHBhdGggZD0iTTExMiAyMzRRMTYwIDI1NiAxOTQgMjIyIi8+PC9nPjwvZz48L3N2Zz4=",
+      "black-queen": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48ZyBpZD0iYSI+PHBhdGggZD0iTTExMCAyNjJRMTA4IDMxMCA2NiAzNDRIMjM0UTE5MiAzMTAgMTkwIDI2MloiLz48Y2lyY2xlIGN4PSIxNTAiIGN5PSIyMDQiIHI9Ijg0Ii8+PHJlY3QgeD0iMzgiIHk9IjMzNiIgd2lkdGg9IjIyNCIgaGVpZ2h0PSI1MCIgcng9IjI0Ii8+PHBhdGggZD0iTTcwIDE0OEwzNCA2MEw5MCA5NEwxMDYgMzRMMTUwIDg2TDE5NCAzNEwyMTAgOTRMMjY2IDYwTDIzMCAxNDhRMTUwIDEyMiA3MCAxNDhaIiBmaWxsPSIjZmZjOTNjIi8+PGNpcmNsZSBjeD0iMzQiIGN5PSI1NiIgcj0iMTQiIGZpbGw9IiNlMjQ4M2QiLz48Y2lyY2xlIGN4PSIxMDYiIGN5PSIzMiIgcj0iMTQiIGZpbGw9IiNlMjQ4M2QiLz48Y2lyY2xlIGN4PSIxOTQiIGN5PSIzMiIgcj0iMTQiIGZpbGw9IiNlMjQ4M2QiLz48Y2lyY2xlIGN4PSIyNjYiIGN5PSI1NiIgcj0iMTQiIGZpbGw9IiNlMjQ4M2QiLz48L2c+PC9kZWZzPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDggMTIpIHNjYWxlKC45NSkiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHVzZSBocmVmPSIjYSIgc3Ryb2tlPSIjZjZlYWQwIiBzdHJva2Utd2lkdGg9IjI1Ii8+PHVzZSBocmVmPSIjYSIgZmlsbD0iIzRhM2E4NiIgc3Ryb2tlPSIjMTUwZjJiIiBzdHJva2Utd2lkdGg9IjExIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTUwZjJiIiBzdHJva2Utd2lkdGg9IjkiPjxjaXJjbGUgY3g9IjExNCIgY3k9IjE5NCIgcj0iMjgiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSIxMjIiIGN5PSIxOTkiIHI9IjE1IiBmaWxsPSIjMTcxMzFmIiBzdHJva2U9Im5vbmUiLz48Y2lyY2xlIGN4PSIxODYiIGN5PSIxOTQiIHI9IjI4IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMTc4IiBjeT0iMTk5IiByPSIxNSIgZmlsbD0iIzE3MTMxZiIgc3Ryb2tlPSJub25lIi8+PHBhdGggZD0iTTkwIDE3NmwtMTIgLTE2TTgwIDE4OGwtMTcgLTkiIHN0cm9rZS13aWR0aD0iOCIvPjxwYXRoIGQ9Ik0yMTAgMTc2bDEyIC0xNk0yMjAgMTg4bDE3IC05IiBzdHJva2Utd2lkdGg9IjgiLz48cGF0aCBkPSJNMTIwIDI0OFExNTYgMjY4IDE4NCAyMzgiLz48ZWxsaXBzZSBjeD0iODgiIGN5PSIyMzIiIHJ4PSIxNSIgcnk9IjEwIiBmaWxsPSIjZjc5YTlhIiBzdHJva2U9Im5vbmUiLz48ZWxsaXBzZSBjeD0iMjEyIiBjeT0iMjMyIiByeD0iMTUiIHJ5PSIxMCIgZmlsbD0iI2Y3OWE5YSIgc3Ryb2tlPSJub25lIi8+PC9nPjwvZz48L3N2Zz4=",
+      "black-king": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48ZyBpZD0iYSI+PHBhdGggZD0iTTk2IDI3MFE5MCAzMTQgNTAgMzQ0SDI1MFEyMTAgMzE0IDIwNCAyNzBaIi8+PHJlY3QgeD0iNTYiIHk9IjEyNCIgd2lkdGg9IjE4OCIgaGVpZ2h0PSIxNzAiIHJ4PSI2MiIvPjxyZWN0IHg9IjM4IiB5PSIzMzYiIHdpZHRoPSIyMjQiIGhlaWdodD0iNTAiIHJ4PSIyNCIvPjxwYXRoIGQ9Ik0xMzcgOEgxNjNWMjZIMTgyVjUwSDE2M1Y4MEgxMzdWNTBIMTE4VjI2SDEzN1oiIGZpbGw9IiNmZmM5M2MiLz48cGF0aCBkPSJNNjQgMTUyTDQ2IDc2TDEwNCAxMTBMMTUwIDY2TDE5NiAxMTBMMjU0IDc2TDIzNiAxNTJRMTUwIDEyOCA2NCAxNTJaIiBmaWxsPSIjZmZjOTNjIi8+PC9nPjwvZGVmcz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IDEyKSBzY2FsZSguOTUpIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjx1c2UgaHJlZj0iI2EiIHN0cm9rZT0iI2Y2ZWFkMCIgc3Ryb2tlLXdpZHRoPSIyNSIvPjx1c2UgaHJlZj0iI2EiIGZpbGw9IiM0YTNhODYiIHN0cm9rZT0iIzE1MGYyYiIgc3Ryb2tlLXdpZHRoPSIxMSIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE1MGYyYiIgc3Ryb2tlLXdpZHRoPSI5Ij48Y2lyY2xlIGN4PSIxMTIiIGN5PSIxOTAiIHI9IjI4IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMTIwIiBjeT0iMTg1IiByPSIxNSIgZmlsbD0iIzE3MTMxZiIgc3Ryb2tlPSJub25lIi8+PGNpcmNsZSBjeD0iMTg4IiBjeT0iMTkwIiByPSIyOCIgZmlsbD0iI2ZmZiIvPjxjaXJjbGUgY3g9IjE4MCIgY3k9IjE5NiIgcj0iMTUiIGZpbGw9IiMxNzEzMWYiIHN0cm9rZT0ibm9uZSIvPjxwYXRoIGQ9Ik0xNTAgMjM2QzExOCAyMDYgNjYgMjI2IDQ0IDI3NEM5MiAyODggMTM0IDI4NCAxNTAgMjU0QzE2NiAyODQgMjA4IDI4OCAyNTYgMjc0QzIzNCAyMjYgMTgyIDIwNiAxNTAgMjM2WiIgZmlsbD0iIzhmN2JkMCIvPjwvZz48L2c+PC9zdmc+"
+    }
+  },
+  "files": {
+    "tock": {
+      "name": "Tock",
+      "kind": "sound",
+      "type": "audio/wav",
+      "size": 23328,
+      "seconds": 0.26,
+      "src": "assets/game-files/chess/tock.wav"
+    },
+    "capture": {
+      "name": "Capture",
+      "kind": "sound",
+      "type": "audio/wav",
+      "size": 25092,
+      "seconds": 0.28,
+      "src": "assets/game-files/chess/capture.wav"
+    }
+  },
+  "appearance": {
+    "cardZoom": false,
+    "theme": "felt",
+    "table": "walnut",
+    "animations": {
+      "card.deal": "at_once"
+    },
+    "sounds": {
+      "card.place": "tock",
+      "card.slide": "none",
+      "card.gather": "none"
+    }
+  },
+  "allowUndo": false,
+  "description": "The classic game for two, with pieces and squares made of cards.",
+  "howToPlay": "Trap the other king: that is checkmate, and it wins the game. White moves first, then you take turns.\n\n**To move:** click one of your pieces, then the square it goes to. Pieces that can move glow, and so do the squares they can reach. Going to a square with a piece of the other side takes it.\n\n**How they move**\n- Pawn: one square ahead, or two on its first move. It takes one square diagonally ahead.\n- Rook: straight, as far as you like.\n- Bishop: diagonally, as far as you like.\n- Queen: straight or diagonally, as far as you like.\n- Knight: two squares one way and one to the side. Only the knight jumps over other pieces.\n- King: one square any way, never onto a square the other side attacks.\n\n**Check:** when a king is attacked it gets a red frame, and its player must save it on that move. If they can't, it is checkmate.\n\n**Special moves**\n- Castling: click the king, then the square two to its side; the rook comes along. Only if neither has moved, nothing stands between them, and the king isn't in check and doesn't pass an attacked square.\n- En passant (in passing): when a pawn goes two squares and lands beside yours, you may take it as if it had gone one. Only on your very next move.\n- A pawn that reaches the last line becomes a queen, rook, bishop or knight: you choose.\n\n**A draw:** a player who can't move but isn't in check (stalemate), or 50 moves each without a capture or a pawn move.",
+  "safeChecks": [
+    "White has no cell only they can see. If they hold a hand, make those cells visible to White (Specific). Ignore this for games where players don't see their own cards.",
+    "Black has no cell only they can see. If they hold a hand, make those cells visible to Black (Specific). Ignore this for games where players don't see their own cards."
+  ]
+}

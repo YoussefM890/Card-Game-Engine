@@ -5,7 +5,7 @@ import {LevelChoiceComponent} from "../level-choice/level-choice.component";
 
 /**
  * v0.58, the host's settings for the lobby's seats: whether players choose their own (the game's setting to begin with; the
- * host has the last word), and how well the bots play.
+ * host has the last word), and how well the bots play (all of them; each by itself at its seat).
  */
 @Component({
   selector: 'app-seat-settings',
@@ -21,8 +21,8 @@ import {LevelChoiceComponent} from "../level-choice/level-choice.component";
     </label>
     @if (panel(); as panel) {
       <div class="bots-play">
-        <span>Bots play</span>
-        <app-level-choice (picked)="setLevel($event)" [levels]="panel.levels" [value]="panel.newLevel" label="How well the bots play"></app-level-choice>
+        <span>{{ differ() ? 'Set all bots to' : 'Bots play' }}</span>
+        <app-level-choice (picked)="setLevel($event)" [levels]="panel.levels" [value]="differ() ? null : panel.newLevel" label="How well all bots play"></app-level-choice>
       </div>
     }
   `,
@@ -34,6 +34,9 @@ export class SeatSettingsComponent {
   /** The levels bots can have and the one new bots get. */
   protected readonly panel = toSignal(this.signalr.botPanel$, {initialValue: null});
   protected readonly open = computed(() => !!this.room()?.seatsOpen);
+
+  /** Some bot has a level of its own. */
+  protected readonly differ = computed(() => !!this.panel()?.bots.some(bot => bot.level !== this.panel()!.newLevel));
 
   /** Every bot at the table, and the ones still to come. */
   setLevel(level: string) {

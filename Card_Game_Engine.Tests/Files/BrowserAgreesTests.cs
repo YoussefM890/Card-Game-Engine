@@ -30,6 +30,7 @@ public class BrowserAgreesTests
         var service = Client("app/shared/services/sound.service.ts");
         Assert.Equal(SoundCatalog.Events.ToDictionary(s => s.Id, s => s.Name), Names(service, "SOUND_NAMES"));
         Assert.Equal(SoundCatalog.Extra.ToDictionary(s => s.Id, s => s.Name), Names(service, "EXTRA_SOUNDS"));
+        Assert.Equal(SoundCatalog.Moments.ToDictionary(s => s.Id, s => s.Name), Names(service, "CARD_MOMENTS"));
         var set = JsonNode.Parse(Client("assets/sounds/table/set.json"))!["sounds"]!.AsObject();
         Assert.Equal(SoundCatalog.Events.Select(s => s.Id).Order(), set.Select(s => s.Key).Order());
         // (an event without files is silent, or heard as a usual one: sound.service.ts)

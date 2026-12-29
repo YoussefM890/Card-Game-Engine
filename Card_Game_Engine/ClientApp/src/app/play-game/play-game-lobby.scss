@@ -217,31 +217,6 @@
   }
 }
 
-// After "See the table": the result can be opened again
-.win-chip {
-  position: absolute;
-  top: 12px;
-  left: 16px;
-  z-index: 6;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 14px 0 10px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 18px;
-  background: var(--table-chip);
-  color: var(--table-ink);
-  font: 600 13px var(--font-body);
-  cursor: pointer;
-
-  mat-icon {
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
-  }
-}
-
 // ---------- Place as ----------
 .place-as {
   display: flex;
@@ -516,12 +491,6 @@
 
   .place-label {
     flex-basis: auto;
-  }
-
-  .win-chip {
-    top: auto;
-    bottom: 12px;
-    left: 12px;
   }
 }
 

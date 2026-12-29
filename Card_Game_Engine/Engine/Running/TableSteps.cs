@@ -34,6 +34,9 @@ public sealed class TableSteps
     /// <summary>The steps since the last broadcast, in order: only those that changed a cell or a value outside the cards.</summary>
     public IReadOnlyList<TableStep> Pending => _pending;
 
+    /// <summary>v0.61: how the step that runs now shows the cards it puts in order (Sort Cards with a look of its own).</summary>
+    public Looks.MoveLook? Sorting { get; set; }
+
     /// <summary>There were too many steps to watch (see <see cref="Most"/>).</summary>
     public bool TooMany { get; private set; }
 
@@ -49,6 +52,8 @@ public sealed class TableSteps
     /// <summary>An action has run: keeps every cell it changed, as this step left it.</summary>
     public void After(int step)
     {
+        var sorting = Sorting;
+        Sorting = null;
         if (!Watched || TooMany) return;
         var changes = Compare();
         var values = CompareValues();
@@ -56,16 +61,7 @@ public sealed class TableSteps
         // v0.56: steps that play at the same time have one number: one step, from before the first to after the last
         if (_pending.Count > 0 && _pending[^1].Step == step)
         {
-            var joined = _pending[^1].Cells;
-            foreach (var change in changes)
-            {
-                var known = joined.FindIndex(c => c.After.Id == change.After.Id);
-                if (known < 0) joined.Add(change);
-                else joined[known] = joined[known] with { After = change.After };
-            }
-
-            _pending[^1].Values.UnionWith(values);
-            _pending[^1].Now = _values!;
+            _pending[^1] = _pending[^1].With(new TableStep(step, changes, values, _values!, sorting));
             return;
         }
 
@@ -76,7 +72,7 @@ public sealed class TableSteps
             return;
         }
 
-        _pending.Add(new TableStep(step, changes, values, _values!));
+        _pending.Add(new TableStep(step, changes, values, _values!, sorting));
     }
 
     /// <summary>The steps were sent: the next one starts from here.</summary>
@@ -148,7 +144,7 @@ public sealed class TableSteps
     /// <summary>The same cards in the same order, seen by the same people and telling the same values.</summary>
     private static bool Same(GridItem a, GridItem b)
     {
-        if (a.Cards.Count != b.Cards.Count) return false;
+        if (a.Cards.Count != b.Cards.Count || !CardSpots.Same(a.Spots, b.Spots)) return false;
         for (var i = 0; i < a.Cards.Count; i++)
         {
             Card x = a.Cards[i], y = b.Cards[i];
@@ -168,12 +164,23 @@ public sealed class TableSteps
 
 /// <summary>
 /// One step (one action a rule or a player ran), the cells it changed and the values outside the cards it changed (v0.59),
-/// with all of them as the step left them (never changed again).
+/// with all of them as the step left them (never changed again). Sorting: how the cards it puts in order are shown (v0.61; null: the game's way).
 /// </summary>
-public sealed record TableStep(int Step, List<CellChange> Cells, HashSet<(int Variable, int Owner)> Values, VariableStore Now)
+public sealed record TableStep(int Step, List<CellChange> Cells, HashSet<(int Variable, int Owner)> Values, VariableStore Now, Looks.MoveLook? Sorting = null)
 {
-    /// <summary>What the step left (a later action of the same step moves it on).</summary>
-    public VariableStore Now { get; set; } = Now;
+    /// <summary>This step and the next one as one: from before the first to after the last.</summary>
+    public TableStep With(TableStep next)
+    {
+        var joined = Cells.ToList();
+        foreach (var change in next.Cells)
+        {
+            var known = joined.FindIndex(c => c.After.Id == change.After.Id);
+            if (known < 0) joined.Add(change);
+            else joined[known] = joined[known] with { After = change.After };
+        }
+
+        return this with { Cells = joined, Values = Values.Union(next.Values).ToHashSet(), Now = next.Now, Sorting = next.Sorting ?? Sorting };
+    }
 }
 
 /// <summary>A cell before and after a step (copies, never the live cell).</summary>

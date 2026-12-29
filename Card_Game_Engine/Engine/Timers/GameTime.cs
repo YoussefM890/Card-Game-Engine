@@ -19,7 +19,9 @@ public sealed class GameTime
 
     public DateTime Wall => _wall();
 
-    public double Now => _at + (_from is { } from ? Math.Max(0, (_wall() - from).TotalMilliseconds) : 0);
+    public double Now => At(_wall());
+
+    private double At(DateTime wall) => _at + (_from is { } from ? Math.Max(0, (wall - from).TotalMilliseconds) : 0);
 
     public bool Stands => _from == null;
 
@@ -29,8 +31,8 @@ public sealed class GameTime
     /// <summary>The time passes, from that moment on (one in the past: from now on).</summary>
     public void Go(DateTime from)
     {
-        _at = Now;
-        var now = _wall();
+        var now = _wall(); // (asked once: what passed between two looks at the clock would be lost with every change)
+        _at = At(now);
         _from = from > now ? from : now;
     }
 

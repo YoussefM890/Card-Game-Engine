@@ -258,6 +258,7 @@ public static class BoardChanges
             item.Remove("take");
         }
         else item["layout"] = CellLayouts.Name(cards);
+        if (cards != CellLayoutEnum.Scatter) item.Remove("lastCard");
     }
 
     // ---------------------------------------------------------------- the board, read and written
@@ -312,10 +313,12 @@ public static class BoardChanges
             if (area.Starts) start = i;
         }
 
-        return new JsonObject
+        var board = new JsonObject
         {
             ["width"] = width, ["height"] = height, ["startingPosition"] = start, ["players"] = was["players"]?.DeepClone(), ["grid"] = grid,
         };
+        if (was["board"] is { } settings) board["board"] = settings.DeepClone();
+        return board;
     }
 
     // ---------------------------------------------------------------- one seat's place, turned for another

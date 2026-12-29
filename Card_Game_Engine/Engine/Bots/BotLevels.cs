@@ -39,7 +39,7 @@ public sealed class SearchMind : IBotMind
     public bool TakesTime => true;
 
     public Thought Choose(Room room, GameState now, int seat, Judge judge, double share, Random random, CancellationToken stop) =>
-        Thinker.Think(room, now, seat, judge, _budget with { Time = _budget.Time * share }, random, stop);
+        Thinker.Think(room, now, seat, judge, _budget with { Time = _budget.Time * share, Minds = share < 1 ? Math.Min(1, _budget.Minds) : _budget.Minds }, random, stop);
 }
 
 /// <summary>Tries each thing once and does what stands best right after it (<see cref="Greedy"/>).</summary>
@@ -80,7 +80,7 @@ public static class BotLevels
     private static readonly RandomMind AtRandom = new();
 
     /// <summary>In Simulate only the number of pretend games counts; the time is there for a game that is very slow.</summary>
-    private static SearchMind Games(int games) => new(new ThinkingBudget(TimeSpan.FromSeconds(20), games));
+    private static SearchMind Games(int games, int minds = 0) => new(new ThinkingBudget(TimeSpan.FromSeconds(20), games, minds));
 
     /// <summary>For games in which all act at once: on so many guesses of what it doesn't know, in a room at most this long.</summary>
     private static BotWay Guesses(int guesses, int milliseconds) => new(
@@ -94,7 +94,7 @@ public static class BotLevels
         new BotWay(new SearchMind(new ThinkingBudget(TimeSpan.FromMilliseconds(250))), Games(24)), Guesses(24, 100));
 
     public static readonly BotLevel Hard = new("hard", "Hard", "Thinks ahead for about a second before each move.",
-        new BotWay(new SearchMind(new ThinkingBudget(TimeSpan.FromMilliseconds(1000))), Games(96)), Guesses(96, 400));
+        new BotWay(new SearchMind(new ThinkingBudget(TimeSpan.FromMilliseconds(1000), Minds: 4)), Games(96, minds: 1)), Guesses(96, 400));
 
     /// <summary>From the weakest to the strongest, as they are offered.</summary>
     public static readonly IReadOnlyList<BotLevel> All = new[] { Easy, Medium, Hard };

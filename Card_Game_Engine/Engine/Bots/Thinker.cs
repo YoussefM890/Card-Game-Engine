@@ -5,7 +5,9 @@ using Card_Game_Engine.Models.Global.Classes;
 namespace Card_Game_Engine.Engine.Bots;
 
 /// <summary>How long a bot may think about one move: until the time is over or that many pretend games were played.</summary>
-public sealed record ThinkingBudget(TimeSpan Time, int Games = int.MaxValue);
+/// <param name="Minds">v0.61: where nothing is hidden it learns what the others would answer, in so many lines of thought at most beside
+/// each other (<see cref="OpenThinker"/>). 0: it thinks there as everywhere else.</param>
+public sealed record ThinkingBudget(TimeSpan Time, int Games = int.MaxValue, int Minds = 0);
 
 /// <summary>What came out of thinking: the choice, and how each option did (for the lab, the tests and the panel).</summary>
 /// <param name="Wait">0: do it now. Above it: in this part of what may be so (up to 1) the seat would stand worse by it,
@@ -48,6 +50,9 @@ public static class Thinker
         }
 
         if (options.Count <= 1) return new Thought(options.FirstOrDefault(), options.Select(o => (o, 0.5, 0)).ToList(), 0);
+
+        if (budget.Minds > 0 && Guess.Deal(game.Room, seat, now.Memory, new Random(0)).Nothing)
+            return OpenThinker.Think(room, now, seat, judge, options, budget, watch, random, stop);
 
         var looks = new Looks(options.Count);
         // (in any order: when the time is too short to try them all, it isn't always the same ones that are left out)

@@ -1,14 +1,14 @@
-import {ChangeDetectorRef, Component, Input, OnInit, computed, input, output, inject, viewChildren} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit, computed, input, output, inject, viewChildren} from '@angular/core';
 import {toSignal} from "@angular/core/rxjs-interop";
 import {map} from "rxjs";
 import {CellNames, ThemeService} from "../../shared/services/theme.service";
-import {Slot, TableName, plateNames, tableNames} from "./cell-names";
+import {TableName, plateNames, tableNames} from "./cell-names";
 import {cellAreas} from "../../shared/functions/cell-areas";
 import {CardComponent} from "../card/card.component";
 import {looksEmpty} from "../card/card-visuals";
 import {CellCardsComponent} from "../cell-cards/cell-cards.component";
 import {Facing} from "../cell-cards/cell-layouts";
-import {BoardTracks, isAcross} from "../../shared/functions/board-size";
+import {BoardTracks, cardOutline, closeCells, isAcross, standsClose} from "../../shared/functions/board-size";
 import {MatGridListModule} from "@angular/material/grid-list";
 import {NgStyle} from "@angular/common";
 
@@ -17,7 +17,9 @@ import {NgStyle} from "@angular/common";
 import {GridDisplayMode} from './namespace/enums/gird-display-mode';
 import {GridItem} from "../../play-game/namespace/classes/grid-item";
 import {CssStyle} from "../../shared/models/classes/css-style";
-import {pileEdge} from "../../shared/card-moves/pile";
+import {edgeOf} from "../../shared/card-moves/pile";
+
+const NONE_CLOSE = new Map<number, string>();
 
 @Component({
   selector: 'app-grid',
@@ -28,13 +30,16 @@ import {pileEdge} from "../../shared/card-moves/pile";
     NgStyle,
   ],
   templateUrl: './grid.component.html',
-  styleUrls: ['./grid.component.scss', './grid-table.component.scss']
+  styleUrls: ['./grid.component.scss', './grid-table.component.scss'],
+  // v0.61: looked through only when it is given something new (never change a thing it was given in place): a game that goes on
+  // by itself had a big board looked through eight times a step
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class GridComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   GridDisplayMode = GridDisplayMode;
-  readonly pileEdge = pileEdge;
+  readonly edgeOf = edgeOf;
   readonly rows = input<number>(7);
   readonly cols = input<number>(12);
   readonly displayCellIndex = input<boolean>(false);
@@ -96,19 +101,18 @@ export class GridComponent implements OnInit {
    */
   readonly tracks = input<BoardTracks | null>(null);
 
-  /** The grid's columns and rows. With tracks, the rows alternate with their gaps (row r is grid line 2r - 1). */
+  /** The grid's columns and rows. With tracks, both alternate with their gaps (row r is grid line 2r - 1, and so is column r). */
   readonly template = computed(() => {
     const t = this.tracks();
     if (!t) return {'grid-template-columns': `repeat(${this.cols()}, 1fr)`, 'grid-template-rows': `repeat(${this.rows()}, 1fr)`};
     const px = (n: number) => `${n.toFixed(2)}px`;
-    const rows = t.rows.flatMap((size, i) => i < t.rowGaps.length ? [px(size), px(t.rowGaps[i])] : [px(size)]);
+    const lines = (sizes: number[], gaps: number[]) => sizes.flatMap((size, i) => i < gaps.length ? [px(size), px(gaps[i])] : [px(size)]).join(' ');
     return {
-      'grid-template-columns': t.columns.map(px).join(' '),
-      'grid-template-rows': rows.join(' '),
-      'column-gap': px(t.colGap),
+      'grid-template-columns': lines(t.columns, t.colGaps),
+      'grid-template-rows': lines(t.rows, t.rowGaps),
       '--unit-w': px(t.unitWidth),
       '--unit-h': px(t.unitHeight),
-      ...(t.cardHeight ? {'--card-h': px(t.cardHeight)} : {}),
+      ...(t.cardHeight ? {'--card-h': px(t.pileHeight || t.cardHeight)} : {}),
     };
   });
   private readonly spread = viewChildren(CellCardsComponent);
@@ -156,12 +160,14 @@ export class GridComponent implements OnInit {
   private lastNames: TableName[] = [];
 
   /**
-   * The table's cell names as they are to be drawn now. The board changes its cells in place, so this is worked
-   * out on every look; the same list is handed back while nothing changed, so the names aren't drawn anew.
+   * The table's cell names as they are to be drawn now. The same list is handed back while nothing changed, so the names
+   * aren't drawn anew.
    */
   names(): TableName[] {
     const choice = this.cellNames();
-    const room = {slot: (cell: GridItem) => this.slotOf(cell), insideOnly: choice === 'empty'};
+    const t = this.tracks();
+    const room = {slot: (cell: GridItem) => t && cardOutline(t, cell), insideOnly: choice === 'empty',
+      noneUnder: t && standsClose(t.gaps.height) ? (row: number) => !t.openUnder?.[row - 1] : undefined};
     const all = choice === 'off' ? [] : tableNames(this.grid(), this.rows(), this.cols(), false, room);
     // With plates, the hands' names are the plates' (the pass and card slots keep theirs)
     const plated = this.plates() ? new Set(plateNames(this.grid(), this.rows(), this.cols()).map(n => n.key)) : null;
@@ -173,14 +179,14 @@ export class GridComponent implements OnInit {
     return this.lastNames;
   }
 
-  /** The card-shaped outline of a cell as the styles draw it (.sized, .one-size); null: it fills the cell. */
-  private slotOf(cell: GridItem): Slot | null {
-    const t = this.tracks(), area = cell.area;
-    if (!t || !area || cell.cards || (this.isMerged(cell) && !t.cardHeight)) return null;
-    const over = (sizes: number[], from: number, span: number, gap: (i: number) => number) =>
-      sizes.slice(from, from + span).reduce((sum, size, i) => sum + size + (i ? gap(from + i - 1) : 0), 0);
-    const height = Math.min(over(t.rows, area.row - 1, area.rows, i => t.rowGaps[i] ?? 0), t.cardHeight || t.unitHeight);
-    return {height, width: Math.min(over(t.columns, area.col - 1, area.cols, () => t.colGap), height * 0.75)};
+  /**
+   * v0.61: the cells that stand close to others, and on which sides; at the usual gaps there are none.
+   */
+  closeOnes(): Map<number, string> {
+    const t = this.tracks();
+    if (!t || !(standsClose(t.gaps.width) || standsClose(t.gaps.height))) return NONE_CLOSE;
+    return new Map([...closeCells(t, this.grid() ?? [], this.rows(), this.cols())].map(([id, sides]) =>
+      [id, ['close', ...[...sides.close].map(side => 'by-' + side), ...[...sides.touches].map(side => 'at-' + side)].join(' ')]));
   }
 
   ngOnInit(): void {
@@ -243,6 +249,15 @@ export class GridComponent implements OnInit {
   }
 
   /**
+   * Builder preview: the shape of a merged cell. The single squares give the rows their height; on a board without any (v0.61)
+   * the merged cells do, or it would be a flat strip.
+   */
+  indexShape(value: number): string | null {
+    const {areas, covered} = this.builderAreas(), area = areas.get(value);
+    return area && areas.size + covered.size === this.cols() * this.rows() ? `${3 * area.cols} / ${4 * area.rows}` : null;
+  }
+
+  /**
    * Which way a cell's cards face: towards the middle of the table as seen on this screen (the grid is already
    * turned for the viewer), so the other players' hands are held towards the table like real hands.
    */
@@ -255,18 +270,18 @@ export class GridComponent implements OnInit {
   }
 
   areaRow(item: GridItem): string | null {
-    return item.area ? this.rowLines(item.area.row, item.area.rows) : null;
+    return item.area ? this.gridLines(item.area.row, item.area.rows) : null;
   }
 
-  /** The grid lines of rows `row` (1-based) to `row + span - 1`: with tracks, each row has its gap track after it. */
-  rowLines(row: number, span: number): string {
-    return this.tracks() ? `${2 * row - 1} / span ${2 * span - 1}` : `${row} / span ${span}`;
+  /** The grid lines of the rows or columns `first` (1-based) to `first + span - 1`: with tracks, each has its gap track after it. */
+  private gridLines(first: number, span: number): string {
+    return this.tracks() ? `${2 * first - 1} / span ${2 * span - 1}` : `${first} / span ${span}`;
   }
 
-  /** A cell name's rows ("2 / span 1", cell-names.ts) as grid lines. */
-  nameRow(rows: string): string {
-    const [start, span] = rows.split('/ span').map(n => parseInt(n, 10));
-    return this.rowLines(start, span);
+  /** A cell name's rows or columns ("2 / span 1", cell-names.ts) as grid lines. */
+  nameLines(area: string): string {
+    const [start, span] = area.split('/ span').map(n => parseInt(n, 10));
+    return this.gridLines(start, span);
   }
 
   /** Whether a cell's cards lie in a row across it or sideways, from the board (the same on every screen). */
@@ -287,7 +302,7 @@ export class GridComponent implements OnInit {
   }
 
   areaCol(item: GridItem): string | null {
-    return item.area ? `${item.area.col} / span ${item.area.cols}` : null;
+    return item.area ? this.gridLines(item.area.col, item.area.cols) : null;
   }
 
   range(n: number): number[] {

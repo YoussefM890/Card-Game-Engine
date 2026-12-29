@@ -34,6 +34,23 @@ public class NameCompletionTests
         Assert.DoesNotContain("Score", found); // a player's
     }
 
+    /// <summary>v0.61: after a cell the ways from it, and in their brackets the directions and how far.</summary>
+    [Fact]
+    public void A_cell_offers_where_it_leads()
+    {
+        foreach (var way in new[] { "up", "down_left", "go", "path", "row", "exists", "top" }) Assert.Contains(way, At("cell(4)."));
+        Assert.Contains("up", At("me.Hand.up(2)."));
+        Assert.Contains("first", At("me.Hand.path(up)."));
+        Assert.Contains("top", At("me.Hand.path(up, until c => c."));
+        Assert.Equal(new[] { "until c => ", "while c => ", "edge" }, At("me.Hand.down("));
+        Assert.Contains("left", At("me.Hand.path(up, "));
+        Assert.Contains("around", At("me.Hand.path("));
+        Assert.DoesNotContain("around", At("me.Hand.go("));
+        Assert.Contains("left", At("me.Hand.path(up, le"));
+        Assert.Contains("game", At("me.Hand.go(ga")); // a direction can come from a variable
+        Assert.Empty(At("me.Hand.cards.take("));
+    }
+
     [Fact]
     public void What_is_typed_narrows_it_and_the_range_is_the_word()
     {

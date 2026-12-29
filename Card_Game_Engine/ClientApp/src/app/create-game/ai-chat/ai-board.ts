@@ -7,6 +7,7 @@ import {placeCells, rotateGrid} from "../../shared/services/signalr.functions";
 import {PerspectiveEnum, RotationsNeeded} from "../namespace/enums/perspective.enum";
 import {GridItem} from "../namespace/classes/grid-item";
 import {LAYOUT_CHOICES} from "../../_reusable-components/cell-cards/cell-layouts";
+import {BoardSettings, normalizeBoard} from "../../shared/functions/board-size";
 
 export interface BoardSeat {
   id: number;
@@ -43,6 +44,8 @@ export interface MadeBoard {
   grid: Record<string, any>;
   /** The cell the cards start on. */
   startingPosition: number;
+  /** v0.61: what the person set for the whole board on the Board page (its gaps, fill the table). */
+  board?: BoardSettings | null;
   /** What the AI wrote for it (one player's side and the middle); none once it was changed by hand. */
   plan?: any;
   /** The person edited it by hand. */
@@ -80,6 +83,8 @@ export interface AcceptedBoard {
   grid: Record<string, any>;
   players: BoardSeat[];
   startingPosition: number;
+  /** v0.61: its settings: they stay as the person set them. */
+  board?: BoardSettings | null;
   /** What the person did to it by hand, for the AI. */
   added: string[];
   gone: string[];
@@ -128,13 +133,14 @@ export function boardOnly(board: MadeBoard): any {
   return {
     name: '', width: board.width, height: board.height, startingPosition: board.startingPosition, grid: structuredClone(board.grid),
     players: board.players.map(p => ({...p, description: ''})), rules: [], startingDeck: [], manualTriggers: [],
+    ...(board.board ? {board: {...board.board}} : {}),
   };
 }
 
 /** A board as the engine takes it. */
 export function boardFile(board: MadeBoard): any {
-  const {width, height, grid, players, startingPosition} = board;
-  return {width, height, grid, players, startingPosition};
+  const {width, height, grid, players, startingPosition, board: settings} = board;
+  return {width, height, grid, players, startingPosition, ...(settings ? {board: settings} : {})};
 }
 
 export function accepted(board: MadeBoard): AcceptedBoard {
@@ -150,10 +156,10 @@ const sameWords = (a: string, b: string) => a.trim().toLowerCase() === b.trim().
 
 /** How a cell looks, in one string: who sees it and how its cards lie. */
 const look = (c: any) => JSON.stringify([c?.visibility ?? null, [...c?.visibleTo ?? []].sort(), [...c?.visibleToTeams ?? []].sort(),
-  c?.layout || 'pile', c?.take || 'top', !!c?.reorder, c?.outline || 'auto', c?.shownWhen || '']);
+  c?.layout || 'pile', c?.lastCard || 'middle', c?.take || 'top', !!c?.reorder, c?.outline || 'auto', c?.shownWhen || '']);
 
 /** A board of a game file (edited by hand, or changed by the engine) as the card draws it and the steps after use it. */
-export function madeFrom(board: { width: number, height: number, grid: Record<string, any>, players: BoardSeat[], startingPosition: number },
+export function madeFrom(board: { width: number, height: number, grid: Record<string, any>, players: BoardSeat[], startingPosition: number, board?: BoardSettings | null },
                          name: string, hand?: ByHand): MadeBoard {
   const cells: BoardCell[] = Object.entries(board.grid).filter(([, c]) => !c.unused && (c.label?.trim() || c.mergeTo != null))
     .map(([key, c]) => {
@@ -174,7 +180,7 @@ const all = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])];
 
 /** A board edited on the Board page, as a board of its own (what was done by hand or asked for before stays known). */
 export function boardByHand(edited: AcceptedBoard, was: MadeBoard, name: string): MadeBoard {
-  const {width, height, grid, players, startingPosition, added, gone} = edited;
+  const {width, height, grid, players, startingPosition, board, added, gone} = edited;
   // A cell as it is now: by its label, else the one in its place (it was renamed)
   const now = (c: BoardCell) => Object.values(grid).find(n => n.label && sameWords(n.label, c.label))
     ?? (width === was.width && !gone.includes(c.label) ? grid[c.id] : undefined);
@@ -184,7 +190,7 @@ export function boardByHand(edited: AcceptedBoard, was: MadeBoard, name: string)
     return cell && now(cell)?.label?.trim() || l;
   });
   return {
-    ...madeFrom({width, height, grid, players, startingPosition}, name, {
+    ...madeFrom({width, height, grid, players, startingPosition, board}, name, {
       added: all(called(was.hand?.added), added), gone: all(was.hand?.gone, gone), looks: all(all(called(was.hand?.looks), looks), added),
     }), asked: called(was.asked),
   };
@@ -208,7 +214,7 @@ export function asAskedFrom(board: MadeBoard, was: MadeBoard): MadeBoard {
 
 /** Whether two boards are the same to look at, whatever their names. */
 export function sameBoard(a: MadeBoard, b: MadeBoard): boolean {
-  const seen = (board: MadeBoard) => JSON.stringify([board.width, board.height, board.startingPosition,
+  const seen = (board: MadeBoard) => JSON.stringify([board.width, board.height, board.startingPosition, normalizeBoard(board.board),
     [...board.cells].sort((x, y) => x.id - y.id).map(c => [c.id, c.columns, c.rows, c.label.trim().toLowerCase(), look(board.grid[c.id])])]);
   return seen(a) === seen(b);
 }
@@ -242,7 +248,7 @@ const named = (cell: GridItem) => !cell.unused && !!cell.label?.trim();
  * The Board page's board compared with the one that was suggested, by the cells' labels: what has no cell any more and
  * what is new. A cell in the same place with another label was renamed: it is neither.
  */
-export function editedBoard(form: { width: number, height: number, grid: Record<string, GridItem>, players: any[], startingPosition?: number },
+export function editedBoard(form: { width: number, height: number, grid: Record<string, GridItem>, players: any[], startingPosition?: number, board?: BoardSettings | null },
                             was: MadeBoard): AcceptedBoard {
   const inside = Object.entries(form.grid ?? {}).filter(([id, cell]) => +id < form.width * form.height && cell);
   // A square under a merged cell is part of it: what it said before does not count
@@ -268,7 +274,7 @@ export function editedBoard(form: { width: number, height: number, grid: Record<
   return {
     width: form.width, height: form.height, grid: structuredClone(grid),
     players: (form.players ?? []).map(p => ({id: p.id, role: p.role, perspective: p.perspective})),
-    startingPosition: covered.get(start) ?? start, added: added.map(n => n.label), gone: gone.map(c => c.label), kept: [],
+    startingPosition: covered.get(start) ?? start, board: normalizeBoard(form.board), added: added.map(n => n.label), gone: gone.map(c => c.label), kept: [],
   };
 }
 
@@ -343,13 +349,15 @@ export function boardForBuild(board: AcceptedBoard, code?: string): string {
   const start = board.grid[board.startingPosition]?.label;
   const cards = start ? `The cards start on "${start}"` : `The cards start on cell ${board.startingPosition}`;
   if (code) {
-    return head + cards + ': say so in your deck line (`starts_at=`) and deal from there.\n' + 'These lines stand in front of your code, so its players and cells are there: use them by name. Leave out board(...), ' +
-      'the players and every Cell(...), except to change who sees a cell or how its cards are drawn (then send that ' +
+    return head + cards + ': say so in your deck line (`starts_at=`) and deal from there.\n' + 'These lines stand in front of your code, so its players and cells are there: use them by name. Leave out board(...) ' +
+      '(send its line again, with the same rows and columns, only for a setting of the whole table: gap_width=0, gap_height=0 when the ' +
+      'squares are to touch), the players and every Cell(...), except to change who sees a cell or how its cards are drawn (then send that ' +
       'cell\'s whole line, in the same place). Start with game("Name").\n\n```python\n' + code.trim() + '\n```' + (byHand ? '\n\n' + byHand : '');
   }
   return head + cards + ` ("startingPosition": ${board.startingPosition}, put in by the app): deal from there.\n` + 'Leave "width", "height" and "players" out of your JSON (keep "players" only to give each its "teamId"), and "grid" ' +
     'too, except to change who sees a cell or how its cards are drawn: {"12": {"visibility": 3, "layout": "row"}}. ' +
-    'Leave the Cells table out of your reply. The rules use these cells by number:\n\n' + cells.join('\n') +
+    'Leave the Cells table out of your reply. A setting of the whole table goes in "board": {"gapWidth": 0, "gapHeight": 0} when the ' +
+    'squares are to touch. The rules use these cells by number:\n\n' + cells.join('\n') +
     '\n\nAs the app has it:\n```json\n' + JSON.stringify({width: board.width, height: board.height, players: board.players, grid: board.grid}) + '\n```' +
     (byHand ? '\n\n' + byHand : '');
 }

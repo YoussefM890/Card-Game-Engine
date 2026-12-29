@@ -2,6 +2,7 @@ import {computed, signal} from "@angular/core";
 import {SuitEnum} from "../../create-game/namespace/enums/suit.enum";
 import {ShownValue} from "../../shared/card-values/model";
 import {isThere} from "../../shared/card-values/settings";
+import {cardsOnTable} from "../../shared/card-moves/pile";
 import {contrastOf, isColor, READABLE} from "../../shared/table-look/table-look";
 
 /** The bits of a card its picture needs. */
@@ -89,7 +90,7 @@ export function nameShown(card: CardLook, pictures: GamePictures = gamePictures(
   return card.showName ?? pictures.showName;
 }
 
-/** The table shows through this card where it shows nothing: what lies under it must not be seen there. */
+/** The table shows through this card where it shows nothing. On a neat pile (v0.61) the card under it does, which the server then sends (Engine/Cells/SeeThrough). */
 export function isSeeThrough(card: CardLook & { isFaceUp?: boolean }, playerPickedBack: boolean, pictures: GamePictures = gamePictures()): boolean {
   return (card.isFaceUp ? behindFace(card, pictures) : ownBackOf(pictures, playerPickedBack)?.behind) === NOTHING_BEHIND;
 }
@@ -298,8 +299,8 @@ export function ownBackOf(pictures: GamePictures, playerPickedBack: boolean): Ow
 }
 
 /** Nothing in a cell says that cards lie there: there are none, or only ones nobody sees (face down in such a game, or an empty face with nothing behind it). */
-export function looksEmpty(cell: { topCard?: LyingLook | null, cards?: LyingLook[] | null, count?: number | null }): boolean {
-  const cards = cell.cards?.length ? cell.cards : cell.topCard ? [cell.topCard] : [];
+export function looksEmpty(cell: { topCard?: LyingLook | null, cards?: LyingLook[] | null, under?: LyingLook[] | null, count?: number | null }): boolean {
+  const cards = cardsOnTable(cell);
   return cards.length ? cards.every(card => shownAlone(card, false) === 'nothing') : !cell.count;
 }
 

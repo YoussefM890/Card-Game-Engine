@@ -48,7 +48,7 @@ public class CheckPlacesTests
         var game = JsonSerializer.Deserialize<global::CreateGame>(File.ReadAllText(Path.Combine(LibraryGamesTests.Folder(), name + ".json")),
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
         var pages = new[] { "rules", "manualTriggers", "permissions", "variables", "tests", "functions", "tables", "grid", "startingPosition",
-            "players", "teams", "cardColumns", "startingDeck" };
+            "players", "teams", "cardColumns", "cardShows", "startingDeck" };
         foreach (var check in GameChecker.Check(game).Where(c => c.At != null))
             Assert.Contains(check.At!.Split('/')[1], pages);
     }

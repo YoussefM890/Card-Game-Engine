@@ -15,7 +15,8 @@
       "pictures/war-2.webp",
       "pictures/war-3.webp"
     ],
-    "added": "2026-12-03"
+    "added": "2026-12-03",
+    "updated": "0.60"
   },
   {
     "id": "crown-sabotage",
@@ -35,7 +36,8 @@
       "pictures/crown-sabotage-2.webp",
       "pictures/crown-sabotage-3.webp"
     ],
-    "added": "2026-12-03"
+    "added": "2026-12-03",
+    "updated": "0.60"
   },
   {
     "id": "blackjack",
@@ -51,7 +53,8 @@
     "pictures": [
       "pictures/blackjack-1.webp"
     ],
-    "added": "2026-12-03"
+    "added": "2026-12-03",
+    "updated": "0.60"
   },
   {
     "id": "beggar-my-neighbour",
@@ -69,7 +72,8 @@
       "pictures/beggar-my-neighbour-2.webp",
       "pictures/beggar-my-neighbour-3.webp"
     ],
-    "added": "2026-12-03"
+    "added": "2026-12-03",
+    "updated": "0.60"
   },
   {
     "id": "hearts",
@@ -88,7 +92,8 @@
       "pictures/hearts-2.webp",
       "pictures/hearts-3.webp"
     ],
-    "added": "2026-12-03"
+    "added": "2026-12-03",
+    "updated": "0.60"
   },
   {
     "id": "spades",
@@ -108,7 +113,8 @@
       "pictures/spades-2.webp",
       "pictures/spades-3.webp"
     ],
-    "added": "2026-12-03"
+    "added": "2026-12-03",
+    "updated": "0.61"
   },
   {
     "id": "old-maid",
@@ -128,7 +134,8 @@
       "pictures/old-maid-2.webp",
       "pictures/old-maid-3.webp"
     ],
-    "added": "2026-12-03"
+    "added": "2026-12-03",
+    "updated": "0.60"
   },
   {
     "id": "crazy-eights",
@@ -147,7 +154,8 @@
       "pictures/crazy-eights-2.webp",
       "pictures/crazy-eights-3.webp"
     ],
-    "added": "2026-12-04"
+    "added": "2026-12-04",
+    "updated": "0.60"
   },
   {
     "id": "go-fish",
@@ -166,7 +174,8 @@
       "pictures/go-fish-2.webp",
       "pictures/go-fish-3.webp"
     ],
-    "added": "2026-12-04"
+    "added": "2026-12-04",
+    "updated": "0.60"
   },
   {
     "id": "mau",
@@ -185,7 +194,8 @@
       "pictures/mau-2.webp",
       "pictures/mau-3.webp"
     ],
-    "added": "2026-12-05"
+    "added": "2026-12-05",
+    "updated": "0.60"
   },
   {
     "id": "mau-stack",
@@ -204,7 +214,8 @@
       "pictures/mau-stack-2.webp",
       "pictures/mau-stack-3.webp"
     ],
-    "added": "2026-12-06"
+    "added": "2026-12-06",
+    "updated": "0.60"
   },
   {
     "id": "chkobba",
@@ -223,7 +234,8 @@
       "pictures/chkobba-2.webp",
       "pictures/chkobba-3.webp"
     ],
-    "added": "2026-12-07"
+    "added": "2026-12-07",
+    "updated": "0.60"
   },
   {
     "id": "rummy-51",
@@ -243,7 +255,8 @@
       "pictures/rummy-51-2.webp",
       "pictures/rummy-51-3.webp"
     ],
-    "added": "2026-12-09"
+    "added": "2026-12-09",
+    "updated": "0.60"
   },
   {
     "id": "in-sync",
@@ -263,6 +276,107 @@
       "pictures/in-sync-2.webp",
       "pictures/in-sync-3.webp"
     ],
-    "added": "2026-12-10"
+    "added": "2026-12-10",
+    "updated": "0.60"
+  },
+  {
+    "id": "chess",
+    "file": "chess.json",
+    "title": "Chess",
+    "description": "The classic game for two, with pieces and squares made of cards. Click one of your pieces and every square it can go to lights up. Castling, en passant and pawns that become a queen, rook, bishop or knight are all in it. Trap the other king to win.",
+    "players": 2,
+    "teams": 0,
+    "tags": [
+      "board",
+      "own cards"
+    ],
+    "pictures": [
+      "pictures/chess-1.webp",
+      "pictures/chess-2.webp",
+      "pictures/chess-3.webp"
+    ],
+    "added": "2026-12-29",
+    "updated": "0.61"
+  },
+  {
+    "id": "snake",
+    "file": "snake.json",
+    "title": "Snake",
+    "description": "The old phone game for one. Turn the snake with four arrows and eat the apples: every apple makes it one square longer, and 100 apples win. Don't run into a wall or into yourself. Choose at the start how fast the snake is, and whether the walls end the game or lead to the other side.",
+    "players": 1,
+    "teams": 0,
+    "tags": [
+      "speed",
+      "solo",
+      "own cards",
+      "options at the start"
+    ],
+    "pictures": [
+      "pictures/snake-1.webp",
+      "pictures/snake-2.webp",
+      "pictures/snake-3.webp"
+    ],
+    "added": "2026-12-29",
+    "updated": "0.61"
+  },
+  {
+    "id": "four-in-a-row",
+    "file": "four-in-a-row.json",
+    "title": "Four in a Row",
+    "description": "A quick game for two that everybody knows after one minute. Click a column and your disc falls to the lowest empty square. The first with four discs in a row wins: across, down or diagonally.",
+    "players": 2,
+    "teams": 0,
+    "tags": [
+      "board",
+      "own cards"
+    ],
+    "pictures": [
+      "pictures/four-in-a-row-1.webp",
+      "pictures/four-in-a-row-2.webp",
+      "pictures/four-in-a-row-3.webp"
+    ],
+    "added": "2026-12-29",
+    "updated": "0.61"
+  },
+  {
+    "id": "aim-test",
+    "file": "aim-test.json",
+    "title": "Aim Test",
+    "description": "How fast can you click? Targets light up anywhere on the table: hit as many as you can in 15, 30 or 60 seconds, or play until 3 got away. Alone, or a race for two to four players: everybody sees the same targets, and the first click gets it. Choose at the start how many targets are there at the same time.",
+    "players": 1,
+    "teams": 0,
+    "tags": [
+      "speed",
+      "solo",
+      "own cards",
+      "options at the start"
+    ],
+    "pictures": [
+      "pictures/aim-test-1.webp",
+      "pictures/aim-test-2.webp",
+      "pictures/aim-test-3.webp"
+    ],
+    "added": "2026-12-29",
+    "updated": "0.61",
+    "playersMax": 4
+  },
+  {
+    "id": "xo",
+    "file": "xo.json",
+    "title": "XO",
+    "description": "Three in a row, the game everybody starts with. One is X, the other is O, and you take turns marking one of nine squares. The first with three marks in a row wins: across, down or corner to corner.",
+    "players": 2,
+    "teams": 0,
+    "tags": [
+      "board",
+      "own cards"
+    ],
+    "pictures": [
+      "pictures/xo-1.webp",
+      "pictures/xo-2.webp",
+      "pictures/xo-3.webp"
+    ],
+    "added": "2026-12-29",
+    "updated": "0.61"
   }
 ]

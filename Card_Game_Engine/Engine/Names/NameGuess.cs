@@ -117,12 +117,18 @@ public sealed class NameGuess
     /// <param name="takes">What the box takes: number, condition, text, player, players, cells, cards, spots, effectText (null: not told).</param>
     /// <param name="locals">A function's inputs and names, when the field is one of its formulas.</param>
     /// <param name="table">The table whose cell (or column formula) the field is, if it is one: a name there may be a column of it.</param>
+    /// <param name="chance">v0.61: the box may ask chance, so random may be what was meant ("Did you mean").</param>
     public static List<MissingName> Missing(JsonObject game, string? text, string? takes = null, IEnumerable<string>? locals = null,
-        string? table = null)
+        string? table = null, bool chance = false)
     {
         if (string.IsNullOrWhiteSpace(text)) return new();
-        return new NameGuess(game, takes, locals, table).Find(text);
+        return new NameGuess(game, takes, locals, table) { _chance = chance }.Find(text);
     }
+
+    private bool _chance;
+
+    /// <summary>What may be meant here: random only where the box may ask chance.</summary>
+    private bool Fits(string word) => _chance || word != "random";
 
     private List<MissingName> Find(string text)
     {
@@ -434,7 +440,7 @@ public sealed class NameGuess
             .Concat(Expression.BuiltInMembers.Select(m => new CloseName("word", m, null)));
         var preferred = candidates.FirstOrDefault()?.Kind ?? NameKinds.Variable;
         var near = CloseNames.Nearest(written, names, c => c.Name, c => c.Kind == preferred);
-        return new(written, name.Start, name.End, "member", near, other, Sure(candidates, near));
+        return new(written, name.Start, name.End, "member", near.Where(n => n.Kind != "word" || Fits(n.Name)).ToList(), other, Sure(candidates, near));
     }
 
     /// <summary>X(...): a function of the game's own, its inputs read from what is written between the brackets.</summary>
@@ -459,7 +465,7 @@ public sealed class NameGuess
             candidates.Add(new(NameKinds.Function, null, Describe(NameKinds.Function, draft, null), false, draft)); // it needs its formula
         }
 
-        return new(written, name.Start, name.End, "call", near.Select(n => new CloseName(NameKinds.Function, n.Name, null)).ToList(),
+        return new(written, name.Start, name.End, "call", near.Where(n => n.Own || Fits(n.Name)).Select(n => new CloseName(NameKinds.Function, n.Name, null)).ToList(),
             other, candidates);
     }
 

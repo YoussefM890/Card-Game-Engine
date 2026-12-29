@@ -25,11 +25,11 @@ import {SoundService} from '../../services/sound.service';
           Show the card I point at fully
         </mat-slide-toggle>
         <small class="help">In a hand, row or column of overlapping cards, the card under your pointer is drawn over its neighbours so you see all of it.</small>
-        <mat-slide-toggle (change)="setCardZoom($event.checked)" [checked]="choice.cardZoom !== false">
+        <mat-slide-toggle (change)="setCardZoom($event.checked)" [checked]="cardZoom" [disabled]="zoomOffHere">
           Zoom the card I rest on or hold
         </mat-slide-toggle>
         <small class="help">{{ cardZoomHelp() }}</small>
-        @if (choice.cardZoom !== false) {
+        @if (cardZoom) {
           <label class="zoom-after">
             <span>With the mouse, after {{ zoomAfter }} s</span>
             <input (input)="setZoomAfter($event)" [max]="ZOOM_AFTER.max" [min]="ZOOM_AFTER.min" [value]="zoomAfter" step="0.1" type="range">
@@ -262,8 +262,18 @@ export class AppearanceSettingsComponent {
     this.choice = this.themeService.playerChoice;
   }
 
+  /** v0.61: the game at the table has the big card off: said in place, and the player's own choice waits for other games. */
+  get zoomOffHere(): boolean {
+    return this.themeService.current.cardZoomOffHere;
+  }
+
+  get cardZoom(): boolean {
+    return this.themeService.current.cardZoom;
+  }
+
   cardZoomHelp(): string {
-    return this.choice.cardZoom !== false
+    if (this.zoomOffHere) return `This game has it off. In other games it is ${this.choice.cardZoom !== false ? 'on' : 'off'}, as you left it.`;
+    return this.cardZoom
       ? 'Rest the mouse on a card, or hold it with a finger, to see it big. A very small card shows only its first two values: the big one shows them all.'
       : "Cards stay as they are. A very small card shows only its first two values, and you can't see its others while this is off.";
   }

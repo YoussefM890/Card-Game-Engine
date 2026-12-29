@@ -12,7 +12,7 @@ import {PickingView} from "./picking";
 import {Refusal} from "./early-move";
 import {EffectName} from "../../../shared/effects/library";
 import {Ends} from "../../../shared/effects/timing";
-import {VoteGiven} from "../../../shared/models/classes/game-message";
+import {GameMessage, VoteGiven} from "../../../shared/models/classes/game-message";
 
 export enum CardMotionKind {
   Move = 0,
@@ -83,6 +83,12 @@ export interface CardMotion {
   lands?: number;
   /** The sound the step names, heard instead of the usual one of its look. */
   sound?: string | null;
+  /** v0.61: how it is shown, the step's own way or the game's (shared/card-moves/animations.ts, SHOWN; 0 or left out: as usual). */
+  animation?: number;
+  /** v0.61: a card that glides: so many ms until the timer comes again that made it move (0 or left out: no timer did). */
+  glideMs?: number;
+  /** v0.61: it is heard with the deal it belongs to, not by itself. */
+  hushed?: boolean;
   /** Which action of the step made it, when several play at the same time. */
   part?: number;
   /** The cell it leaves shows its cards one by one; or it is a pile with cards left under those that went. */
@@ -97,11 +103,12 @@ export interface CardMotion {
   effect?: EffectView | null;
 }
 
-/** A cell's cards as this viewer sees them: the same three fields as on the board (GridItem). */
+/** A cell's cards as this viewer sees them: the same fields as on the board (GridItem). */
 export interface CellCards {
   id: number;
   topCard?: Card | null;
   cards?: Card[] | null;
+  under?: Card[] | null;
   count?: number;
 }
 
@@ -110,8 +117,13 @@ export interface TableStepView {
   step: number;
   cells: CellCards[];
   sorted: boolean;
+  /** v0.61: how those cards are shown (as CardMotion.animation), and what is heard then. */
+  sorting?: number;
+  sortSound?: string | null;
   /** How long the board gives the values changing on its cards before it goes on, in ms at normal speed (0: none change). */
   values?: number;
+  /** v0.61: values on its cards change: once the cards have landed, also when nothing waits for it. */
+  valuesChange?: boolean;
   /** v0.56: hands dealt from nothing in this step: their cards make room for each other as they come. */
   opens?: number[] | null;
   /** v0.59: the values outside the cards (scores, plates, the scoreboard) this step changed. */
@@ -202,9 +214,12 @@ export class Game {
   variantId?: string // the variant the room plays ("" = the game itself)
   variantsLabel?: string | null // what the choice is called ("Players")
   hasHowToPlay?: boolean // v0.54: the game says how it is played (the words are asked for when opened)
+  banner?: GameMessage | null // v0.61: what stands at the top of this viewer's table (without words: it was cleared; none: there was none)
+  said?: number // v0.61: the number of the last message that counts: one after it was taken back (Undo)
   question?: QuestionView | null // v0.41: the question the rules wait on (Ask), as this viewer sees it
   timers?: TimerView[] // v0.60: the game's timers
   clocks?: ClockView[] // v0.60: the started ones, with what was left when this was sent
+  goesOn?: boolean // v0.61: a short timer runs: the next update comes by itself in less than a second
   receivedAt?: number // v0.60: when this update came in (this device's clock)
 
   constructor(grid: GridItem[] = [], players: Player[] = [], width: number = 0, height: number = 0) {

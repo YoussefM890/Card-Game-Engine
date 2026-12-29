@@ -1,5 +1,6 @@
 import type {Room} from './moves';
 import type {Dark} from './near';
+import type {Spot} from './path';
 import {MOVE_MS} from './timing';
 
 /** A card that slams down: a ring runs out from it over the table. */
@@ -44,6 +45,23 @@ export function dim(layer: HTMLElement, room: Room, ms: number, radius = ''): { 
     run.finished.then(() => el.remove(), () => el.remove());
     return run;
   }};
+}
+
+/** How long a card that is there at once lights up (v0.61, the animation Glow). Nothing waits for it. */
+export const GLOW_MS = 700;
+
+/** v0.61: a card that is there at once lights up for a moment, so one sees which one it is. It is the card itself: the light goes where it goes. */
+export function glow(el: HTMLElement, width: number, slower: number): Animation {
+  const light = (part: number) => `brightness(${1 + .22 * part}) drop-shadow(0 0 ${Math.max(5, width * .11) * part}px rgba(255, 233, 150, ${part})) drop-shadow(0 0 ${Math.max(2, width * .03) * part}px rgba(255, 246, 214, ${part}))`;
+  return el.animate([{filter: light(0)}, {filter: light(1), offset: .2}, {filter: light(1), offset: .45}, {filter: light(0)}], {duration: GLOW_MS * slower, easing: 'ease-in-out'});
+}
+
+/**
+ * v0.61: a card that is there at once is seen gliding there, at an even speed (small tables; a game has namespace/glides.ts:
+ * there a card goes on without a stop when its next step comes).
+ */
+export function glide(el: HTMLElement, from: Spot, to: Spot, ms: number): Animation {
+  return el.animate([{translate: `${from.x - to.x}px ${from.y - to.y}px`, rotate: `${from.rotate}deg`}, {translate: '0 0', rotate: `${to.rotate}deg`}], {duration: ms, easing: 'linear'});
 }
 
 /** Something on the table gets a push (the table around a slam, a card that is refused): left and right, dying away. */

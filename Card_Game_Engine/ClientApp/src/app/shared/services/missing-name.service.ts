@@ -152,6 +152,12 @@ export interface FormState {
  * a 400 ms pause, keeps the answers per text until the game's names change, and holds what the strip, the small
  * form and the Back pill show (`<app-missing-name>` draws them, the formula fields feed them).
  */
+/** The functions a function of the game asks, each once: isSet(cards) + random(1, 6) asks isSet and random. */
+function callsOf(f: any): string[] {
+  const text = [f?.formula, ...(f?.with ?? []).map((w: any) => w?.formula)].join(' ');
+  return [...new Set([...text.matchAll(/([\p{L}_][\p{L}\p{N}_]*)\s*\(|\.(random)\b/gu)].map(m => m[1] ?? m[2]))].sort();
+}
+
 @Injectable({providedIn: 'root'})
 export class MissingNameService {
   private config = inject(ConfigService);
@@ -201,8 +207,8 @@ export class MissingNameService {
   }
 
   /** The answer kept for this text, while the game's names are as they were (null: not known). */
-  known(text: string, takes: Takes | null, locals: string[] | null, table: string | null = null): MissingName[] | null {
-    const kept = this.answers.get(this.key(text, takes, locals, table));
+  known(text: string, takes: Takes | null, locals: string[] | null, table: string | null = null, chance = false): MissingName[] | null {
+    const kept = this.answers.get(this.key(text, takes, locals, table, chance));
     return kept && kept.stamp === this.stampNow ? kept.missing : null;
   }
 
@@ -210,9 +216,10 @@ export class MissingNameService {
    * Asks the engine for the missing names of a field's text, after a 400 ms pause (a newer ask for the same field
    * replaces this one: it gives null). Unknown names never stop the field: any failure is "nothing missing".
    * `table`: the field is a cell (or a column's formula) of that table: its other columns are known there.
+   * `chance` (v0.61): the field may ask chance (chanceAt), so random may be what was meant.
    */
   ask(input: HTMLInputElement, text: string, takes: Takes | null, locals: string[] | null,
-      table: string | null = null): Promise<MissingName[] | null> {
+      table: string | null = null, chance = false): Promise<MissingName[] | null> {
     const before = this.waiting.get(input);
     if (before) {
       clearTimeout(before.timer);
@@ -221,14 +228,14 @@ export class MissingNameService {
     return new Promise(resolve => {
       const timer = setTimeout(async () => {
         this.waiting.delete(input);
-        resolve(await this.lookUp(text, takes, locals, table));
+        resolve(await this.lookUp(text, takes, locals, table, chance));
       }, 400);
       this.waiting.set(input, {timer, resolve});
     });
   }
 
   /** At once, without the pause (after a create: the field shows what is still missing). */
-  async lookUp(text: string, takes: Takes | null, locals: string[] | null, table: string | null = null): Promise<MissingName[]> {
+  async lookUp(text: string, takes: Takes | null, locals: string[] | null, table: string | null = null, chance = false): Promise<MissingName[]> {
     if (!this.host || !/[A-Za-z]/.test(text ?? '')) return [];
     const game = this.host.game();
     const stamp = this.stampOf(game);
@@ -236,10 +243,10 @@ export class MissingNameService {
       this.stampNow = stamp;
       this.version.update(v => v + 1);
     }
-    const key = this.key(text, takes, locals, table);
+    const key = this.key(text, takes, locals, table, chance);
     const kept = this.answers.get(key);
     if (kept && kept.stamp === stamp) return kept.missing;
-    const missing = await this.post(game, text, takes, locals, table);
+    const missing = await this.post(game, text, takes, locals, table, chance);
     if (missing === null) return [];
     if (this.answers.size > 500) this.answers.clear();
     this.answers.set(key, {stamp, missing});
@@ -521,8 +528,8 @@ export class MissingNameService {
 
   // ---- inside
 
-  private key(text: string, takes: Takes | null, locals: string[] | null, table: string | null): string {
-    return `${takes ?? ''}\u0001${(locals ?? []).join(',')}\u0001${table ?? ''}\u0001${text}`;
+  private key(text: string, takes: Takes | null, locals: string[] | null, table: string | null, chance: boolean): string {
+    return `${chance ? 'chance' : ''}${takes ?? ''}\u0001${(locals ?? []).join(',')}\u0001${table ?? ''}\u0001${text}`;
   }
 
   /** The parts of a game that hold names: answers kept for a text stay right while these stay the same. */
@@ -533,18 +540,19 @@ export class MissingNameService {
     return JSON.stringify([
       names(game?.variables, v => [v?.type, v?.scope, (v?.options ?? []).map((o: any) => o?.name)]),
       names(game?.tables, t => (t?.columns ?? []).map((c: any) => [c?.name, c?.type]).concat([t?.key])),
-      names(game?.functions, f => (f?.inputs ?? []).map((i: any) => [i?.name, i?.type])),
+      // (v0.61: and what it calls: a function that asks chance is offered only where chance may be asked)
+      names(game?.functions, f => [(f?.inputs ?? []).map((i: any) => [i?.name, i?.type]), callsOf(f)]),
       names(game?.players), names(game?.teams), names(game?.manualTriggers), game?.cardColumns ?? null,
     ]);
   }
 
   private async post(game: any, text: string, takes: Takes | null, locals: string[] | null,
-                     table: string | null): Promise<MissingName[] | null> {
+                     table: string | null, chance: boolean): Promise<MissingName[] | null> {
     try {
       const response = await fetch(`${this.config.baseUrl}/api/names/missing`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({game: withoutPictures(game), text, takes, locals: locals?.length ? locals : null, table: table || null}),
+        body: JSON.stringify({game: withoutPictures(game), text, takes, locals: locals?.length ? locals : null, table: table || null, chance}),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const answer = await response.json();

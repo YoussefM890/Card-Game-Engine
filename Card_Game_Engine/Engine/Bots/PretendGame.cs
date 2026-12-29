@@ -33,29 +33,24 @@ public sealed class PretendGame
     /// </summary>
     public int Play(int last, int most, CancellationToken stop, Action<int>? after = null)
     {
-        var index = Array.IndexOf(_seats, last);
         var moves = 0;
         while (moves < most && !Room.Ended && !stop.IsCancellationRequested)
         {
-            BotIntention? next = null;
-            for (var k = 1; k <= _seats.Length; k++)
+            // v0.61: a game that goes on by itself does so in between
+            if (Room.RuleService.ShortTimerIsFirst() && Room.RuleService.EndNextTimer())
             {
-                var seat = (index + k) % _seats.Length;
-                if (SeatOptions.Quick(Room, _seats[seat]) is not { } found) continue;
-                (next, index) = (found, seat);
-                break;
+                moves++;
+                Room.PendingMotions.Clear();
+                after?.Invoke(moves);
+                continue;
             }
 
-            // v0.60: nobody can do anything until a timer ends
-            if (next == null)
+            if (Next(last) is var (seat, does))
             {
-                if (!Room.RuleService.EndNextTimer()) break;
-            }
-            else
-            {
-                BotService.Do(Room, _seats[index], next);
+                BotService.Do(Room, last = seat, does);
                 Room.RuleService.TellTimerEnds();
             }
+            else if (!Room.RuleService.EndNextTimer()) break; // v0.60: nobody can do anything until a timer ends
 
             moves++;
             Room.PendingMotions.Clear();
@@ -64,6 +59,28 @@ public sealed class PretendGame
 
         Moves += moves;
         return moves;
+    }
+
+    /// <summary>The next seat after <paramref name="last"/> that can do something, and something random it may do (null: nobody can).</summary>
+    public (int Seat, BotIntention Does)? Next(int last)
+    {
+        var index = Array.IndexOf(_seats, last);
+        for (var k = 1; k <= _seats.Length; k++)
+        {
+            var seat = _seats[(index + k) % _seats.Length];
+            if (SeatOptions.Quick(Room, seat) is { } does) return (seat, does);
+        }
+
+        return null;
+    }
+
+    /// <summary>v0.61: a seat does one thing it may do now (<see cref="Next"/>, <see cref="SeatOptions.Of(Room, int, Random, CancellationToken)"/>).</summary>
+    public void Do(int seat, BotIntention does)
+    {
+        Moves++;
+        BotService.Do(Room, seat, does);
+        Room.RuleService.TellTimerEnds();
+        Room.PendingMotions.Clear();
     }
 
     /// <summary>Does one option of a seat, as the guess has the cards. False: it can't be done in this guess.</summary>

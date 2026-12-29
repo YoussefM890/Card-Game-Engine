@@ -85,18 +85,20 @@
   </div>
 </section>
 
-<section class="pick-row">
-  <h3>Card speed</h3>
-  <div class="options">
-    <button (click)="pick('animationSpeed', null)" [attr.aria-pressed]="isPicked('animationSpeed', null)"
-            [class.picked]="isPicked('animationSpeed', null)" class="option speed-option">
-      <span class="name">{{ defaultLabel() }}</span>
-    </button>
-    @for (speed of speeds; track speed.id) {
-      <button (click)="pick('animationSpeed', speed.id)" [attr.aria-pressed]="isPicked('animationSpeed', speed.id)"
-              [class.picked]="isPicked('animationSpeed', speed.id)" class="option speed-option">
-        <span class="name">{{ speed.name }}</span>
+@if (speed()) {
+  <section class="pick-row">
+    <h3>Card speed</h3>
+    <div class="options">
+      <button (click)="pick('animationSpeed', null)" [attr.aria-pressed]="isPicked('animationSpeed', null)"
+              [class.picked]="isPicked('animationSpeed', null)" class="option speed-option">
+        <span class="name">{{ defaultLabel() }}</span>
       </button>
-    }
-  </div>
-</section>
+      @for (speed of speeds; track speed.id) {
+        <button (click)="pick('animationSpeed', speed.id)" [attr.aria-pressed]="isPicked('animationSpeed', speed.id)"
+                [class.picked]="isPicked('animationSpeed', speed.id)" class="option speed-option">
+          <span class="name">{{ speed.name }}</span>
+        </button>
+      }
+    </div>
+  </section>
+}

@@ -48,6 +48,8 @@ export interface NameRoom {
   slot?: (cell: GridItem) => Slot | null;
   /** Names inside empty cells only: none may go outside. */
   insideOnly?: boolean;
+  /** v0.61: rows that stand too close to the next one for a name between them: a cell there shows its name inside, while it is empty. */
+  noneUnder?: (row: number) => boolean;
 }
 
 /** A cell, or a run of same-named cells, as a rectangle of board squares (1-based). */
@@ -140,7 +142,7 @@ export function tableNames(grid: GridItem[] | null, rows: number, cols: number, 
   // Every one-card cell counts, also those that hold a card now, so no name moves when another cell gets one
   const sizes = all.filter(box => slots.get(box)).map(box => fitSlot(box.text, slots.get(box)!));
   const alike = sizes.includes(null) ? null : Math.min(...sizes as number[]);
-  return all.map(box => {
+  return all.flatMap(box => {
     const row = `${box.row} / span ${box.rows}`, col = `${box.col} / span ${box.cols}`;
     const key = `${box.row}:${box.col}:${box.rows}:${box.cols}`;
     const owners = new Set(box.cells.map(cell => cell.ownerId ?? null));
@@ -148,9 +150,19 @@ export function tableNames(grid: GridItem[] | null, rows: number, cols: number, 
     const who = {owner: only ?? undefined, cellIds: box.cells.map(cell => cell.id)};
     const empty = !holding && !box.cells.some(holdsCards);
     const slot = slots.get(box) ?? null;
-    const fits = empty && slot && (alike ?? (room.insideOnly ? fitSlot(box.text, slot) : null));
+    // Which edge of the board the cell lies on. A cell standing along a side (a side seat's hand) is named beside
+    // it; a corner is named over or under it, where the text reads straight.
+    const onTop = box.row === 1, onBottom = box.row + box.rows - 1 === rows;
+    const onLeft = box.col === 1, onRight = box.col + box.cols - 1 === cols;
+    const side: NamePlace | null = onLeft === onRight ? null : onLeft ? 'left' : 'right';
+    let place: NamePlace = 'below';
+    if (side && box.rows > box.cols) place = side;
+    else if (onTop && !onBottom) place = 'above';
+    else if (side && !onBottom) place = side;
+    const insideOnly = room.insideOnly || (place === 'below' && !onBottom && !!room.noneUnder?.(box.row + box.rows - 1));
+    const fits = empty && slot && (alike ?? (insideOnly ? fitSlot(box.text, slot) : null));
     if (fits) return {key, text: box.text, row, col, place: 'inside', font: `${fits}px`, box: slot!, fitted: true, ...who};
-    if (empty && (!slot || room.insideOnly)) {
+    if (empty && (!slot || insideOnly)) {
       // As on a card that shows its name: the largest size at which it fits one square, here up to a limit
       const size = Math.min(nameFontSize(box.text), INSIDE_MAX);
       const share = (size / box.cols).toFixed(2);
@@ -161,15 +173,7 @@ export function tableNames(grid: GridItem[] | null, rows: number, cols: number, 
         oneLine: `clamp(${INSIDE_MIN_PX}px, ${one}cqw, ${INSIDE_MAX_PX}px)`, box: slot ?? undefined, ...who,
       };
     }
-    // Which edge of the board the cell lies on. A cell standing along a side (a side seat's hand) is named beside
-    // it; a corner is named over or under it, where the text reads straight.
-    const onTop = box.row === 1, onBottom = box.row + box.rows - 1 === rows;
-    const onLeft = box.col === 1, onRight = box.col + box.cols - 1 === cols;
-    const side: NamePlace | null = onLeft === onRight ? null : onLeft ? 'left' : 'right';
-    let place: NamePlace = 'below';
-    if (side && box.rows > box.cols) place = side;
-    else if (onTop && !onBottom) place = 'above';
-    else if (side && !onBottom) place = side;
+    if (insideOnly) return [];
     // The strip runs along the cell's side: the text shrinks to fit it before it wraps
     const unit = place === 'left' || place === 'right' ? 'cqh' : 'cqw';
     const along = (100 / (LETTER * Math.max(box.text.length, 1))).toFixed(2);
@@ -180,12 +184,13 @@ export function tableNames(grid: GridItem[] | null, rows: number, cols: number, 
 
 /**
  * Which rows (0-based) may show a name on a strip under them, with the player's choice of names (v0.39): only
- * those rows keep the gap for it. "empty" draws names inside empty cells only, "off" none.
+ * those rows keep the gap for it. "empty" draws names inside empty cells only, "off" none. `close` (v0.61): the rows
+ * stand too close for names, so only a player's plate (with `plates`) keeps its room.
  */
-export function rowsWithNamesUnder(grid: GridItem[] | null, rows: number, cols: number, choice: string): boolean[] {
+export function rowsWithNamesUnder(grid: GridItem[] | null, rows: number, cols: number, choice: string, close = false, plates = false): boolean[] {
   const under = Array(rows).fill(false);
   if (choice === 'off' || choice === 'empty') return under;
-  for (const name of tableNames(grid, rows, cols, true)) {
+  for (const name of !close ? tableNames(grid, rows, cols, true) : plates ? plateNames(grid, rows, cols) : []) {
     if (name.place !== 'below') continue;
     const [start, span] = name.row.split('/ span').map(n => parseInt(n, 10));
     under[start + span - 2] = true;

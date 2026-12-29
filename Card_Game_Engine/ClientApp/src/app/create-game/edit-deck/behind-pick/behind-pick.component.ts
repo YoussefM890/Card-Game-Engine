@@ -45,7 +45,7 @@ export class BehindPickComponent {
   readonly choices = computed<{ id: Choice, name: string, help: string }[]>(() => [
     ...(this.follow() ? [{id: 'default' as const, name: this.follow()!, help: 'It follows what is chosen for all of them, also when that changes'}] : []),
     {id: 'card', name: 'Usual card', help: 'The same card as in every other game'},
-    {id: 'none', name: 'Nothing', help: 'The table shows through everything the picture or the words leave open'},
+    {id: 'none', name: 'Nothing', help: 'The table shows through everything the picture or the words leave open. On a pile the card under it does'},
     {id: 'color', name: 'Card in a color', help: 'The same card, in a color you pick'},
   ]);
 

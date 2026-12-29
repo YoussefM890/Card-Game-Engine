@@ -25,6 +25,8 @@ export interface DragTable {
   drop(target: DropTarget, place: number | null, card: EarlyCard): void;
   /** Dropped nowhere. */
   dropNowhere(card: EarlyCard): void;
+  /** The game moved the card out of the hand meanwhile: nothing is held any more. */
+  taken(): void;
 }
 
 /** A pointer that moved this far (px) drags; less is still a tap or a long press. */
@@ -83,7 +85,8 @@ export class TableDrag {
   cancel() {
     const held = this.held;
     this.end();
-    if (held) this.table.dropNowhere(held.card);
+    if (held?.card.gone) this.table.taken();
+    else if (held) this.table.dropNowhere(held.card);
   }
 
   private onDown(event: PointerEvent) {
@@ -116,7 +119,10 @@ export class TableDrag {
       for (const target of targets) if (target.shown) this.light(this.drawn(target), 'drop-here');
     }
     const held = this.held;
-    if (held.card.gone) return this.end();
+    if (held.card.gone) {
+      this.end();
+      return this.table.taken();
+    }
     held.card.follow(x + held.dx, y + held.dy);
     this.over(x, y);
   }
@@ -126,7 +132,8 @@ export class TableDrag {
     const held = this.held;
     if (held && !held.card.gone) this.over(event.clientX, event.clientY);
     this.end();
-    if (!held || held.card.gone) return;
+    if (!held) return;
+    if (held.card.gone) return this.table.taken();
     this.noClickUntil = performance.now() + 300;
     if (held.over) this.table.drop(held.over, held.place, held.card);
     else this.table.dropNowhere(held.card);

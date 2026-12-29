@@ -47,12 +47,15 @@
             <label [for]="'time-' + timer.id" class="label">How long</label>
             <div class="grow">
               <span class="seconds">
-                <span class="field"><input [(ngModel)]="timer.time" [id]="'time-' + timer.id" [ngModelOptions]="{standalone: true}" appFormulaInk inkTakes="number"
+                <span class="field"><input [(ngModel)]="timer.time" [id]="'time-' + timer.id" [ngModelOptions]="{standalone: true}" appFormulaInk data-chance="yes" inkTakes="number"
                                            placeholder="30" spellcheck="false"></span>
                 seconds
               </span>
+              @if (timeProblem(timer); as problem) {
+                <p class="problem">{{ problem }}</p>
+              }
               <p class="hint">{{ timeSays(timer) }}</p>
-              @if (seconds(timer) !== null && !(seconds(timer) === 0 && bySteps(timer))) {
+              @if (hostHasAWord(timer)) {
                 <mat-checkbox (change)="timer.hostSets = $event.checked ? null : false" [checked]="timer.hostSets !== false"
                               [matTooltip]="bySteps(timer) ? 'Among the game\'s options, before it starts' : 'Among the game\'s options, before it starts: another time, or no limit'">
                   {{ bySteps(timer) ? 'The host can choose to play without a limit' : 'The host can choose another time' }}
@@ -75,7 +78,7 @@
             <div class="grow">
               <div aria-label="Where" class="chips" role="group">
                 @for (place of placesFor(timer); track place.id) {
-                  <button (click)="setPlace(timer, place.id)" [attr.aria-pressed]="placeOf(timer) === place.id" class="chip" type="button">{{ place.name }}</button>
+                  <button (click)="setPlace(timer, place.id)" [attr.aria-pressed]="placeOf(timer) === place.id" [disabled]="isShort(timer) && place.id !== 'hidden'" class="chip" type="button">{{ place.name }}</button>
                 }
                 @if (placeOf(timer) === 'cell') {
                   <button (click)="pickCell(timer)" [class.missing]="timer.cell == null" class="chip pick" type="button"><mat-icon>grid_on</mat-icon>{{ cellSays(timer) }}</button>
@@ -142,27 +145,29 @@
             </div>
           }
 
-          <div class="line">
-            <label [for]="'last-' + timer.id" class="label">Its last</label>
-            <div class="grow">
-              <span class="seconds">
-                <span class="field short"><input #last (change)="setLast(timer, last.value)" [id]="'last-' + timer.id" [placeholder]="usualLast" [value]="timer.last ?? ''" min="0"
-                                                 type="number"></span>
-                seconds {{ timer.last === 0 ? 'are like the others' : 'stand out:' }}
-              </span>
-              @if (timer.last !== 0) {
-                <div class="lasts">
-                  @if (placeOf(timer) !== 'hidden') {
-                    <app-look-pick (picked)="timer.lastColor = $event || null" [value]="timer.lastColor ?? ''" class="pick-box" kind="color" whenLeftOut="Red"></app-look-pick>
-                    <mat-checkbox (change)="timer.lastPulse = $event.checked ? null : false" [checked]="timer.lastPulse !== false">It beats</mat-checkbox>
-                  }
-                  <app-look-pick (picked)="timer.lastSound = $event || null" [value]="timer.lastSound ?? ''" [whenLeftOut]="placeOf(timer) === 'hidden' ? 'No sound' : 'Tick'" class="pick-box"
-                                 kind="sound"></app-look-pick>
-                </div>
-                <p class="hint">{{ lastSays(timer) }}</p>
-              }
+          @if (!isShort(timer)) {
+            <div class="line">
+              <label [for]="'last-' + timer.id" class="label">Its last</label>
+              <div class="grow">
+                <span class="seconds">
+                  <span class="field short"><input #last (change)="setLast(timer, last.value)" [id]="'last-' + timer.id" [placeholder]="usualLast" [value]="timer.last ?? ''" min="0"
+                                                   type="number"></span>
+                  seconds {{ timer.last === 0 ? 'are like the others' : 'stand out:' }}
+                </span>
+                @if (timer.last !== 0) {
+                  <div class="lasts">
+                    @if (placeOf(timer) !== 'hidden') {
+                      <app-look-pick (picked)="timer.lastColor = $event || null" [value]="timer.lastColor ?? ''" class="pick-box" kind="color" whenLeftOut="Red"></app-look-pick>
+                      <mat-checkbox (change)="timer.lastPulse = $event.checked ? null : false" [checked]="timer.lastPulse !== false">It beats</mat-checkbox>
+                    }
+                    <app-look-pick (picked)="timer.lastSound = $event || null" [value]="timer.lastSound ?? ''" [whenLeftOut]="placeOf(timer) === 'hidden' ? 'No sound' : 'Tick'" class="pick-box"
+                                   kind="sound"></app-look-pick>
+                  </div>
+                  <p class="hint">{{ lastSays(timer) }}</p>
+                }
+              </div>
             </div>
-          </div>
+          }
 
           <div class="line">
             <label [for]="'shown-' + timer.id" class="label">Shown as</label>

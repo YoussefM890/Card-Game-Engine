@@ -18,7 +18,7 @@ namespace Card_Game_Engine.Engine.Checks;
 public static partial class GameChecker
 {
     private static readonly HashSet<int> ValueTriggers =
-        new() { (int)TriggerEnum.Condition, (int)TriggerEnum.Formula, (int)TriggerEnum.Variable, (int)TriggerEnum.DeckCardCount };
+        new() { (int)TriggerEnum.Condition, (int)TriggerEnum.Variable, (int)TriggerEnum.DeckCardCount };
 
     private static void CheckRowsFiringTogether(Context c, List<GameCheck> checks)
     {

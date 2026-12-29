@@ -34,6 +34,8 @@ REFERENCE after it is the authority on every step, trigger and setting; WAR, WRI
 - Hide internal variables (`seen_by=nobody`); show what players need.
 - A rule starts only from its own `@when`; an `if` inside a rule never waits for a button, the game start or a
   later move.
+- Chance (a die, a random free cell, who begins) is `game.Roll = random(1, 6)` or `<list>.random` in a step, kept in a variable;
+  never in a condition, and never a hidden shuffled pile. A real deck is still shuffled.
 - Counting or comparing cards: one condition, `@when(rank(Won, 7) > 2 and suit(Won, "Diamonds") >= 5)`.
 - Deal and move with the cell's own `sees`: give each cell the right one. Give `move_cards` a `visibility` or
   `visible_to_teams` only for cards whose audience depends on the moment (a Vault one side sees this round).

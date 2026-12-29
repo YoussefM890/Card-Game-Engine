@@ -202,7 +202,7 @@ public class VoteAction : IActionHandler
         return voters.ToDictionary(voter => voter, voter =>
         {
             if (parts.Count == 0) return all;
-            var theirs = new Expressions.ExpressionContext(room, formulas.State, voter, picks: formulas.Picks);
+            var theirs = new Expressions.ExpressionContext(room, formulas.State, voter, picks: formulas.Picks).Drawing();
             var left = parts.SelectMany(part => Named(part, theirs)).ToHashSet();
             return all.Where(value => !left.Contains(value)).ToList();
         });

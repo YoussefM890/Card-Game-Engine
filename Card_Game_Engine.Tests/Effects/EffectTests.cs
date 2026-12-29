@@ -47,9 +47,9 @@ public class EffectTests
     private static Action Move(int from, int to, int count) => Do(ActionEnum.MoveCard, (P.FromPosition, $"{from}"), (P.ToPosition, $"{to}"), (P.CardCount, $"{count}"));
 
     /// <summary>A card on the table, one in seat 2's hand, one in seat 1's: a watched game with nothing pending.</summary>
-    internal static Room Table()
+    internal static Room Table(string file = Small)
     {
-        var game = new TestGame(Small);
+        var game = new TestGame(file);
         game.Room.Started = true;
         game.Room.AddUser(new User("watcher", true, "Watcher"));
         game.Room.Bots.Add(new BotSeat(-1));
@@ -136,6 +136,15 @@ public class EffectTests
         Assert.Equal((-1, 2, "-3"), (score.Targets.Single().Player, score.Targets.Single().Variable, score.Targets.Single().Text));
         Assert.Null(secret.Targets.Single().Text);
         Assert.Equal("+5", Seen(room, -2)[1].Effect!.Targets.Single().Text);
+    }
+
+    [Fact]
+    public void A_card_that_is_not_picked_for_a_value_shows_how_much_it_changed()
+    {
+        // v0.61: only the 5 of Hearts (on the table) has its Health drawn on it, not the two in seat 2's hand
+        var room = Table(Small.Replace("\"look\": \"heart\"}", "\"look\": \"heart\", \"cards\": [\"5 of Hearts\"]}"));
+        room.RuleService.ProcessActions(new() { Hurt(2, "-1", (P.Effect, "hit")), Hurt(1, "-1", (P.Effect, "hit")) });
+        Assert.Equal(new[] { null, "-1", "-1" }, Seen(room, -2).Where(m => m.Effect != null).SelectMany(m => m.Effect!.Targets).Select(t => t.Text));
     }
 
     [Fact]

@@ -6,6 +6,8 @@ import {ThemeService} from "./theme.service";
 export interface ZoomSource {
   /** The card as it is now (a signal, so the big one follows it); null while there is nothing to see: face down, or not of a game. */
   card(): Card | null;
+  /** v0.61: the cards that show through it, from the top down. */
+  under(): Card[] | null;
 }
 
 /** The card shown big: which one, where it lies, and whether a finger asked for it. */
@@ -35,7 +37,7 @@ export class CardZoomService {
   private readonly zoomed = signal<Zoomed | null>(null);
   readonly shown = computed(() => {
     const now = this.zoomed(), card = now?.source.card();
-    return now && card ? {card, from: now.from, touch: now.touch} : null;
+    return now && card ? {card, under: now.source.under() ?? [], from: now.from, touch: now.touch} : null;
   });
 
   private readonly sources = new Map<Element, ZoomSource>();
@@ -48,6 +50,8 @@ export class CardZoomService {
   /** A hold has shown a card: until that finger lifts nothing under it moves, and its click goes nowhere. */
   private held: number | null = null;
   private noClickUntil = 0;
+  /** The same for the browser's menu: a touch screen on Windows asks for it only when the finger lifts, after that click. */
+  private noMenuUntil = 0;
 
   add(element: Element, source: ZoomSource) {
     this.sources.set(element, source);
@@ -87,7 +91,7 @@ export class CardZoomService {
     return null;
   }
 
-  /** v0.57: each player can switch it off (Look & feel). */
+  /** v0.57: each player can switch it off (Look & feel), v0.61: and a game for its table (Look & sound). */
   private get on(): boolean {
     return this.theme.current.cardZoom;
   }
@@ -129,7 +133,7 @@ export class CardZoomService {
   // ---- a finger (and what both do)
 
   private onDown(event: PointerEvent) {
-    this.noClickUntil = 0; // a press of its own: the click to leave out was the one before (a phone may send none)
+    this.noClickUntil = this.noMenuUntil = 0; // a press of its own: the click to leave out was the one before (a phone may send none)
     if (this.zoomed()?.touch) {
       if ((event.target as Element | null)?.closest?.('app-card-zoom')) return; // a tap on the big card closes it
       this.hide();
@@ -172,7 +176,7 @@ export class CardZoomService {
   private onUp(event: PointerEvent) {
     if (event.pointerId === this.held || this.press?.id === event.pointerId && this.press.long) {
       this.held = null;
-      this.noClickUntil = performance.now() + 400;
+      this.noClickUntil = this.noMenuUntil = performance.now() + 400;
     }
     if (this.press?.id === event.pointerId) this.endPress();
   }
@@ -191,6 +195,6 @@ export class CardZoomService {
 
   /** No save or copy menu from holding a card. */
   private onMenu(event: Event) {
-    if (this.press || this.held !== null) event.preventDefault();
+    if (this.press || this.held !== null || performance.now() < this.noMenuUntil) event.preventDefault();
   }
 }

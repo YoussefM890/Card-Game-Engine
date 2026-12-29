@@ -43,6 +43,15 @@ public class GridItem
     /// <summary>How the cards are drawn (looks only).</summary>
     public CellLayoutEnum Layout { get; set; }
 
+    /// <summary>Where the last card of a messy pile lies (v0.61, looks only).</summary>
+    public CellLastCardEnum LastCard { get; set; }
+
+    /// <summary>
+    /// v0.61: where each card lies when the last one lies anywhere; null: the layout says it. Part of the table (an undo
+    /// brings the same spots back), but no rule reads it.
+    /// </summary>
+    public CardSpots? Spots { get; set; }
+
     /// <summary>Which cards a player may take by hand.</summary>
     public CellTakeEnum Take { get; set; }
 
@@ -65,6 +74,8 @@ public class GridItem
             SpanRows = SpanRows,
             CoveredBy = CoveredBy,
             Layout = Layout,
+            LastCard = LastCard,
+            Spots = Spots?.Copy(),
             Take = Take,
             Reorder = Reorder,
             Outline = Outline,
@@ -84,7 +95,7 @@ public class GridItem
     {
         if (Cards.Count != other.Cards.Count || Id != other.Id || Visibility != other.Visibility || Unused != other.Unused ||
             SpanColumns != other.SpanColumns || SpanRows != other.SpanRows || CoveredBy != other.CoveredBy ||
-            Layout != other.Layout || Take != other.Take || Reorder != other.Reorder || Outline != other.Outline || ShownWhen != other.ShownWhen ||
+            Layout != other.Layout || LastCard != other.LastCard || !CardSpots.Same(Spots, other.Spots) || Take != other.Take || Reorder != other.Reorder || Outline != other.Outline || ShownWhen != other.ShownWhen ||
             Label != other.Label || !Same(VisibleTo, other.VisibleTo) || !Same(VisibleToTeams, other.VisibleToTeams))
             return false;
         for (var i = 0; i < Cards.Count; i++)

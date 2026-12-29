@@ -1,6 +1,7 @@
 import {Injectable, inject, signal} from '@angular/core';
 import {FormArray, FormBuilder, FormControl, FormGroup} from '@angular/forms';
 import {applyGameToForm, gameLoaded, parseGameJson, withoutEmptySteps} from '../../create-game/import-rules/game-json';
+import {changesKept, keepParts, keptParts, withKeptParts} from '../files/kept-parts';
 import {ConfigService} from './config.service';
 import {everyRule} from '../../_reusable-components/rule/namespace/rule-items';
 
@@ -200,12 +201,13 @@ export class GameVariantsService {
 
   /**
    * The whole file, for Save & play, export, My games and the Library: the game itself with every variant as its
-   * differences. Null when the open variant's differences could not be worked out (see `problems`).
+   * differences, and what its file holds that this version doesn't know. Null when the open variant's differences
+   * could not be worked out (see `problems`).
    */
   async file(form: FormGroup): Promise<any | null> {
     // v0.49: a step or trigger still being set up (nothing chosen yet) stays on screen but is never saved or sent
     const file = await this.fileAsIs(form);
-    return file && withoutEmptySteps(file);
+    return file && withKeptParts(form, withoutEmptySteps(file));
   }
 
   /**
@@ -226,7 +228,7 @@ export class GameVariantsService {
       this.problems.set(result?.problems?.length ? result.problems : ['The variant could not be saved. Is the server reachable?']);
       return null;
     }
-    const updated = variants.map(v => v.id === this.editing() ? {...v, changes: result.changes} : v);
+    const updated = variants.map(v => v.id === this.editing() ? {...v, changes: changesKept(form, v.changes, result.changes)} : v);
     form.get('variants')!.setValue(updated, {emitEvent: false});
     this.base = result.game;
     this.problems.set([]);
@@ -468,10 +470,13 @@ export class GameVariantsService {
     this.warnings.set([]);
   }
 
+  /** The builder's own game again: as another of its ways to play, or as the server changed it. */
   private load(form: FormGroup, game: any, sameGame = false) {
     this.loading = true;
+    const kept = keptParts(form);
     try {
       applyGameToForm(form, this.fb, parseGameJson(JSON.stringify(game)), sameGame);
+      keepParts(form, kept);
     } finally {
       this.loading = false;
     }

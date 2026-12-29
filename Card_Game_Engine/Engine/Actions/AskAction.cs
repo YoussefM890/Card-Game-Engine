@@ -128,7 +128,7 @@ public class AskAction : IActionHandler
             var wanted = string.IsNullOrWhiteSpace(rawDefault)
                 // (a value the player can't read would be told by a question they may leave again)
                 ? HasBack(action) && !room.SeesVariable(def, owner, player) ? VariableValues.Initial(def, room.Players) : room.VariableValues.Get(def.Id, owner)
-                : Expression.ValueFor(def, rawDefault, new ExpressionContext(room, GameSnapshot.LiveOf(room), player));
+                : Expression.ValueFor(def, rawDefault, new ExpressionContext(room, GameSnapshot.LiveOf(room), player).Drawing());
             defaults[player] = Asking.Nearest(def, wanted, room.Players);
         }
 
@@ -165,7 +165,7 @@ public class AskAction : IActionHandler
         string First(int player)
         {
             if (string.IsNullOrWhiteSpace(wanted)) return "1";
-            var theirs = new ExpressionContext(room, formulas.State, player, picks: formulas.Picks);
+            var theirs = new ExpressionContext(room, formulas.State, player, picks: formulas.Picks).Drawing();
             var first = ChosenCards.Of(wanted, null, theirs, player, "Ask: Default").Select(x => x.Card.Id).ToHashSet();
             return (Math.Max(0, cards.FindIndex(c => first.Contains(c.CardId))) + 1).ToString();
         }

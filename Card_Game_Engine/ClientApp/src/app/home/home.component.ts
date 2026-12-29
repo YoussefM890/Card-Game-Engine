@@ -17,6 +17,8 @@ import {LibraryGame, LibraryService} from "../shared/services/library.service";
 import {MY_GAMES_KEPT, MyGameEntry, MyGamesService} from "../shared/services/my-games.service";
 import {EntryDialogComponent} from "./entry-dialog.component";
 import {GameThumbComponent} from "../shared/components/game-thumb/game-thumb.component";
+import {LibraryStateComponent} from "../shared/components/library-state/library-state.component";
+import {findInLibrary, findInSaved, GameFilter, listsShown, playerChoices, searchWords} from "../shared/functions/game-search";
 
 /**
  * The first page: play a ready-made game (the library), create a new one, join a friend's room, and the games
@@ -42,9 +44,10 @@ import {GameThumbComponent} from "../shared/components/game-thumb/game-thumb.com
     MatProgressSpinner,
     NgTemplateOutlet,
     GameThumbComponent,
+    LibraryStateComponent,
   ],
   templateUrl: './home.component.html',
-  styleUrls: ['./home.component.scss', './home-phone.scss']
+  styleUrls: ['./home.component.scss', './home-search.scss', './home-phone.scss']
 })
 export class HomeComponent implements OnInit {
   private service = inject(SignalRService);
@@ -70,30 +73,33 @@ export class HomeComponent implements OnInit {
   /** Games whose description is shown in full. */
   private openIds = signal<ReadonlySet<string>>(new Set());
 
-  // Library search and filters
+  // Search and filters: the words and the players for both lists, the tag for the Library
   search = signal('');
   playerFilter = signal<number | null>(null);
   tagFilter = signal<string | null>(null);
 
-  readonly playerCounts = computed(() =>
-    [...new Set(this.library.games().map(g => g.players))].sort((a, b) => a - b));
+  /** There from the start, so nothing moves down when the Library has been read; gone only when there is nothing to search. */
+  readonly canSearch = computed(() => this.library.loading() || this.library.games().length > 0 || this.myGames.games().length > 0);
+
+  private readonly filter = computed<GameFilter>(() =>
+    ({words: searchWords(this.search()), players: this.playerFilter(), tag: this.tagFilter()}));
+
+  readonly filteringBoth = computed(() => this.filter().words.length > 0 || this.playerFilter() !== null);
+
+  readonly playerCounts = computed(() => playerChoices([...this.library.games(), ...this.myGames.games()], this.playerFilter()));
 
   readonly tags = computed(() =>
     [...new Set(this.library.games().flatMap(g => g.tags ?? []))].sort());
 
-  readonly shownGames = computed(() => {
-    const words = this.search().toLowerCase().split(/\s+/).filter(Boolean);
-    return this.library.games().filter(g =>
-      (this.playerFilter() === null || (g.players <= this.playerFilter()! && this.playerFilter()! <= (g.playersMax ?? g.players))) &&
-      (this.tagFilter() === null || g.tags?.includes(this.tagFilter()!)) &&
-      words.every(w => `${g.title} ${g.description} ${(g.tags ?? []).join(' ')}`.toLowerCase().includes(w)));
-  });
+  readonly shownGames = computed(() => findInLibrary(this.library.games(), this.filter()));
+  readonly shownSaved = computed(() => findInSaved(this.myGames.games(), this.filter()));
 
-  readonly countText = computed(() => {
-    const all = this.library.games().length;
-    const filtered = this.search().trim() !== '' || this.playerFilter() !== null || this.tagFilter() !== null;
-    return filtered ? `${this.shownGames().length} of ${all}` : `${all}`;
-  });
+  readonly lists = computed(() => listsShown(this.filter(), {saved: this.shownSaved().length, library: this.shownGames().length},
+    this.library.loading() ? 'loading' : this.library.loadError() ? 'failed' : null));
+
+  readonly countText = computed(() => this.count(this.shownGames().length, this.library.games().length,
+    this.filteringBoth() || this.tagFilter() !== null));
+  readonly savedCountText = computed(() => this.count(this.shownSaved().length, this.myGames.games().length, this.filteringBoth()));
 
   readonly pinnedCount = computed(() => this.myGames.games().filter(g => g.pinned).length);
 
@@ -136,6 +142,15 @@ export class HomeComponent implements OnInit {
 
   saveName() {
     this.service.playerName = this.name;
+  }
+
+  private count(shown: number, all: number, filtered: boolean): string {
+    return filtered ? `${shown} of ${all}` : `${all}`;
+  }
+
+  /** The search is done with every letter: Enter only puts a phone's keyboard away, which covers what was found. */
+  closeKeyboard(field: HTMLInputElement) {
+    if (matchMedia('(pointer: coarse)').matches) field.blur();
   }
 
   clearFilters() {

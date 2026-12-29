@@ -73,10 +73,12 @@ public class CardStatesTests
     [Theory]
     [InlineData("this.Frozen > 0", null)]
     [InlineData("cold(this)", "cold")] // (through one of the game's own functions too)
-    public void A_state_that_would_tell_a_hidden_value_is_left_out_and_the_checker_says_so(string when, string? function)
+    [InlineData("cold(this)", "cold", true)] // (and through what the function works out before its answer: v0.61)
+    public void A_state_that_would_tell_a_hidden_value_is_left_out_and_the_checker_says_so(string when, string? function, bool before = false)
     {
         var node = Node($$"""{"id": 1, "look": "iced", "when": "{{when}}"}""");
         if (function != null) node["functions"] = JsonNode.Parse($$"""[{"name": "{{function}}", "inputs": [{"name": "c", "type": "card"}], "formula": "c.Frozen > 0"}]""");
+        if (before) (node["functions"]![0]!["with"], node["functions"]![0]!["formula"]) = (JsonNode.Parse("""[{"name": "ice", "formula": "c.Frozen"}]"""), "ice > 0");
         Assert.DoesNotContain(GameChecker.Check(node.Deserialize<global::CreateGame>(Json)!), c => c.Message.Contains("may not see"));
         node["variables"]![0]!["visibility"] = JsonNode.Parse("""{"audiences": []}""");
         Assert.Contains(GameChecker.Check(node.Deserialize<global::CreateGame>(Json)!), c => c.Message.Contains("players may not see Frozen, so the cards don't show this state"));

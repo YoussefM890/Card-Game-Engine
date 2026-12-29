@@ -1818,8 +1818,8 @@
   "manualTriggers": [
     {
       "id": -2,
-      "name": "Bid {if(row.Tricks = 0, \"Nil\", row.Tricks)}",
-      "description": "{if(row.Tricks = 0, \"Say you will take no trick at all\", \"Say how many tricks you will take\")}",
+      "name": "Bid {row.Say}",
+      "description": "Say how many tricks you will take (Nil: none at all)",
       "visibleTo": [
         -1,
         -2,
@@ -2741,64 +2741,82 @@
         {
           "name": "Tricks",
           "type": "number"
+        },
+        {
+          "name": "Say",
+          "type": "text"
         }
       ],
       "rows": [
         {
           "id": 1,
-          "Tricks": 0
+          "Tricks": 0,
+          "Say": "Nil"
         },
         {
           "id": 2,
-          "Tricks": 1
+          "Tricks": 1,
+          "Say": "1"
         },
         {
           "id": 3,
-          "Tricks": 2
+          "Tricks": 2,
+          "Say": "2"
         },
         {
           "id": 4,
-          "Tricks": 3
+          "Tricks": 3,
+          "Say": "3"
         },
         {
           "id": 5,
-          "Tricks": 4
+          "Tricks": 4,
+          "Say": "4"
         },
         {
           "id": 6,
-          "Tricks": 5
+          "Tricks": 5,
+          "Say": "5"
         },
         {
           "id": 7,
-          "Tricks": 6
+          "Tricks": 6,
+          "Say": "6"
         },
         {
           "id": 8,
-          "Tricks": 7
+          "Tricks": 7,
+          "Say": "7"
         },
         {
           "id": 9,
-          "Tricks": 8
+          "Tricks": 8,
+          "Say": "8"
         },
         {
           "id": 10,
-          "Tricks": 9
+          "Tricks": 9,
+          "Say": "9"
         },
         {
           "id": 11,
-          "Tricks": 10
+          "Tricks": 10,
+          "Say": "10"
         },
         {
           "id": 12,
-          "Tricks": 11
+          "Tricks": 11,
+          "Say": "11"
         },
         {
           "id": 13,
-          "Tricks": 12
+          "Tricks": 12,
+          "Say": "12"
         },
         {
           "id": 14,
-          "Tricks": 13
+          "Tricks": 13,
+          "Say": "13"
         }
       ]
     }

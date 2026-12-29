@@ -45,6 +45,13 @@ public class GridItem
     /// <summary>Layout: how the cards are drawn: pile (default), scatter, fan, row, grid, cascade. Looks only.</summary>
     public string? Layout { get; set; }
 
+    /// <summary>
+    /// v0.61, The last card (only a Scatter has one): middle (default), or anywhere: it lies somewhere in the cell, somewhere
+    /// else each time another card becomes the last one, and at the same spot for everybody. Looks only.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? LastCard { get; set; }
+
     /// <summary>Take: which cards a player may take by hand: top (default) or any.</summary>
     public string? Take { get; set; }
 

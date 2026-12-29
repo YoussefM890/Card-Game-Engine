@@ -51,9 +51,19 @@
       white-space: nowrap;
       gap: 0 var(--space-2);
 
+      // (a long row cuts its tag, never the version after it)
+      .tag {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
       .tag:nth-of-type(n + 3) {
         display: none;
       }
+    }
+    // Why it may not work any more has a line of its own
+    &.old .meta {
+      flex-wrap: wrap;
     }
     .description:not(.open) {
       -webkit-line-clamp: 1;

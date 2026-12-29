@@ -151,18 +151,25 @@ export class TablePanelsService {
    * v0.41, Fill the table on this screen: every player starts with the game's own setting (its board.fill) and may
    * switch it for themselves while they play that game. Not saved: the next game, or the next visit, starts from the
    * game's setting again. On a phone every game starts with it on (v0.42): the screen is too small to leave table
-   * unused, and a hand a finger can pick from matters more than card-shaped squares.
+   * unused, and a hand a finger can pick from matters more than card-shaped squares. The free space (v0.61, board.freeSpace)
+   * goes the same way; it says something only while the table is filled and the game's gaps are smaller than usual (`hasFreeSpace`).
    */
   readonly playing = signal('');
   readonly gameFills = signal(false);
-  private readonly fillChoice = signal<{game: string, on: boolean} | null>(null);
-  readonly fillTable = computed(() => {
-    const choice = this.fillChoice();
-    return choice && choice.game === this.playing() ? choice.on : this.gameFills() || this.shape() !== 'desktop';
-  });
+  readonly gameFreeSpace = signal(true);
+  readonly smallGaps = signal(false);
+  private readonly ownSize = signal<{game: string, fill?: boolean, freeSpace?: boolean}>({game: ''});
+  private readonly sizeNow = computed(() => this.ownSize().game === this.playing() ? this.ownSize() : null);
+  readonly fillTable = computed(() => this.sizeNow()?.fill ?? (this.gameFills() || this.shape() !== 'desktop'));
+  readonly freeSpace = computed(() => this.sizeNow()?.freeSpace ?? this.gameFreeSpace());
+  readonly hasFreeSpace = computed(() => this.fillTable() && this.smallGaps());
 
   setFillTable(on: boolean): void {
-    this.fillChoice.set({game: this.playing(), on});
+    this.ownSize.set({...this.sizeNow(), game: this.playing(), fill: on});
+  }
+
+  setFreeSpace(on: boolean): void {
+    this.ownSize.set({...this.sizeNow(), game: this.playing(), freeSpace: on});
   }
 
   /** v0.42: the game has player variables shown to players (set by the Players panel); phones then show scores first. */

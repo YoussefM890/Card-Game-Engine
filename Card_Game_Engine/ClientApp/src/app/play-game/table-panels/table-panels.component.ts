@@ -185,6 +185,11 @@ export class TablePanelsComponent implements OnDestroy {
     this.panels.setFillTable(!this.panels.fillTable());
   }
 
+  toggleFreeSpace(event: Event) {
+    event.stopPropagation();
+    this.panels.setFreeSpace(!this.panels.freeSpace());
+  }
+
   // ---------- the side panel and the top bar, opened from the corner or by a finger ----------
   toggleOpen() {
     this.open.set(!this.open());

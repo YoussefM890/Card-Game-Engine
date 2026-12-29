@@ -60,11 +60,14 @@ const games = readdirSync(library).filter(f => f.endsWith('.json') && f !== 'ind
 
 /** Each Library game's seats, by the players' numbers; null: no hands of their own. */
 const EXPECTED = {
+  'aim-test.json': null,
   'beggar-my-neighbour.json': null, // since v0.60 nobody sees the cards of a pile, as in War
   'blackjack.json': null,
+  'chess.json': null,
   'chkobba.json': 'bottom top',
   'crazy-eights.json': 'bottom left top right',
   'crown-sabotage.json': 'bottom right top left',
+  'four-in-a-row.json': null,
   'go-fish.json': 'bottom left right',
   'hearts.json': 'bottom left top right',
   'in-sync.json': 'bottom top',
@@ -72,8 +75,10 @@ const EXPECTED = {
   'mau.json': 'bottom left top right',
   'old-maid.json': 'bottom left right',
   'rummy-51.json': 'bottom right top left',
+  'snake.json': null,
   'spades.json': 'bottom right top left',
   'war.json': null,
+  'xo.json': null,
 };
 
 for (const [file, game] of games) {

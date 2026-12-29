@@ -6,6 +6,7 @@
   class="grid-container"
 >
   @if (mode === GridDisplayMode.DECK) {
+    @let near = closeOnes();
     @for (gridItem of grid(); track gridItem.id) {
       @if (gridItem.coveredBy != null) {
         <!-- a square under a merged cell: the merged cell is drawn over it -->
@@ -13,7 +14,7 @@
         <div class="grid-item unused" aria-hidden="true" [style.grid-row]="areaRow(gridItem)"
              [style.grid-column]="areaCol(gridItem)"></div>
       } @else {
-      <div class="grid-item disable-text-selection" (click)="onCellClick(gridItem)"
+      <div [class]="'grid-item disable-text-selection ' + (near.get(gridItem.id) ?? '')" (click)="onCellClick(gridItem)"
            [attr.data-cell-id]="gridItem.id" [attr.data-focus]="'cell:' + gridItem.id"
            [class.blocked]="blockedCells()?.has(gridItem.id)"
            [class.target]="isTarget(gridItem)"
@@ -27,6 +28,7 @@
            [class.cell-chosen]="chosenOrder(gridItem)?.cell === true"
            [class.merged]="isMerged(gridItem)"
            [class.spread]="!!gridItem.cards"
+           [class.through]="!!gridItem.under"
            [class.can-leave]="!gridItem.cards && dragCards()?.has(gridItem.id)"
            [style.grid-row]="areaRow(gridItem)" [style.grid-column]="areaCol(gridItem)"
            [style]="getItemStyle(gridItem.id)" [attr.title]="tooltip(gridItem)"
@@ -34,6 +36,7 @@
       >
         @if (gridItem.cards) {
           <app-cell-cards [cards]="gridItem.cards" [layout]="gridItem.layout ?? null" [count]="gridItem.count ?? 0"
+                          [anywhere]="gridItem.lastCard === 'anywhere'"
                           [span]="{cols: gridItem.area?.cols ?? 1, rows: gridItem.area?.rows ?? 1}"
                           [facing]="facing(gridItem)"
                           [across]="across(gridItem)"
@@ -53,10 +56,18 @@
                           (cardClick)="onCardClick(gridItem, $event.cardId, $event.index, $event.event)"></app-cell-cards>
         } @else if (gridItem.topCard) {
           <!-- v0.56: the cards under it, as thick as the pile is high (an element of its own; the player thins it) -->
-          @if (pileEdge(gridItem.count ?? 1); as edge) {
+          @if (edgeOf(gridItem); as edge) {
             <span class="pile-edge" aria-hidden="true"><i [style.translate]="'0 ' + edge + '%'"></i></span>
           }
-          <app-card class="max" [card]="gridItem.topCard"></app-card>
+          <app-card class="max" [card]="gridItem.topCard" [under]="gridItem.under ?? null"></app-card>
+          @if (gridItem.under; as under) {
+            <!-- v0.61: what shows through the card on it. After the top card, which is "the pile's card" for whoever looks for one -->
+            <span class="under">
+              @for (card of under; track card.id || -$index) {
+                <app-card class="max" [card]="card" [style.z-index]="-$index"></app-card>
+              }
+            </span>
+          }
         } @else if (gridItem.label && !onTable()) {
           <span class="cell-label">{{ gridItem.label }}</span>
         }
@@ -70,7 +81,7 @@
     @if (onTable()) {
       @for (name of names(); track name.key) {
         <div [class]="'cell-name ' + name.place" [class.fitted]="name.fitted" [class.as-wide]="name.box?.width" [class.as-high]="name.box?.height"
-             [style.grid-row]="nameRow(name.row)" [style.grid-column]="name.col"
+             [style.grid-row]="nameLines(name.row)" [style.grid-column]="nameLines(name.col)"
              [style.width.px]="name.box?.width" [style.height.px]="name.box?.height" aria-hidden="true">
           <span class="name-box"><span class="name-text" [style.--one-line]="name.oneLine" [style.font-size]="name.font">{{ name.text }}</span></span>
         </div>
@@ -90,7 +101,7 @@
            [class.deck-cell]="deckCell() === value"
            [class.merged]="builderAreas().areas.has(value)"
            [class.merge-start]="mergeStart() === value"
-           [style.grid-row]="indexRow(value)" [style.grid-column]="indexCol(value)"
+           [style.grid-row]="indexRow(value)" [style.grid-column]="indexCol(value)" [style.aspect-ratio]="indexShape(value)"
            [class.named]="!!labels?.[value]"
            [attr.title]="unusedCells()?.includes(value) ? 'Not used' : (labels?.[value] || null)">
         <span class="cell-number">{{ $index }}</span>

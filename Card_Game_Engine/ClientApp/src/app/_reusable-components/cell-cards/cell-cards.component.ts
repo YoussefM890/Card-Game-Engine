@@ -1,9 +1,11 @@
-import {Component, ElementRef, OnDestroy, OnInit, computed, effect, inject, input, output, signal, untracked} from '@angular/core';
+import {Component, ElementRef, NgZone, OnDestroy, OnInit, computed, effect, inject, input, output, signal, untracked} from '@angular/core';
 import {CardComponent} from "../card/card.component";
 import {Card} from "../../play-game/namespace/classes/card";
 import {looksEmpty, shownAlone} from "../card/card-visuals";
 import {clipsOf} from "./cell-clip";
+import {jumpingCards} from "./cell-jumps";
 import {CardPlace, Facing, placeCards} from "./cell-layouts";
+import {LastPainted, sameKeys} from "./last-painted";
 import {toSignal} from "@angular/core/rxjs-interop";
 import {map} from "rxjs";
 import {ThemeService} from "../../shared/services/theme.service";
@@ -37,7 +39,8 @@ interface PlacedCard {
   template: `
     @for (item of drawn(); track item.key) {
       <div class="placed" [attr.data-card-id]="item.card.id || null" [attr.data-index]="item.index"
-           [attr.data-rotate]="item.place.rotate" [attr.data-key]="item.key" [class.reordering]="reordering().has(item.card.id ?? 0)"
+           [attr.data-rotate]="item.place.rotate" [attr.data-key]="item.key" [class.reordering]="reordering().has(item.card.id ?? 0)" [class.quick]="quick()"
+           [class.shows-now]="showsNow().has(item.key)"
            [class.pickable]="isPickable(item)" [class.not-pickable]="isNotPickable(item)"
            [class.picked]="isPicked(item)"
            [class.chosen]="chosenOrder(item) !== null"
@@ -81,6 +84,8 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   /** The cards to draw, from the top down (the server sends as many as the layout shows). */
   readonly cards = input<Card[]>([]);
   readonly layout = input<string | null>(null);
+  /** v0.61: the last card of a scatter lies anywhere: each card says where (card.at). */
+  readonly anywhere = input<boolean>(false);
   /** How many cards the cell holds (may be more than are drawn). */
   readonly count = input<number>(0);
   /** Cards the viewer may pick from this cell now (null: picking single cards doesn't apply here). */
@@ -186,6 +191,7 @@ export class CellCardsComponent implements OnInit, OnDestroy {
         square: cols === 1 && rows === 1,
         maxCard: this.maxCard() ?? undefined,
         wrap: this.wrap(),
+        spots: this.anywhere() ? cards.map(card => card.at) : undefined,
       });
   }
 
@@ -217,6 +223,8 @@ export class CellCardsComponent implements OnInit, OnDestroy {
    * cards already in place don't move.
    */
   readonly reordering = signal<Set<number>>(new Set());
+  /** v0.61: the game shows it fast: in half the time. */
+  readonly quick = signal(false);
   private lastOrder: number[] = [];
   private reorderTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -266,6 +274,11 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   private backPicked = toSignal(inject(ThemeService).appearance$.pipe(map(look => look.cardBackPicked)), {initialValue: false});
   private alone = computed(() => new Map(this.placed().map(item => [item.key, shownAlone(item.card, this.backPicked())])));
   private anyAlone = computed(() => [...this.alone().values()].some(alone => alone && alone !== 'nothing'));
+  /** v0.61: cards nobody sees now, and those nobody saw when the page was last painted (it works its cards out several times in between). */
+  private unseen = computed(() => new Set([...this.alone()].filter(([, alone]) => alone === 'nothing').map(([key]) => key)), {equal: sameKeys});
+  private wasUnseen = new LastPainted<Set<string | number>>(new Set());
+  /** v0.61: cards that showed nothing until this change: they are simply where they lie now, nothing of them slides there. */
+  readonly showsNow = computed(() => new Set(this.placed().map(item => item.key).filter(key => this.wasUnseen.seen.has(key))));
   /** Cards still on their way here: what lies under them shows until they land (the play screen marks them). */
   private onTheWay = signal<Set<string>>(new Set());
   private landings: MutationObserver | null = null;
@@ -299,6 +312,11 @@ export class CellCardsComponent implements OnInit, OnDestroy {
   }
 
   constructor() {
+    const zone = inject(NgZone);
+    effect(() => {
+      const unseen = this.unseen();
+      zone.runOutsideAngular(() => this.wasUnseen.next(unseen));
+    });
     effect(() => {
       const needed = this.anyAlone();
       if (needed && !this.landings) this.watchLandings();
@@ -324,15 +342,17 @@ export class CellCardsComponent implements OnInit, OnDestroy {
       }
       const last = this.lastOrder;
       this.lastOrder = order;
-      const known = order.filter(id => id);
-      if (known.length < 2 || order.length !== last.length || !known.every(id => last.includes(id))) return;
-      // A card that ends where it was never lifts, even when the cards around it jumped.
-      const jumping = jumpers(known.map(id => last.indexOf(id)))
-        .filter(i => order.indexOf(known[i]) !== last.indexOf(known[i]));
-      if (!jumping.length) return;
-      untracked(() => this.reordering.set(new Set(jumping.map(i => known[i]))));
+      // (one nobody sees, or saw until now, doesn't lift: it would lie over the others and take their clicks)
+      const jumping = jumpingCards(last, order, untracked(() => new Set([...this.unseen(), ...this.showsNow()])));
+      // (v0.61: the play screen says how this change is shown, card-motion-player: 0: they simply lie in their new order)
+      const pace = Number((this.host.nativeElement as HTMLElement).dataset['pace'] ?? 1);
+      if (!jumping.length || !pace) return;
+      untracked(() => {
+        this.quick.set(pace < 1);
+        this.reordering.set(new Set(jumping));
+      });
       if (this.reorderTimer) clearTimeout(this.reorderTimer);
-      this.reorderTimer = setTimeout(() => this.reordering.set(new Set()), REORDER_MS);
+      this.reorderTimer = setTimeout(() => this.reordering.set(new Set()), REORDER_MS * pace);
     });
   }
 
@@ -513,27 +533,4 @@ function moved(ids: number[], from: number, to: number): number[] {
   const [id] = result.splice(from, 1);
   result.splice(to, 0, id);
   return result;
-}
-
-/**
- * Which cards jump: given each card's old place, listed in the new order, the indexes outside the longest run
- * that kept its order (those only slide). One card moved across a sorted hand is one jumper.
- */
-function jumpers(oldPlaces: number[]): number[] {
-  const n = oldPlaces.length;
-  const length = new Array<number>(n).fill(1);
-  const previous = new Array<number>(n).fill(-1);
-  let best = -1;
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < i; j++) {
-      if (oldPlaces[j] < oldPlaces[i] && length[j] + 1 > length[i]) {
-        length[i] = length[j] + 1;
-        previous[i] = j;
-      }
-    }
-    if (best < 0 || length[i] > length[best]) best = i;
-  }
-  const staying = new Set<number>();
-  for (let i = best; i >= 0; i = previous[i]) staying.add(i);
-  return oldPlaces.map((_, i) => i).filter(i => !staying.has(i));
 }

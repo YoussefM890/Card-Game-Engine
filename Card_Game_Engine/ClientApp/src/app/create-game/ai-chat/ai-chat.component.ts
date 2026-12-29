@@ -20,6 +20,7 @@ import {BOARD_STAYS, CHANGE_FIX_ENDING, WAY_FIX_ENDING, WAY_FIX_LEAD, WAY_LEAD, 
 import {LibraryService} from "../../shared/services/library.service";
 import {AiGameService, GameProof} from "./ai-game.service";
 import {applyGameToForm, extractJsonBlock, parseGameJson, withoutEmptySteps} from "../import-rules/game-json";
+import {apart} from "../../shared/files/kept-parts";
 import {AcceptedBoard, BoardChoice, BoardsMade, MadeBoard, accepted, asAskedFrom, boardAsAsked, boardByHand, boardFile, boardForBuild, boardInWords, boardOnly, editedBoard, freeSquareFor, isLayoutTip, sameBoard} from "./ai-board";
 import {BoardCardComponent} from "./board-card.component";
 import {TOLD_HEADING, WhatIfRun, lastJsonBlock, questionsOf, settledRules, whatIfCases} from "./what-if";
@@ -644,11 +645,11 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
   boardOnPage(): AcceptedBoard | null {
     const choice = this.whatIf?.choice;
     if (!choice?.editing) return null;
-    const {width, height, grid, players, startingPosition} = this.signalr.createGameForm.getRawValue() as any;
+    const {width, height, grid, players, startingPosition, board} = this.signalr.createGameForm.getRawValue() as any;
     const was = choice.boards[choice.at];
-    const of = JSON.stringify([width, height, grid, players, startingPosition]);
+    const of = JSON.stringify([width, height, grid, players, startingPosition, board]);
     if (this.pageBoard?.of !== of || this.pageBoard.was !== was)
-      this.pageBoard = {of, was, board: editedBoard({width, height, grid, players, startingPosition}, was)};
+      this.pageBoard = {of, was, board: editedBoard({width, height, grid, players, startingPosition, board}, was)};
     return this.pageBoard.board;
   }
 
@@ -786,7 +787,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
       if (file) {
         const opened = this.variants.opened();
         // (a step still being set up is not sent: file() leaves it out, and so is it here)
-        const shown = await withIds(this.aiGame.engine, this.plain(opened ? withoutEmptySteps(this.variants.shown(form)) : file));
+        const shown = await withIds(this.aiGame.engine, this.plain(opened ? withoutEmptySteps(this.variants.shown(form)) : apart(form, file).game));
         return {
           file: structuredClone(file), fromBuilder: true, variantOpen: !!opened, about: this.aboutBuilderGame() || undefined,
           start: shown, base: opened ? await withIds(this.aiGame.engine, this.plain(withoutEmptySteps(opened.base))) : shown, places: opened?.places ?? null,
@@ -939,7 +940,9 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
       if (own) {
         base = {...own};
         for (const key of VARIANT_KEYS) delete base[key];
-        base = await withIds(this.aiGame.engine, base);
+        // (what this version doesn't know of the file has no numbers to get)
+        const {game, parts} = apart(this.signalr.createGameForm, base);
+        base = {...await withIds(this.aiGame.engine, game), ...parts};
       }
       const slug = result.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'variant';
       let id = slug;

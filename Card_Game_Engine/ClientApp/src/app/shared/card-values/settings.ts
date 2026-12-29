@@ -45,7 +45,8 @@ const READ: { [K in keyof Omit<ShowSettings, 'look'>]: (v: unknown) => unknown }
   colors: v => Array.isArray(v) && v.length === 3 && v.every(c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) ? v : undefined,
   colorMode: oneOf(['blend', 'steps', 'one']), shape: oneOf(Object.keys(FIGURES)), icon: oneOf(Object.keys(FIGURES)), words: levelWords,
   number: yesNo, mark: yesNo, blink: yesNo, higher: oneOf(['good', 'bad', 'neither']), travel: oneOf(Object.keys(TRAVELS)),
-  down: effects, up: effects, duration: between(...RANGES.duration), force: between(...RANGES.force),
+  // (0: in no time, and the server waits for none)
+  down: effects, up: effects, duration: between(0, RANGES.duration[1]), force: between(...RANGES.force),
 };
 const KEYS = Object.keys(READ) as (keyof typeof READ)[];
 
@@ -72,7 +73,11 @@ export function normalizeCardShows(value: any): CardShow[] | null {
     let id = Number.isInteger(show.id) && show.id > 0 && !taken.has(show.id) ? show.id : 1;
     while (taken.has(id)) id++;
     taken.add(id);
-    return {...show, id, value: show.value === null || show.value === undefined ? '' : String(show.value)};
+    const {cards, ...rest} = show, names = typeof cards === 'string' ? [cards] : cards; // (v0.61: anything but names counts as left out)
+    return {
+      ...rest, id, value: show.value === null || show.value === undefined ? '' : String(show.value),
+      ...(Array.isArray(names) ? {cards: names.filter(name => typeof name === 'string' && name.trim()).map(name => name.trim())} : {}),
+    };
   });
   return shows.length ? shows : null;
 }
@@ -83,6 +88,7 @@ export function withSettings(show: CardShow, changes: Partial<ShowSettings>): Ca
   const own = {...ownSettings(settings.look), ...following(settings)};
   const result: CardShow = {id: show.id, value: show.value};
   for (const key of ['name', 'normal', 'full', 'empty', 'when'] as const) if (show[key]?.trim()) result[key] = show[key];
+  if (show.cards) result.cards = show.cards;
   result.look = settings.look;
   for (const key of KEYS) if (JSON.stringify(settings[key]) !== JSON.stringify(own[key])) (result as any)[key] = settings[key];
   return result;
@@ -91,7 +97,7 @@ export function withSettings(show: CardShow, changes: Partial<ShowSettings>): Ca
 /** A value in another look: its place, size and shape come from the new look; what it shows and its meaning stay. */
 export function withLook(show: CardShow, look: string): CardShow {
   const {higher} = settingsOf(show);
-  return withSettings({id: show.id, value: show.value, name: show.name, normal: show.normal, full: show.full, empty: show.empty, when: show.when, look}, {higher});
+  return withSettings({id: show.id, value: show.value, name: show.name, normal: show.normal, full: show.full, empty: show.empty, when: show.when, cards: show.cards, look}, {higher});
 }
 
 /** A value of the game's cards, ready to draw. */
@@ -100,11 +106,13 @@ export interface ReadyShow {
   name: string;
   settings: ShowSettings;
   look: CardLook;
+  /** v0.61: how much of its time a change of it takes, by the game's animation for it: half of it, or none (0). Left out: all. */
+  pace?: number;
 }
 
 export const readyShow = (view: CardShowView): ReadyShow => {
   const settings = settingsOf(view.show);
-  return {id: view.show.id, name: view.name, settings, look: LOOKS[settings.look]};
+  return {id: view.show.id, name: view.name, settings, look: LOOKS[settings.look], pace: view.animation === 'none' ? 0 : view.animation === 'fast' ? .5 : 1};
 };
 
 export const sideX = (at: Place) => at.includes('left') ? -1 : at.includes('right') ? 1 : 0;

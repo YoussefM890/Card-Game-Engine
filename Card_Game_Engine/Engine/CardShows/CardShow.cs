@@ -6,8 +6,8 @@ using Card_Game_Engine.Models.Global.Classes;
 namespace Card_Game_Engine.Engine.CardShows;
 
 /// <summary>
-/// v0.55: a value drawn on every card (<c>cardShows</c> in the game JSON): its health in a heart at the bottom right, its
-/// attack on a shield. What it shows, how it looks, where it sits and how a change is seen are separate settings; each one
+/// v0.55: a value drawn on the cards (<c>cardShows</c> in the game JSON): its health in a heart at the bottom right, its
+/// attack on a shield. On every card, or on the ones it names (<see cref="Cards"/>, v0.61). What it shows, how it looks, where it sits and how a change is seen are separate settings; each one
 /// left out is what the look comes with. The server works out the numbers (<see cref="CardShowValues"/>); the look, the
 /// place and the change belong to the browser (ClientApp/src/app/shared/card-values); <see cref="CardShowNames"/> has their names.
 /// Looks only: rules never read any of it.
@@ -45,6 +45,15 @@ public partial class CardShow
     public string? When { get; set; }
 
     public const string WhenNotNormal = "not normal";
+
+    /// <summary>
+    /// v0.61: the cards it is drawn on, by their names (every copy of a card has its name). Left out: every card. An empty list:
+    /// none, somebody still has to pick them. For what is so from the start of the game; what changes while playing is <see cref="When"/>.
+    /// </summary>
+    public List<string>? Cards { get; set; }
+
+    /// <summary>Whether a card with this name is one of its cards.</summary>
+    public bool IsOn(string card) => Cards == null || Cards.Exists(name => string.Equals(name?.Trim(), card.Trim(), StringComparison.OrdinalIgnoreCase));
 
     // ---- how it looks and changes: kept and passed on, read by the browser
 
@@ -96,15 +105,33 @@ public partial class CardShow
     /// <summary>How long a state takes to come or go.</summary>
     public const int StateMs = 400;
 
-    /// <summary>Those a card has room for: the first values, and the first states.</summary>
-    public static IEnumerable<CardShow> Kept(IEnumerable<CardShow?>? shows)
+    /// <summary>It says what it shows (a state: while what is true).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsComplete => !string.IsNullOrWhiteSpace(Value) || IsState && !string.IsNullOrWhiteSpace(When);
+
+    /// <summary>v0.61: it says itself how a change of it is seen, so the game's animation for a number that changes is not its.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasOwnChange => Travel != null || Down != null || Up != null || Duration != null;
+
+    /// <summary>Those this card has room for: the first values, and the first states, of the ones drawn on it.</summary>
+    public static IEnumerable<CardShow> KeptOn(string card, IEnumerable<CardShow?>? shows)
     {
         var (values, states) = (0, 0);
         foreach (var show in shows ?? Array.Empty<CardShow?>())
         {
-            if (show == null || string.IsNullOrWhiteSpace(show.Value) && !(show.IsState && !string.IsNullOrWhiteSpace(show.When))) continue;
+            if (show == null || !show.IsComplete || !show.IsOn(card)) continue;
             if (show.IsState ? states++ < MostStates : values++ < Most) yield return show;
         }
+    }
+
+    /// <summary>Those a game's cards have room for: at least one of its cards does, or none was picked for it yet.</summary>
+    /// <param name="cards">The names of the game's cards.</param>
+    public static HashSet<CardShow> Kept(IReadOnlyCollection<CardShow?>? shows, IEnumerable<string> cards)
+    {
+        var names = cards.Distinct(StringComparer.OrdinalIgnoreCase).DefaultIfEmpty("").ToList(); // (a game without cards: as one of them would be)
+        var kept = names.SelectMany(name => KeptOn(name, shows)).ToHashSet();
+        kept.UnionWith((shows ?? Array.Empty<CardShow?>()).OfType<CardShow>().Where(show => show.IsComplete && !names.Exists(show.IsOn)));
+        return kept;
     }
 
     [System.Text.Json.Serialization.JsonIgnore]
@@ -125,7 +152,8 @@ public partial class CardShow
 
 /// <summary>A value of the game's cards as the room reads it: the setting with what it stands for looked up once.</summary>
 /// <param name="Variable">The card variable it shows as it is, or null for a formula.</param>
-public sealed record RoomCardShow(CardShow Show, VariableDefinition? Variable)
+/// <param name="Animation">v0.61: how the game shows a change of it (<see cref="Appearance.AnimationCatalog.Value"/>); null: as the value itself says.</param>
+public sealed record RoomCardShow(CardShow Show, VariableDefinition? Variable, string? Animation = null)
 {
     /// <summary>What players read for it.</summary>
     public string Name => !string.IsNullOrWhiteSpace(Show.Name) ? Show.Name.Trim() : Variable?.Shown ?? (Show.IsState ? CardShowNames.Look(Show.Look).Name : $"Value {Show.Id}");
@@ -134,12 +162,15 @@ public sealed record RoomCardShow(CardShow Show, VariableDefinition? Variable)
     /// The values a room's cards show. One that is a card variable players may not see is left out (the checker says so):
     /// the variable's own "Players can see it" decides, wherever it would be read.
     /// </summary>
-    public static List<RoomCardShow> Of(List<CardShow>? shows, CardColumns columns, List<VariableDefinition> variables,
-        IReadOnlyList<string>? names, List<GameFunction>? functions)
+    /// <param name="cards">The names of the room's cards.</param>
+    public static List<RoomCardShow> Of(List<CardShow>? shows, IEnumerable<string> cards, CardColumns columns, List<VariableDefinition> variables,
+        IReadOnlyList<string>? names, List<GameFunction>? functions, string? animation = null)
     {
+        if (shows is not { Count: > 0 }) return new();
         var cardVariables = variables.Where(v => v.Scope == VariableScopeEnum.Card).Concat(columns.All).ToList();
-        return CardShow.Kept(shows)
-            .Select(s => new RoomCardShow(s, s.Variable(cardVariables)))
+        var kept = CardShow.Kept(shows, cards);
+        return shows.Where(kept.Contains)
+            .Select(s => new RoomCardShow(s, s.Variable(cardVariables), s.HasOwnChange ? null : animation))
             .Where(s => HiddenIn(s.Show, cardVariables, columns, names, functions) == null).ToList();
     }
 
@@ -162,6 +193,7 @@ public sealed record RoomCardShow(CardShow Show, VariableDefinition? Variable)
 }
 
 /// <summary>
-/// A value as the browser is told about it, once per loaded game: the setting, and the name players read.
+/// A value as the browser is told about it, once per loaded game: the setting, and the name players read. Animation: how the
+/// game shows a change of it (null: as the value says itself).
 /// </summary>
-public sealed record CardShowView(CardShow Show, string Name);
+public sealed record CardShowView(CardShow Show, string Name, string? Animation = null);

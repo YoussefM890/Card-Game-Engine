@@ -2,7 +2,12 @@
   @let where = place()!;
   <div (click)="zoom.hide()" [class]="'zoom ' + where.side" [class.touch]="now.touch" data-values-over>
     <div [style.--card-height.px]="where.height" [style.left.px]="where.left" [style.top.px]="where.top" class="panel" role="status">
-      <app-card [card]="now.card" [class.alone]="alone()" class="big"></app-card>
+      <div [class.alone]="alone()" class="big">
+        @for (card of now.under; track $index) {
+          <app-card [card]="card" [style.z-index]="-$index - 1" aria-hidden="true"></app-card>
+        }
+        <app-card [card]="now.card"></app-card>
+      </div>
       @if (values().length || lines().length) {
         <div class="words">
           @if (name()) {

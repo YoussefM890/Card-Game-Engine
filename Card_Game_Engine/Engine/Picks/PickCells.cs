@@ -48,21 +48,27 @@ public static class PickCells
                 continue;
             }
 
-            try
-            {
-                // A list gives each of its cells (tables.Seats.Hand); anything else its one value
-                foreach (var value in Expression.EvaluateMany(part, formulas)) Add(value);
-            }
-            catch (NothingYetException) when (nothingYet)
-            {
-            }
-            catch (ExpressionException e)
-            {
-                throw new ArgumentException($"{label} \"{part}\": {e.Message}");
-            }
+            // A list gives each of its cells (tables.Seats.Hand); anything else its one value
+            Read(part, () => Expression.EvaluateMany(part, formulas), label, nothingYet, numbers, cards);
         }
 
         return (numbers, cards);
+    }
+
+    /// <summary>The cells and cards that one part gives; its values worked out by the caller, or here.</summary>
+    internal static void Read(string part, Func<IEnumerable<ExprValue>> values, string label, bool nothingYet, List<int> numbers, List<Card> cards)
+    {
+        try
+        {
+            foreach (var value in values()) Add(value);
+        }
+        catch (NothingYetException) when (nothingYet)
+        {
+        }
+        catch (ExpressionException e)
+        {
+            throw new ArgumentException($"{label} \"{part}\": {e.Message}");
+        }
 
         void Add(ExprValue value)
         {

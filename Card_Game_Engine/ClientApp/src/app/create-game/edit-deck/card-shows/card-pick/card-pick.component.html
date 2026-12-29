@@ -1,0 +1,22 @@
+<div class="bar">
+  @if (canFind()) {
+    <input #text (input)="find.set(text.value)" [value]="find()" aria-label="Find cards" class="find" placeholder="Find: a name, a suit…" type="search">
+  }
+  <span class="count">{{ count() }} of {{ cards().length }}</span>
+  @if (cards().length > 1) {
+    <button (click)="take(!allSeen())" [disabled]="!seen().length" class="link" type="button">
+      {{ allSeen() ? 'None' : 'All' }}{{ find().trim() ? ' of these' : '' }}
+    </button>
+  }
+</div>
+<div [attr.aria-label]="label()" class="tiles" role="group">
+  @for (one of seen(); track one.name) {
+    <button (click)="toggle(one.name)" [attr.aria-label]="one.name" [attr.aria-pressed]="isPicked(one.name)" [class.picked]="isPicked(one.name)" class="tile" type="button">
+      <span class="tile-card"><app-card [card]="one.card" [shows]="shows()" [small]="true"></app-card></span>
+      <mat-icon class="mark">{{ isPicked(one.name) ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+      <span class="tile-name">{{ one.name }}</span>
+    </button>
+  } @empty {
+    <p class="none">No card has that.</p>
+  }
+</div>

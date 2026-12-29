@@ -59,7 +59,7 @@ const SPEEDS = [{id: 'slow', name: 'Slow'}, {id: 'normal', name: 'Normal'}, {id:
           <div class="row"><span>{{ pick.name }}</span>
             @if (written()[pick.key]) {
               <span class="written">
-                <input #box appFormulaInk (ngModelChange)="set(pick.key, $event, false)" [attr.aria-label]="pick.name" [inkTakes]="pick.key" [ngModel]="own()[pick.key]" [placeholder]="pick.example" type="text">
+                <input #box appFormulaInk data-chance="yes" (ngModelChange)="set(pick.key, $event, false)" [attr.aria-label]="pick.name" [inkTakes]="pick.key" [ngModel]="own()[pick.key]" [placeholder]="pick.example" type="text">
                 <app-look-pick (picked)="insert(pick.key, $event, box)" [insert]="true" [kind]="pick.key" [whenLeftOut]="pick.usual"></app-look-pick>
                 <app-formula-switch (switched)="flip(pick.key)" [formula]="true"/>
               </span>
@@ -70,7 +70,7 @@ const SPEEDS = [{id: 'slow', name: 'Slow'}, {id: 'normal', name: 'Normal'}, {id:
             }
           </div>
         }
-        <label class="row"><span>Words</span><input appFormulaInk [ngModel]="own().text" (ngModelChange)="change({text: $event}, false)" inkTakes="effectText" placeholder="{{ '{amount}' }}" type="text">
+        <label class="row"><span>Words</span><input appFormulaInk data-chance="yes" [ngModel]="own().text" (ngModelChange)="change({text: $event}, false)" inkTakes="effectText" placeholder="{{ '{amount}' }}" type="text">
           <small>Read as it touches. {{ '{amount}' }} is how much the number changed. Empty: the amount, where nothing else shows it.</small></label>
         <div class="row"><span>Speed</span>
           <span class="choices">

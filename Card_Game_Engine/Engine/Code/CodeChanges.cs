@@ -532,14 +532,38 @@ public static class CodeChanges
             null => call.Keywords.FirstOrDefault(k => k.Name == "look").Value is { } look ? parser.Source(look) : "",
         });
 
-    /// <summary>The part of the game an answer's part stands in for; a value shown twice (a bar and a number): the one with the same look first.</summary>
+    /// <summary>
+    /// The part of the game an answer's part stands in for. A value shown twice (a bar and a number, or v0.61 a heart on some
+    /// cards and a bar on others): the one with the same look on the same cards, else with the same look, else on the same cards.
+    /// Another look on other cards is none of them: a value more.
+    /// </summary>
     private static int PlaceOf(List<Part> merged, Part part)
     {
-        static string? Look(Part p) => p.Statement is PyExprStmt { Value: PyCall c } && c.Keywords.FirstOrDefault(k => k.Name == "look").Value is PyName n ? n.Id : null;
-        if (part.Group == "on_card" && merged.FindIndex(p => p.Group == part.Group && p.Name == part.Name && !p.FromAnswer && Look(p) == Look(part)) is var same and >= 0)
-            return same;
-        return part.Group == "on_card" ? merged.FindIndex(p => p.Group == part.Group && p.Name == part.Name && !p.FromAnswer)
-            : merged.FindIndex(p => p.Key == part.Key && !p.FromAnswer);
+        if (part.Group != "on_card") return merged.FindIndex(p => p.Key == part.Key && !p.FromAnswer);
+
+        static IEnumerable<string> Words(PyNode? said) => said switch
+        {
+            PyName name => new[] { Names.CloseNames.Fold(name.Id) },
+            PyConst { Kind: PyConstKind.Str } text => new[] { Names.CloseNames.Fold(text.Value) },
+            PyList list => list.Items.SelectMany(Words),
+            PyTuple tuple => tuple.Items.SelectMany(Words),
+            _ => Array.Empty<string>(),
+        };
+        static HashSet<string> Said(Part p, string setting) =>
+            p.Statement is PyExprStmt { Value: PyCall c } ? Words(c.Keywords.FirstOrDefault(k => k.Name == setting).Value).ToHashSet() : new();
+
+        var (look, cards) = (Said(part, "look"), Said(part, "cards"));
+        var (best, at) = (-1, -1);
+        for (var i = 0; i < merged.Count; i++)
+        {
+            if (merged[i].FromAnswer || merged[i].Group != part.Group || merged[i].Name != part.Name) continue;
+            var (itsLook, itsCards) = (Said(merged[i], "look"), Said(merged[i], "cards"));
+            var alike = (itsLook.SetEquals(look) ? 2 : 0) + (itsCards.SetEquals(cards) ? 1 : 0);
+            if (alike == 0 && cards.Count > 0 && itsCards.Count > 0 && !itsCards.Overlaps(cards)) continue;
+            if (alike > best) (best, at) = (alike, i);
+        }
+
+        return at;
     }
 
     // ---------------------------------------------------------------- remove(...)

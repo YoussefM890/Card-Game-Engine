@@ -23,10 +23,10 @@ const AWAY = 14, EDGE = 8;
 export class CardZoomComponent {
   readonly zoom = inject(CardZoomService);
 
-  /** v0.57: nothing is behind this card: big, it stands on a plate, or the cards of the table would be read through it. */
+  /** v0.57: nothing is behind this card (v0.61: nor behind the lowest one under it): big, it stands on a plate, or the cards of the table would be read through it. */
   readonly alone = computed(() => {
-    const card = this.zoom.shown()?.card;
-    return !!card && isSeeThrough(card, false);
+    const now = this.zoom.shown(), lowest = now?.under.at(-1) ?? now?.card;
+    return !!lowest && isSeeThrough(lowest, false);
   });
 
   /** v0.57: its name in words beside it, unless the game keeps that off its cards. */

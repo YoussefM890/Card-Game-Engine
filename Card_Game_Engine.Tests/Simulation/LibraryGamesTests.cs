@@ -45,11 +45,18 @@ public class LibraryGamesTests
     /// about 6,000 moves and 15 rounds a game (random bots lay random melds and give most back; a rare game nears the
     /// 20,000-move cap). Since v0.47 its meld checks are the game's own functions (isSet, isRun, isPlus) instead of
     /// formulas of up to 165,700 characters: about 18 s a bot game, was 120 s in v0.46 (25 s in v0.45).
+    /// Chess: about 340 moves a game at random, and each looks at every move of every piece (3 s a game). Snake: about 1,060
+    /// steps on 611 cells (6 s a game); <see cref="SnakeTests"/> plays it to its end.
     /// </summary>
     private static readonly Dictionary<string, int> FewerGames = new()
     {
         ["rummy-51"] = 4, // 20 to 60 s a game alone (about 30 ms a move), several times that while the whole suite runs
+        ["chess"] = 12,
+        ["snake"] = 12,
     };
+
+    /// <summary>How many bot games another test plays of it, where one of the usual games takes seconds: a few of Chess and Snake, one of Rummy 51.</summary>
+    public static int GamesOf(string name, int usual) => name switch { "rummy-51" => 1, "chess" or "snake" => 4, _ => usual };
 
     /// <summary>The longest a game's bot games may take: a game with long ones gets the most Simulate allows.</summary>
     private static int LimitFor(string name) => FewerGames.ContainsKey(name) ? 600 : 300;

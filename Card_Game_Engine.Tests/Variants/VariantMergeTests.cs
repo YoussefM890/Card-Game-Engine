@@ -385,7 +385,8 @@ public class VariantMergeTests
         var random = new Random(43);
         var targets = cells.OrderBy(_ => random.Next()).ToList();
         var moves = cells.Zip(targets).Where(m => m.First != m.Second).ToDictionary(m => m.First, m => m.Second);
-        var other = CellMoves.Apply(game, moves).Game!;
+        var moved = CellMoves.Apply(game, moves);
+        var other = moved.Game!;
 
         var onlyCells = VariantMerge.Diff(game, other, moves);
         Assert.Empty(onlyCells.Problems);
@@ -410,7 +411,7 @@ public class VariantMergeTests
         Assert.Empty(diff.Problems);
         var back = VariantMerge.Apply(diff.Game, diff.Changes!);
         Assert.Empty(back.Problems);
-        Assert.Empty(back.Warnings);
+        if (moved.Unsure.Count == 0) Assert.Empty(back.Warnings); // (a game that works its cells out by number is told so: Four in a Row)
         var wrong = other.Select(f => f.Key).Union(back.Game!.Select(f => f.Key))
             .Where(key => !VariantMerge.Same(other[key], back.Game![key])).ToList();
         Assert.True(wrong.Count == 0, "the differences did not give the changed game back: " + string.Join(", ", wrong));

@@ -25,8 +25,8 @@ public static class GuideSections
         new("variants", "## 2.9 ", "other ways to play the same game (variants, chosen at the start)"),
         new("tables", "## 2.10 ", "tables: write a rule once for every seat (row., tables., each row)"),
         new("functions", "## 2.11 ", "the game's own functions (a formula used in many places)"),
-        new("card-values", "## 2.12 ", "values drawn on the cards (health, attack, a cost, a counter), and cards that look frozen, poisoned or used: cardShows"),
-        new("look-and-sound", "## 2.13 ", "a table color, sounds, music, and a color, icon or sound on a message"),
+        new("card-values", "## 2.12 ", "values drawn on the cards, all of them or picked ones (health, attack, a cost, a counter), and cards that look frozen, poisoned or used: cardShows"),
+        new("look-and-sound", "## 2.13 ", "a table color, sounds, music, how fast or how the cards are shown (instant, all at once, gliding evenly from step to step), and a color, icon or sound on a message"),
         new("effects", "## 2.14 ", "what a change looks like: an attack, a fireball, a heal, an arrow, a card in front; a game's own effects"),
         new("time", "## 2.15 ", "timers (a turn clock, a chess clock, a time limit for a question) and votes"),
         new("trick-taking", "## Recipe A", "recipe: trick-taking games (bidding, trump, teams)"),
@@ -93,7 +93,7 @@ public static class GuideSections
         if (Regex.IsMatch(text, @"""functions""\s*:\s*\[\s*\{|\bFunction \w+\(")) keys.Add("functions");
         if (Regex.IsMatch(text, @"""cardColumns""\s*:|""cards""\s*:\s*\[\s*\{")) keys.Add("own-cards");
         if (Regex.IsMatch(text, @"""cardShows""\s*:\s*\[\s*\{|\bOn the card, value ")) keys.Add("card-values");
-        if (Regex.IsMatch(text, @"\b(sounds?|music|background|table colou?r|colou?r of the table)\b|Look & sound|""appearance""\s*:", RegexOptions.IgnoreCase)) keys.Add("look-and-sound");
+        if (Regex.IsMatch(text, @"\b(sounds?|music|background|table colou?r|colou?r of the table|instant(ly)?|glid(e|es|ing)|(no|without|faster|slower|quicker|quick|smooth|smoother|card) animations?|smooth(er|ly)? (moves?|movements?|steps?|motion)|zoom(s|ed|ing)?|big cards?)\b|Look & sound|""appearance""\s*:", RegexOptions.IgnoreCase)) keys.Add("look-and-sound");
         if (Regex.IsMatch(text, @"""effects""\s*:\s*\{|\banimat(e|ed|ions?)\b|\bShow Animation\b|\b(fireball|projectile)s?\b", RegexOptions.IgnoreCase)) keys.Add("effects");
         if (Regex.IsMatch(text, @"""timers""\s*:\s*\[\s*\{|\b(timers?|time limits?|countdown|(turn|chess|game) clocks?|hourglass|\d+ seconds|votes?|voting)\b", RegexOptions.IgnoreCase)) keys.Add("time");
         return OnDemand.Select(s => s.Key).Where(keys.Contains).ToList();

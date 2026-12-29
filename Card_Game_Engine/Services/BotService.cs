@@ -26,6 +26,13 @@ public class BotService
     /// <summary>The pending Auto turn of each room, cancelled whenever the room changes.</summary>
     private readonly Dictionary<string, CancellationTokenSource> _pending = new();
 
+    /// <summary>v0.61: for whom, and for which question, each room's bots were set going last (<see cref="KeepGoing"/>).</summary>
+    private readonly Dictionary<string, Plan> _plans = new();
+
+    /// <param name="Busy">The seats of the bots that had something to do.</param>
+    /// <param name="Turn">The pending Auto turn (null: no bot plays by itself now).</param>
+    private sealed record Plan(int? Question, HashSet<int> Busy, Task? Turn);
+
     /// <summary>The bot that acted last in each room, so Auto bots take turns fairly.</summary>
     private readonly Dictionary<string, int> _lastActed = new();
 
@@ -41,7 +48,11 @@ public class BotService
     {
         _rooms = rooms;
         _broadcast = broadcast;
-        _clocks = new RoomClocks(rooms, Publish);
+        _clocks = new RoomClocks(rooms, Publish, room => Publish(room, onlyUnknown: true));
+        rooms.Closed += room =>
+        {
+            lock (_sync) _plans.Remove(room.Id);
+        };
     }
 
     /// <summary>
@@ -49,7 +60,10 @@ public class BotService
     /// their view of the game (a player seated with a bot gets its intention too), the owner gets the bot
     /// panel, and the next Auto turn is planned.
     /// </summary>
-    public async Task Publish(Room room)
+    public Task Publish(Room room) => Publish(room, onlyUnknown: false);
+
+    /// <param name="onlyUnknown">v0.61: nobody did anything, only timers no player knows of ended: bots that are about to act stay at it.</param>
+    private async Task Publish(Room room, bool onlyUnknown)
     {
         // A question asked of a seat only a bot plays (a bot added while the rules wait): it answers now.
         room.RuleService.TellSeatChanges(); // v0.58: a player left, came back, or a bot plays on
@@ -57,7 +71,8 @@ public class BotService
         room.RuleService.AnswerBots();
         room.RuleService.TellSeatChanges();
         room.RuleService.TellTimerEnds(); // v0.60: a time that was over while the rules waited
-        foreach (var bot in room.Bots)
+        var keepsGoing = onlyUnknown && KeepGoing(room);
+        foreach (var bot in room.Bots.Where(b => !keepsGoing || !BotLevels.Get(b.Level).TakesTime))
         {
             bot.Thinking = false;
             bot.Wait = 0;
@@ -71,9 +86,42 @@ public class BotService
         await _broadcast.SeatNews(room);
         await _broadcast.BotPanel(room, Panel(room));
         await _broadcast.Debug(room);
-        ScheduleNext(room, StartThinking(room));
+        if (!keepsGoing) ScheduleNext(room, StartThinking(room));
         _clocks.Plan(room);
     }
+
+    /// <summary>
+    /// v0.61: a timer that ends again and again, the beat of a game that goes on by itself, must not make every bot start over: it
+    /// would never come to an end with its delay or its thoughts. As long as the same bots have something to do, about the same
+    /// question, they stay at it; what one means to do is checked again when it does it. One that runs longer than a bot takes
+    /// leaves it the time to look at the table again.
+    /// </summary>
+    private bool KeepGoing(Room room)
+    {
+        if (room.RuleService.ToldOnlyUnknown is not { } beat || PlanOf(room) is not { } plan || plan.Question != room.RuleService.Asking?.Number) return false;
+        var busy = Busy(room).ToHashSet();
+        if (beat >= Card_Game_Engine.Engine.Timers.TimerDefinition.ShortUnder * 1000 && beat > LongestTurn(room, busy)) return false;
+        // (a turn that is over without anything done, or a bot that had nothing to do a moment ago: they start over)
+        return plan.Busy.SetEquals(busy) && (plan.Turn is { } turn ? !turn.IsCompleted : !room.Bots.Any(b => b.Mode == BotModeEnum.Auto && busy.Contains(b.PlayerId)));
+    }
+
+    /// <summary>About how long the bots with something to do take until one acts, in milliseconds: the slowest one's delay, or all their thoughts.</summary>
+    private static double LongestTurn(Room room, IReadOnlySet<int> busy)
+    {
+        var bots = room.Bots.Where(b => b.Mode == BotModeEnum.Auto && busy.Contains(b.PlayerId)).ToList();
+        return bots.Count == 0 ? 0 : Math.Max(bots.Max(b => WaitOf(room, b).TotalMilliseconds), bots.Count(b => BotLevels.Get(b.Level).TakesTime) * MostThought) + 250;
+    }
+
+    /// <summary>About as long as the level that thinks longest thinks.</summary>
+    private const double MostThought = 1250;
+
+    private Plan? PlanOf(Room room)
+    {
+        lock (_sync) return _plans.GetValueOrDefault(room.Id);
+    }
+
+    private static IEnumerable<int> Busy(Room room) =>
+        room.Bots.Where(b => b.Mode != BotModeEnum.Paused && HasSomethingToDo(room, b)).Select(b => b.PlayerId);
 
     /// <summary>A thinking bot's turn, or a question it is asked (a seat with a person on it answers for itself).</summary>
     private static bool HasSomethingToDo(Room room, BotSeat bot) =>
@@ -145,7 +193,7 @@ public class BotService
             // The maker's formula of what counts doesn't work: the host hears it once, as of any formula
             if (room.Judge is { IsCompletedSuccessfully: true } judge && judge.Result.CountsProblem is { } problem)
                 room.ReportRuleProblem($"What counts for bots ({string.Join("; ", room.BotGoal)})", problem);
-            bot.Intention = choice ?? (room.IsAsking ? null : Pick(room, bot));
+            bot.Intention = choice != null ? choice with { Text = Told(room, choice) } : room.IsAsking ? null : Pick(room, bot);
             if (room.IsAsking && choice == null) bot.Intention = Answers;
             await _broadcast.BotPanel(room, Panel(room));
             return bot.Intention;
@@ -187,7 +235,7 @@ public class BotService
             if (problem != null) return problem;
             room.RuleService.ProcessActions(
                 new List<Action> { HandMove(intention.From, intention.To, intention.Visibility, intention.CardId) },
-                userId, $"{room.GetPlayer(playerId)?.Role ?? "A bot"} (bot): {intention.Text}");
+                userId, $"{room.GetPlayer(playerId)?.Role ?? "A bot"} (bot): {Told(room, intention)}");
         }
         else
         {
@@ -200,7 +248,7 @@ public class BotService
                 if (intention.Picks == null || !PickEngine.Valid(room, playerId, button, intention.Picks))
                     return $"\"{button.Name}\" can't be done with those cards any more.";
                 room.RuleService.FireAction(button, userId, intention.Picks,
-                    $"{room.GetPlayer(playerId)?.Role ?? "A bot"} (bot): {intention.Text}");
+                    $"{room.GetPlayer(playerId)?.Role ?? "A bot"} (bot): {Told(room, intention)}");
                 return null;
             }
 
@@ -299,10 +347,8 @@ public class BotService
         if (pressButton)
         {
             var button = buttons[room.Random.Next(buttons.Count)];
-            return selections.TryGetValue(button.Id, out var selection)
-                ? new BotIntention(BotIntentionKindEnum.Button,
-                    $"\"{button.Name}\" with {PickEngine.Describe(room, selection)}", ButtonId: button.Id, Picks: selection)
-                : new BotIntention(BotIntentionKindEnum.Button, $"Press \"{button.Name}\"", ButtonId: button.Id);
+            var press = new BotIntention(BotIntentionKindEnum.Button, "", ButtonId: button.Id, Picks: selections.GetValueOrDefault(button.Id));
+            return press with { Text = Told(room, press) };
         }
 
         var source = sources[room.Random.Next(sources.Count)];
@@ -312,11 +358,19 @@ public class BotService
             : (int)VisibilityOptionEnum.Cell;
         int? cardId = source.CardIds is { Count: > 0 } ids ? ids[room.Random.Next(ids.Count)] : null;
         var move = new BotIntention(BotIntentionKindEnum.Move, "", source.From, target.To, visibility, CardId: cardId);
-        return move with { Text = MoveText(room, move) };
+        return move with { Text = Told(room, move) };
     }
 
-    /// <summary>A hand move in words, for the Bots panel and the log.</summary>
-    public static string MoveText(Room room, BotIntention move)
+    /// <summary>What a bot means to do, in words for the host. The room must stand as it did when the bot chose it.</summary>
+    public static string Told(Room room, BotIntention intention)
+    {
+        if (intention.Text != "") return intention.Text;
+        if (intention.Kind == BotIntentionKindEnum.Move) return MoveText(room, intention);
+        var name = room.ManualTriggers.FirstOrDefault(t => t.Id == intention.ButtonId)?.Name;
+        return intention.Picks is { } picks ? $"\"{name}\" with {PickEngine.Describe(room, picks)}" : $"Press \"{name}\"";
+    }
+
+    private static string MoveText(Room room, BotIntention move)
     {
         var cells = room.Grid[move.From].Cards;
         var card = (move.CardId == null ? cells.FirstOrDefault() : cells.FirstOrDefault(c => c.Id == move.CardId))?.Name ?? "a card";
@@ -341,8 +395,11 @@ public class BotService
         lock (_sync)
         {
             if (_pending.Remove(room.Id, out var old)) old.Cancel();
+            _plans.Remove(room.Id);
             if (room.BotsStopped) return; // until the host continues or a person acts
 
+            // (only for a game with a timer no player knows of, else nobody asks)
+            if (room.Timers.All.Any(t => !Card_Game_Engine.Engine.Timers.ClockView.IsKnown(room, t))) _plans[room.Id] = new Plan(room.RuleService.Asking?.Number, Busy(room).ToHashSet(), null);
             var ready = room.Bots.Where(b => b.Mode == BotModeEnum.Auto && (b.Intention != null || b.Thinking)).ToList();
             if (ready.Count == 0) return;
 
@@ -352,7 +409,8 @@ public class BotService
 
             var cancel = new CancellationTokenSource();
             _pending[room.Id] = cancel;
-            _ = RunAutoTurn(room, order, thoughts, cancel.Token);
+            var turn = RunAutoTurn(room, order, thoughts, cancel.Token);
+            if (_plans.TryGetValue(room.Id, out var plan)) _plans[room.Id] = plan with { Turn = turn };
         }
     }
 
@@ -407,6 +465,9 @@ public class BotService
                 await Task.Delay(TimeSpan.FromMilliseconds(longer), cancel);
             }
 
+            // v0.61: the game went on by itself meanwhile: people first see what that moved
+            while (PlanOf(room) != null && room.AnimationBusyUntil - room.Timers.Time.Wall is var still && still.TotalMilliseconds > 50)
+                await Task.Delay(still, cancel);
             await room.Gate.WaitAsync(cancel);
         }
         catch (OperationCanceledException)

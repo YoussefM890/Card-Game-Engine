@@ -1,0 +1,299 @@
+:host {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  max-width: 1100px;
+  container: card-lines / inline-size;
+  // The lines are kept in their place by hand when the small table opens under another one (tryIt)
+  overflow-anchor: none;
+}
+
+.lists {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.block {
+  padding: 16px 20px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+}
+
+h3 {
+  margin: 0 0 12px;
+  font: 700 16px var(--font-body);
+}
+
+.aside {
+  position: sticky;
+  top: 16px;
+  flex: none;
+  box-sizing: border-box;
+  width: 320px;
+  padding-bottom: 20px;
+}
+
+p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.45;
+
+  &.title {
+    margin: 12px 0 2px;
+    color: var(--text);
+    font-weight: 700;
+  }
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+
+  h3 {
+    margin: 0;
+  }
+}
+
+.speed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  span {
+    margin-right: 4px;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  button {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 22px;
+    background: var(--surface-2);
+    color: var(--text);
+    font: 700 14px var(--font-body);
+    cursor: pointer;
+
+    &[aria-pressed=true] {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--on-accent, #0d3a35);
+    }
+  }
+}
+
+.item {
+  border-top: 1px solid var(--border);
+}
+
+// Name, animation, sound, play
+.line {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr) 44px;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 56px;
+  padding: 5px 0;
+  box-sizing: border-box;
+
+  &.heads {
+    min-height: 0;
+    padding: 0 0 6px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+}
+
+.what {
+  line-height: 1.25;
+  font-weight: 500;
+
+  // (its name has the room of the animation, so the sounds stay one column)
+  &.both {
+    grid-column: span 2;
+  }
+}
+
+.own {
+  display: block;
+  position: relative;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 700 13px/1.4 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+
+  // Small to read, big enough for a finger
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -9px 0;
+  }
+}
+
+.sounds {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.where,
+small {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--accent);
+  cursor: pointer;
+
+  &:hover:enabled {
+    border-color: var(--accent);
+  }
+
+  &:disabled {
+    opacity: .45;
+    cursor: default;
+  }
+}
+
+.under {
+  padding: 5px 0 12px;
+
+  p {
+    margin-top: 8px;
+  }
+}
+
+.fold {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 700 14px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+
+  &[aria-expanded=true] mat-icon {
+    transform: rotate(180deg);
+  }
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  border-top: 1px solid var(--border);
+
+  button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: 700 14px var(--font-body);
+    cursor: pointer;
+  }
+}
+
+.narrow {
+  display: none;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+// In columns the headings name the boxes; only the two sounds of a card that moves say which is which
+@container card-lines (min-width: 561px) {
+  app-line-box.animation,
+  app-line-box.alone {
+    --caption: none;
+    --caption-room: 9px;
+  }
+}
+
+// A phone held upright: the boxes side by side under the name, the play button beside it
+@container card-lines (max-width: 560px) {
+  .block {
+    padding: 14px 14px 6px;
+  }
+
+  .heads,
+  .wide,
+  .where {
+    display: none;
+  }
+
+  .narrow {
+    display: inline;
+  }
+
+  small.narrow {
+    display: block;
+    line-height: 1.3;
+  }
+
+  .item > .line:not(.only-sound) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px 8px;
+    padding: 8px 0;
+
+    .what {
+      grid-area: 1 / 1 / 2 / 3;
+      padding-right: 52px;
+    }
+
+    .play {
+      grid-area: 1 / 2;
+      justify-self: end;
+    }
+
+    // A card that moves has two sounds: they share the row under its animation
+    .over-both,
+    .over-both + .sounds {
+      grid-column: 1 / 3;
+    }
+
+    .over-both + .sounds {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+    }
+  }
+
+  .only-sound {
+    grid-template-columns: minmax(0, 1fr) 164px 44px;
+    column-gap: 8px;
+
+    .both {
+      grid-column: auto;
+    }
+  }
+}

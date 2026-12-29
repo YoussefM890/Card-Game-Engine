@@ -23,7 +23,7 @@ public enum ActionStartEnum
     /// <summary>A button on the table: today's buttons.</summary>
     Button = 0,
 
-    /// <summary>A click on a card its first pick accepts.</summary>
+    /// <summary>A click on a card its first pick accepts; or (v0.61) on a cell, when it picks a cell.</summary>
     Click = 1,
 
     /// <summary>A double click on a card its first pick accepts.</summary>

@@ -23,7 +23,7 @@ public static partial class GameChecker
         }
 
         var before = checks.Count;
-        CheckFormula(c, name, value, checks, variableBox: true);
+        CheckFormula(c, name, value, checks, variableBox: true, chance: element is ActionDefinition);
         if (checks.Count > before) return; // what is wrong with the formula itself comes first
 
         var gives = c.StepVariables(value);

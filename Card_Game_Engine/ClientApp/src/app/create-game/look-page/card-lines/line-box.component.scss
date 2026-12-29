@@ -1,0 +1,83 @@
+:host {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.caption {
+  // (where a column heading says it, the line hides it: card-lines)
+  display: var(--caption, block);
+  position: absolute;
+  top: 0;
+  left: 13px;
+  z-index: 1;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 44px;
+  pointer-events: none;
+}
+
+select {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 8px 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font: 600 14px var(--font-body);
+  text-overflow: ellipsis;
+  cursor: pointer;
+
+  &.captioned {
+    padding-left: var(--caption-room, 72px);
+  }
+
+  // The maker chose this one
+  &.set {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+    background: var(--surface-3);
+    color: var(--text);
+  }
+
+  &:hover:enabled {
+    border-color: var(--border-strong);
+  }
+
+  &:disabled {
+    opacity: .45;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  option,
+  optgroup {
+    background: var(--surface-1);
+    color: var(--text);
+  }
+}
+
+// A phone held upright: the two boxes of a line lie beside each other, each with its name in it
+@container card-lines (max-width: 560px) {
+  .caption {
+    display: block;
+    top: 6px;
+    left: 11px;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  select {
+    padding: 0 4px 0 7px;
+  }
+
+  select.captioned {
+    height: 54px;
+    padding: 19px 4px 3px 7px;
+  }
+}

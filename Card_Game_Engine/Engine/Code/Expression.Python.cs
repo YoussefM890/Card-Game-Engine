@@ -23,6 +23,9 @@ public sealed class FormulaCode
     /// <summary>Whether game.Name is a Cell variable, so game.Name = 12 names cell 12.</summary>
     public Func<string, bool> HoldsACell { get; init; } = _ => false;
 
+    /// <summary>v0.61: whether a table found by cells has a column of this name (<see cref="FormulaCells.OwnColumn"/>).</summary>
+    public Func<string, bool> OwnColumn { get; init; } = _ => false;
+
     /// <summary>A cell's name in code, by its number; null when it has none (the number stays).</summary>
     public Func<int, string?> CellName { get; init; } = _ => null;
 
@@ -58,7 +61,7 @@ public static partial class Expression
     /// <param name="isCell">The whole formula stands where a cell goes (a part of a cells setting).</param>
     public static string ToPython(string formula, FormulaCode game, bool isCell = false)
     {
-        var cells = new FormulaCells { Names = game.Names, HoldsACell = game.HoldsACell, NewNumber = n => n, NewText = game.CellName };
+        var cells = new FormulaCells { Names = game.Names, HoldsACell = game.HoldsACell, OwnColumn = game.OwnColumn, NewNumber = n => n, NewText = game.CellName };
         var named = MoveCells(formula, cells, isCell, new List<string>());
         var quoted = QuoteKnownNames(named, game.Names);
         var tokens = Tokenize(quoted);
@@ -129,6 +132,13 @@ public static partial class Expression
             {
                 pieces.Add(($"lambda {Plain(word)}:", 'k'));
                 return i + 1;
+            }
+
+            // v0.61: until c => ... is until=lambda c: ... (while is Python's own word, so while_=)
+            if (!afterDot && lower is "until" or "while" && i + 2 < to && next?.Kind == TokenKind.Word && tokens[i + 2].Kind == TokenKind.Arrow)
+            {
+                pieces.Add(($"{Plain(lower)}=lambda {Plain(next.Text)}:", 'k'));
+                return i + 2;
             }
 
             if (!afterDot && !called && lower is "and" or "or" or "not")
@@ -706,7 +716,28 @@ public static partial class Expression
             while (more)
             {
                 if (Peek.Kind == 'e') throw Problem($"{name}( is missing its )");
+                // v0.61: path(up, until=lambda c: c.count > 0), down(while_=lambda c: ...); the = may be left out
+                string? stop = null;
+                if (Peek is { Kind: 'w', Text: "until" or "while" or "while_" } far &&
+                    (_tokens[_pos + 1] is { Kind: 'o', Text: "=" } || _tokens[_pos + 1].Kind == 'w'))
+                {
+                    stop = Unsuffixed(far.Text);
+                    _pos++;
+                    Take("=");
+                }
+
+                // v0.61: go(up), path(up, left): a direction, also where a cell of the game is called so
+                if (stop == null && member && Peek.Kind == 'w' && _tokens[_pos + 1] is { Kind: 'o', Text: "," or ")" } && Direction(name, Peek.Text) is { } direction)
+                {
+                    _pos++;
+                    pieces.Add(new Piece(direction));
+                    more = Take(",") && !IsOp(")");
+                    continue;
+                }
+
                 var piece = Expr();
+                if (stop != null && !piece.Lambda) throw Problem($"{stop} takes a question about each cell: {Plain(stop)}=lambda c: c.count > 0");
+                if (stop != null) piece = new Piece($"{stop} {piece.Text}");
                 if (IsWord("for"))
                     throw Problem("\"... for c in list\" goes inside any( ), all( ), sum( ), max( ), min( ) or [ ]");
                 pieces.Add(piece);
@@ -718,6 +749,10 @@ public static partial class Expression
                 ? cell.ToString(CultureInfo.InvariantCulture)
                 : piece.Text).ToList();
         }
+
+        /// <summary>The direction (or "edge") a bare word is between the brackets of go(), path(), up()...; null: it is none there.</summary>
+        private static string? Direction(string name, string word) =>
+            LeadsOverTheBoard(name) && (Ways.AllOf(word).Any() || word.Equals(Ways.Edge, StringComparison.OrdinalIgnoreCase)) ? word.ToLowerInvariant() : null;
 
         /// <summary>"for item in list if test" after what was read; the "for" is next.</summary>
         private Loop LoopAfter(Piece what)

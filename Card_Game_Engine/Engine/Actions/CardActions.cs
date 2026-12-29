@@ -21,6 +21,7 @@ public class ShuffleDeckAction : IActionHandler
         Parameters = new()
         {
             new() { Id = (int)P.AtPositions, Key = "atPositions", Display = "At Positions", Type = ParameterTypeEnum.Positions },
+            Looks.MoveLooks.AnimationParameter(), Looks.MoveLooks.SoundParameter("Heard while the cards are shuffled"),
         },
     };
 
@@ -35,7 +36,7 @@ public class ShuffleDeckAction : IActionHandler
             : ParsingUtils.CsvToIntList(positionsString, "Shuffle Deck At Positions");
         ExceptionHandlingUtils.ThrowExceptionIfAnyIsInvalidGridId("Invalid ShuffleDeck action parameters.", grid,
             positions!.ToArray());
-        context.Functions.ShuffleDeck(positions!);
+        context.Functions.ShuffleDeck(positions!, Looks.MoveLooks.Of(action, context, "Shuffle Deck"));
     }
 }
 
@@ -238,6 +239,9 @@ public class MoveCardActionHandler : IActionHandler
                 .Where(x => x.Cell >= 0 && (which == null || which(x.Card, x.Cell))).ToList();
             var countGiven = !string.IsNullOrWhiteSpace(RetrievalUtils.GetStringParameterValue(parameters, P.CardCount));
             if (countGiven && cardCount > 0) cards = cards.Take(cardCount.Value).ToList();
+            if (cards.Count == 0) return;
+            var visibleTo = VariableActionParams.PlayerIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleTo), context.Room, context);
+            var visibleToTeams = VariableActionParams.TeamIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleToTeams), context);
             for (var i = 0; i < cards.Count;)
             {
                 var j = i;
@@ -245,9 +249,7 @@ public class MoveCardActionHandler : IActionHandler
                 context.Functions.MoveCards(new MoveCardAction(cards[i].Cell, null, toPosition, toPositions, 0,
                     (VisibilityOptionEnum)visibility!)
                 {
-                    VisibleTo = VariableActionParams.PlayerIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleTo), context.Room, context),
-                    VisibleToTeams =
-                        VariableActionParams.TeamIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleToTeams), context),
+                    VisibleTo = visibleTo, VisibleToTeams = visibleToTeams,
                     CardIds = cards.Skip(i).Take(j - i).Select(x => x.Card.Id).ToList(),
                     Look = look, First = i == 0, AllFrom = cards.Select(x => x.Cell).Distinct().ToList(),
                 }, context.UserId);
@@ -361,6 +363,7 @@ public class SortCardsAction : IActionHandler
                     new(HighToLow, "High to low", "The highest card first (left of a fan, bottom of a pile), the lowest on top"),
                 },
             },
+            Looks.MoveLooks.AnimationParameter(), Looks.MoveLooks.SoundParameter("Heard while the cards are put in order"),
         },
     };
 
@@ -384,6 +387,7 @@ public class SortCardsAction : IActionHandler
         var me = context.UserId != null ? room.GetPlayerIdForUser(context.UserId) : null;
         var state = GameSnapshot.LiveOf(room);
         var formulas = string.IsNullOrWhiteSpace(thenBy) ? new[] { by! } : new[] { by!, thenBy! };
+        if (Looks.MoveLooks.Of(action, context, "Sort Cards") is var look && look != Looks.MoveLook.Automatic) room.Table.Sorting = look;
 
         foreach (var position in positions!)
         {
@@ -395,7 +399,7 @@ public class SortCardsAction : IActionHandler
                 try
                 {
                     return new SortKey(Expression.Evaluate(formula,
-                        new ExpressionContext(room, state, me, cell: position, taking: card)));
+                        new ExpressionContext(room, state, me, cell: position, taking: card).Drawing()));
                 }
                 catch (ExpressionException e)
                 {
@@ -420,6 +424,7 @@ public class SortCardsAction : IActionHandler
             sorted.Reverse();
             cell.Cards.Clear();
             cell.Cards.AddRange(sorted);
+            room.ThrowAnew(cell);
         }
     }
 

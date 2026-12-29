@@ -127,6 +127,7 @@ public sealed class GameNames
         {
             Names = multi,
             HoldsACell = cellVariables.Contains,
+            OwnColumn = Card_Game_Engine.Engine.Tables.GameTables.ColumnsOfCells(game.Tables ?? new()).Contains,
             CellName = n => Cells.GetValueOrDefault(n),
             CellNumber = name => byName.TryGetValue(name, out var n) ? n : null,
             Identifier = name => _peopleIds.GetValueOrDefault(name.Trim()),

@@ -17,12 +17,14 @@ import {LOOKS, aboutLook} from "../../../shared/card-values/looks";
 import {
   CardShow, ColorMode, Higher, LEVEL_WORDS, LONGEST_WORD, MOST_STATES, MOST_VALUES, PALETTES, PLACES, Palette, Place, Seat, ShowSettings, ShownValue, WHEN_NOT_NORMAL
 } from "../../../shared/card-values/model";
-import {RANGES, ReadyShow, Spot, isLook, lookAt, readyShow, settingsOf, spotOf, standing, withSettings} from "../../../shared/card-values/settings";
+import {cardKey, differentNames, isOnCard, isState, leftOutOn, shareACard, withRoom} from "../../../shared/card-values/picked-cards";
+import {RANGES, ReadyShow, Spot, lookAt, readyShow, settingsOf, spotOf, standing, withSettings} from "../../../shared/card-values/settings";
 import {FormulaInkDirective} from "../../../shared/directives/formula-ink.directive";
 import {GameFiles} from "../../../shared/files/file-rules";
 import {NOTHING_BEHIND} from "../../../_reusable-components/card/card-visuals";
 import {CardShowsResult} from "../../../shared/services/game-check.service";
 import {TableLook, TableLookDirective} from "../../../shared/table-look/table-look.directive";
+import {CardPickComponent, PickableCard} from "./card-pick/card-pick.component";
 import {FigurePickComponent} from "./figure-pick/figure-pick.component";
 import {LookLibraryComponent, LookLibraryData} from "./look-library/look-library.component";
 
@@ -38,6 +40,8 @@ interface DeckView {
   face?: string | null;
   behind?: string | null;
   showName?: boolean | null;
+  /** v0.61: its rank and suit in words, to find it by. */
+  words?: string;
 }
 
 /** Something each card has that can be shown on it: a card variable, or Rank, Suit or Color. */
@@ -71,7 +75,7 @@ const SNAP = 5;
   selector: 'app-card-shows',
   imports: [
     NgTemplateOutlet, MatButton, MatIconButton, MatCheckbox, MatFormField, MatHint, MatIcon, MatInput, MatLabel, MatMenu, MatMenuItem,
-    MatMenuTrigger, MatTooltip, CardComponent, FigurePickComponent, FormulaInkDirective, TableLookDirective,
+    MatMenuTrigger, MatTooltip, CardComponent, CardPickComponent, FigurePickComponent, FormulaInkDirective, TableLookDirective,
   ],
   templateUrl: './card-shows.component.html',
   styleUrls: ['./card-shows.component.scss', './card-shows-settings.component.scss']
@@ -146,24 +150,37 @@ export class CardShowsComponent {
 
   // ---- the card everything is tried on
 
-  /** Every different card of the deck once. */
+  /** Every different card of the deck once: of those the value being edited is on. */
   readonly different = computed(() => {
+    const show = this.selected(), all = this.everyCard();
+    const on = show ? all.filter(({name}) => isOnCard(show, name)) : all;
+    return on.length ? on : all;
+  });
+  private readonly everyCard = computed(() => {
     const seen = new Set<string>();
     return this.cards().flatMap((card, index) => {
       const key = `${card.name}|${card.face ?? ''}|${card.behind ?? ''}|${card.showName ?? ''}|${card.value}|${card.suit}`;
       return seen.has(key) ? [] : (seen.add(key), [{index, name: card.name}]);
     });
   });
+  /** The place in the deck of the card being looked at. */
   private readonly at = signal(0);
-  readonly shownAt = computed(() => Math.min(this.at(), Math.max(0, this.different().length - 1)));
+  readonly shownAt = computed(() => Math.max(0, this.different().findIndex(({index}) => index === this.at())));
   readonly cardName = computed(() => this.different()[this.shownAt()]?.name ?? '');
   private readonly deckIndex = computed(() => this.different()[this.shownAt()]?.index ?? 0);
   /** What the try buttons made of its values. */
   private readonly tried = signal<Record<number, ShownValue>>({});
 
-  readonly ready = computed<ReadyShow[]>(() => this.list().map(show => readyShow({show, name: this.nameOf(show)})));
+  /** The values this card has, and the one being edited. */
+  private readonly there = computed(() => {
+    const name = this.cardName(), list = this.list();
+    return list.filter(show => show === this.selected() || isOnCard(show, name) && !leftOutOn(list, show, [name]).length);
+  });
+  readonly ready = computed<ReadyShow[]>(() => this.there().map(show => readyShow({show, name: this.nameOf(show)})));
+  /** All of them, for the small cards to pick from. */
+  readonly allReady = computed<ReadyShow[]>(() => this.list().map(show => readyShow({show, name: this.nameOf(show)})));
   /** What it shows now, tried or as the game starts; also what is hidden then, because it is being made here. */
-  private readonly values = computed(() => this.list().map(show => {
+  private readonly values = computed(() => this.there().map(show => {
     const value = this.tried()[show.id] ?? this.startOf(show);
     // (of the states only the one being made: a card that is all of them at once can't be read)
     return this.isState(show) && show !== this.selected() ? {...value, text: 'No'} : value;
@@ -176,9 +193,21 @@ export class CardShowsComponent {
   readonly under = computed(() => (this.view().behind || this.background()) === NOTHING_BEHIND ? this.table() : null);
 
   /** The part of the card each value takes; one that uses the whole card lies under the others and takes none. */
-  private readonly taken = computed(() => this.ready().flatMap((ready, i) => ready.look.state || ready.look.whole && !ready.look.places ? [] : [{
-    id: ready.id, name: ready.name, whole: !!ready.look.whole, spot: this.spot(ready, this.values()[i]),
-  }]));
+  private readonly taken = computed(() => this.takenBy(this.there()));
+
+  private takenBy(shows: CardShow[]) {
+    return shows.flatMap(show => {
+      const ready = readyShow({show, name: this.nameOf(show)});
+      return ready.look.state || ready.look.whole && !ready.look.places ? [] : [{
+        id: ready.id, name: ready.name, whole: !!ready.look.whole, spot: this.spot(ready, this.tried()[show.id] ?? this.startOf(show)),
+      }];
+    });
+  }
+
+  /** The other values that are on one of its cards. */
+  private besides(show: CardShow) {
+    return this.takenBy(this.list().filter(other => other.id !== show.id && shareACard(other, show, this.names())));
+  }
 
   /** What can be taken hold of on the big card. */
   readonly handles = computed(() => this.look()?.state ? [] : this.taken().flatMap(({id, name, whole, spot}) => {
@@ -197,30 +226,52 @@ export class CardShowsComponent {
     const problem = this.facts()?.problems[show.id];
     if (this.isState(show)) {
       if (!show.value.trim() && !show.when?.trim()) notes.push('Write while what is true a card looks like this, like this.Frozen > 0.');
-      else if (this.list().filter(s => this.isState(s)).indexOf(show) >= MOST_STATES) notes.push(`A card shows ${MOST_STATES} states at most: this one is left out.`);
+      else notes.push(...this.noRoom(show));
       return problem ? [...notes, problem] : notes;
     }
     if (!show.value.trim()) notes.push('Write what it shows first: a formula about the card, like this.Attack + 1.');
     if (problem) notes.push(problem);
-    if (this.list().filter(s => !this.isState(s)).indexOf(show) >= MOST_VALUES) notes.push(`A card shows ${MOST_VALUES} values at most: this one is left out.`);
+    notes.push(...this.noRoom(show));
     const mine = this.taken().find(t => t.id === show.id);
-    for (const other of this.taken())
-      if (mine && other.id !== show.id && covered(mine.spot, other.spot) > 0.2) notes.push(`It lies on ${other.name}. ${mine.whole ? 'Give it another place' : 'Drag one of them away'}.`);
+    for (const other of this.besides(show))
+      if (mine && covered(mine.spot, other.spot) > 0.2) notes.push(`It lies on ${other.name}. ${mine.whole ? 'Give it another place' : 'Drag one of them away'}.`);
     return notes;
   });
-  readonly hiddenAtStart = computed(() => !!this.selected() && !!this.facts()?.hidden[this.deckIndex()]?.includes(this.selected()!.id));
+
+  /** v0.61: the cards that have so many already that they leave this one out. */
+  private noRoom(show: CardShow): string[] {
+    const cards = leftOutOn(this.list(), show, this.names());
+    if (!cards.length) return [];
+    const said = `A card shows ${this.isState(show) ? `${MOST_STATES} states` : `${MOST_VALUES} values`} at most`;
+    if (!show.cards && cards.length >= this.names().length) return [`${said}: this one is left out.`];
+    const more = cards.length - 3;
+    return [`${said}: it is left out on ${more > 1 ? `${cards.slice(0, 3).join(', ')} and ${more} more` : cards.join(', ')}. Take another one off there, or leave ${cards.length === 1 ? 'that card' : 'those cards'} out here.`];
+  }
+
+  readonly hiddenAtStart = computed(() => !!this.selected() && isOnCard(this.selected()!, this.cardName()) && !!this.facts()?.hidden[this.deckIndex()]?.includes(this.selected()!.id));
 
   nameOf(show: CardShow): string {
     return show.name?.trim() || this.sourceOf(show)?.name || show.value.trim() || (this.isState(show) ? LOOKS[show.look!].name : 'A formula');
   }
 
-  /** v0.59: it shows no value but what the card is just now (frozen). */
-  isState(show: CardShow): boolean {
-    return isLook(show.look) && !!LOOKS[show.look].state;
+  readonly isState = isState;
+
+  /** No card has room for another value (or state). */
+  readonly full = computed(() => !withRoom(this.list(), false, this.names()).length);
+  readonly fullOfStates = computed(() => !withRoom(this.list(), true, this.names()).length);
+
+  /** v0.61: a new value goes on every card, or on those that have room for it and don't show the same one already. */
+  private whereRoom(show: CardShow, source: ShowSource | null = null): CardShow {
+    const without = source ? this.without(source) : this.names();
+    const cards = withRoom(this.list(), this.isState(show), this.names()).filter(name => without.includes(name));
+    return cards.length < this.names().length ? {...show, cards} : show;
   }
 
-  readonly full = computed(() => this.list().filter(show => !this.isState(show)).length >= MOST_VALUES);
-  readonly fullOfStates = computed(() => this.list().filter(show => this.isState(show)).length >= MOST_STATES);
+  /** The cards that don't show this one yet. */
+  private without(source: ShowSource): string[] {
+    const shows = this.list().filter(show => this.sourceOf(show) === source);
+    return this.names().filter(name => !shows.some(show => isOnCard(show, name)));
+  }
 
   private sourceOf(show: CardShow): ShowSource | null {
     const formula = show.value.trim().toLowerCase();
@@ -278,7 +329,7 @@ export class CardShowsComponent {
 
   turn(by: number) {
     const count = this.different().length;
-    if (count) this.at.set((this.shownAt() + by + count) % count);
+    if (count) this.at.set(this.different()[(this.shownAt() + by + count) % count].index);
     this.tried.set({});
   }
 
@@ -288,14 +339,17 @@ export class CardShowsComponent {
     if (there) this.select(there.id); else this.add(source);
   }
 
-  /** What is not on the card yet. */
-  readonly free = computed(() => this.sources().filter(source => !this.list().some(show => this.sourceOf(show) === source)));
+  /** What can be added: not on the cards yet, or v0.61 only on some of them (a heart on the heroes, a bar on the monsters). */
+  readonly free = computed(() => this.sources().filter(source => {
+    const there = this.list().filter(show => this.sourceOf(show) === source).length;
+    return !there || this.without(source).length > 0 && this.without(source).length < this.names().length;
+  }));
 
   /** A state: its look first, then while what is true. A yes/no of the cards is the likely one. */
   addState() {
     if (this.fullOfStates()) return;
     const id = Math.max(0, ...this.list().map(show => show.id)) + 1, known = this.sources().find(source => source.kind === 'yes');
-    const show: CardShow = {id, value: '', look: 'iced', when: known?.formula ?? ''};
+    const show = this.whereRoom({id, value: '', look: 'iced', when: known?.formula ?? ''});
     this.library('state', show, {id, number: null, text: 'Yes', normal: null, full: null}, 'What can a card be?', picked => {
       this.list.update(list => [...list, picked]);
       this.select(id);
@@ -307,7 +361,7 @@ export class CardShowsComponent {
   add(source: ShowSource | null) {
     if (this.full()) return;
     const id = Math.max(0, ...this.list().map(show => show.id)) + 1;
-    const show: CardShow = {id, value: source?.formula ?? ''};
+    const show = this.whereRoom({id, value: source?.formula ?? ''}, source);
     const value = this.guess(show, source ?? FORMULA);
     this.library('look', show, value, `How should ${source?.name ?? 'it'} look?`, picked => {
       const added = this.withFull(picked, source, value);
@@ -328,7 +382,7 @@ export class CardShowsComponent {
 
   /** The place its look comes with, or the first one where nothing lies yet. */
   private inFreePlace(show: CardShow): CardShow {
-    const value = this.guess(show, this.sourceOf(show)), others = this.taken().filter(({id}) => id !== show.id);
+    const value = this.guess(show, this.sourceOf(show)), others = this.besides(show);
     const own = settingsOf(show).at;
     const {whole, places} = LOOKS[settingsOf(show).look];
     if (whole && !places) return show;
@@ -424,6 +478,50 @@ export class CardShowsComponent {
   setWhen(when: string) {
     if (when === this.when()) return;
     this.write('when', when === 'always' ? '' : when === 'condition' ? 'this.Rank > 0' : WHEN_NOT_NORMAL);
+  }
+
+  // ---- v0.61: the cards it is on
+
+  readonly onAll = computed(() => !this.selected()?.cards);
+  readonly ons = [
+    {id: 'all', name: 'All cards', text: 'Also the ones you add later'}, {id: 'picked', name: 'These cards', text: 'Only the ones you pick from the deck'},
+  ];
+  readonly pickOn = (on: string) => {
+    const show = this.selected();
+    if (!show || (on === 'all') === this.onAll()) return;
+    this.putOn(on === 'all' ? null : []);
+  };
+  putOn(cards: string[] | null) {
+    const {cards: _, ...show} = this.selected()!;
+    this.put(cards ? {...show, cards} : show);
+    this.done();
+  }
+
+  private readonly names = computed(() => differentNames(this.cards().map(({name}) => name)));
+
+  /** The deck's cards to pick from, each with the values that are on it. */
+  readonly pickable = computed<PickableCard[]>(() => {
+    const cards = new Map<string, PickableCard>(), facts = this.facts();
+    this.cards().forEach((card, index) => {
+      const key = cardKey(card.name);
+      if (cards.has(key)) return;
+      // (what was picked a moment ago is drawn when the engine has answered; what was left out is gone at once)
+      const shows = facts?.cards[index]?.filter(({id}) => !facts.hidden[index]?.includes(id) && this.list().some(show => show.id === id && isOnCard(show, card.name)));
+      cards.set(key, {name: card.name, words: [card.words, ...this.sources().map(source => wordsOf(source, index))].join(' '), card: {...card, isFaceUp: true, shows}});
+    });
+    return [...cards.values()];
+  });
+  readonly nonePicked = computed(() => !this.names().some(name => isOnCard(this.selected()!, name)));
+  /** Names in the game's file that no card of the deck has. */
+  readonly missing = computed(() => {
+    const names = new Set(this.names().map(cardKey));
+    return (this.selected()?.cards ?? []).filter(name => !names.has(cardKey(name)));
+  });
+
+  /** Takes the names no card has off the list. */
+  forgetMissing() {
+    const gone = new Set(this.missing());
+    this.putOn(this.selected()!.cards!.filter(name => !gone.has(name)));
   }
 
   setColor(index: number, color: string, done: boolean) {
@@ -529,7 +627,7 @@ export class CardShowsComponent {
 
   /** Puts the value's middle there: written as the nearest of the nine places and how far from it. */
   private moveTo(x: number, y: number, snap: number) {
-    const index = this.list().indexOf(this.selected()!), ready = this.ready()[index];
+    const index = this.there().indexOf(this.selected()!), ready = this.ready()[index];
     if (!ready) return;
     x = Math.min(WIDTH, Math.max(0, x));
     y = Math.min(HEIGHT, Math.max(0, y));
@@ -542,6 +640,12 @@ export class CardShowsComponent {
     const round = (v: number, length: number) => best.away <= snap ? 0 : Math.round(v / length * 1000) / 10;
     this.set({at: best.at, x: round(best.dx, WIDTH), y: round(best.dy, HEIGHT)}, false);
   }
+}
+
+/** What finds a card by one of its values: "Health 3", "Beast", or a yes/no while it is yes. */
+function wordsOf({kind, name, values}: ShowSource, card: number): string {
+  const value = values[card];
+  return !value || value === 'No' ? '' : kind === 'choice' ? value : kind === 'yes' ? name : `${name} ${value}`;
 }
 
 /** Where on the card (100 wide) the pointer is. */

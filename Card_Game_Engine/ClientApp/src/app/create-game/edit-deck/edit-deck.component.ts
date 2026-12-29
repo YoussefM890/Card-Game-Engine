@@ -16,7 +16,8 @@ import {debounceTime, Subject} from "rxjs";
 import {CardComponent} from "../../_reusable-components/card/card.component";
 import {behindFace, cardPicture, isEmptyFace, nameShown, NOTHING_BEHIND, PictureFit, standardFace} from "../../_reusable-components/card/card-visuals";
 import {LOOKS} from "../../shared/card-values/looks";
-import {CardShow, ShownValue} from "../../shared/card-values/model";
+import {CardShow, MOST_STATES, MOST_VALUES, ShownValue} from "../../shared/card-values/model";
+import {Picks, followCards, isOnCard, isState, leftOutOn, putOn, withRoom} from "../../shared/card-values/picked-cards";
 import {ReadyShow, normalizeCardShows, readyShow, settingsOf} from "../../shared/card-values/settings";
 import {CardShowsResult, GameCheckService} from "../../shared/services/game-check.service";
 import {Card as DeckCard} from "../namespace/classes/card";
@@ -27,6 +28,7 @@ import {
 import {
   GamePictureSettings, PICTURE_LIMITS, PictureCard, PictureMatch, pictureFor, pictureSlug, picturesSize, readPictureFile, tidyPictures, toGamePictures
 } from "../namespace/classes/card-pictures";
+import {CardGroup, MOST_CARDS, keptCard, sameText, shownGroups, withCount} from "../namespace/classes/card-groups";
 import {GameCards} from "../namespace/classes/decks";
 import {
   AppPicturesDialogComponent, AppPicturesDialogData, AppPicturesDialogResult
@@ -48,6 +50,9 @@ import {NamePickComponent} from "./name-pick/name-pick.component";
 const FORM_BESIDE = 860;
 /** So much of a form (px) must be in view where it opens under the cards. */
 const FORM_SEEN = 280;
+/** v0.61: "off" when this browser shows every card of a deck by itself. */
+const GROUPING = 'cge.groupCards';
+const MOST = MOST_CARDS.toLocaleString('en');
 
 /** What the Deck page reads when it opens. */
 export interface EditDeckData {
@@ -85,6 +90,8 @@ interface CardView {
   isFaceUp: true;
   /** What it shows on its face when the game starts. */
   shows?: ShownValue[];
+  /** v0.61: its rank and suit in words, to find it by. */
+  words?: string;
 }
 
 /** One of the game's own pictures as the page lists it. */
@@ -104,9 +111,19 @@ interface PictureOption {
   card: CardView;
 }
 
+/** v0.61: what stands once among the cards: a card, or all that are the same as it. */
+interface CardTile extends CardGroup {
+  /** The first of them: the tile stays its own while the others come and go. */
+  card: DeckCard;
+  view: CardView;
+  count: number;
+  /** Its name, and how many there are: "Body, 101 cards". */
+  said: string;
+}
+
 /** One row of the card values table: one copy of a card in the deck. */
 interface CardRow {
-  index: number;
+  card: DeckCard;
   name: string;
   values: Record<number, string>;
 }
@@ -162,8 +179,16 @@ export class EditDeckComponent implements OnChanges {
   cardVariables: VariableDefinition[] = [];
   deck: DeckCard[] = [];
   views: CardView[] = [];
-  /** The deck position of the card being edited. */
-  selected: number | null = null;
+  /** v0.61: the same cards stand together, once and with their number. How it is looked at only: the deck stays as it is. */
+  grouping = localStorage.getItem(GROUPING) !== 'off';
+  /** What stands among the cards. */
+  tiles: CardTile[] = [];
+  /** How many different cards the deck has. */
+  different = 0;
+  /** The cards being edited (all the same, one when they aren't grouped): a change in the form is made to each. */
+  private editing: ReadonlySet<DeckCard> = new Set();
+  /** Their tile. */
+  selected: CardTile | null = null;
   /** Its form stays beside the cards (a wide page) instead of opening under the card's row. */
   readonly beside = signal(false);
 
@@ -208,6 +233,8 @@ export class EditDeckComponent implements OnChanges {
     rows: [] as CardRow[],
     problems: [] as string[],
   };
+  /** v0.61: a card's row, whatever place of the deck it has by now. */
+  private rowOf = new Map<DeckCard, CardRow>();
 
   /** What is being typed in a card's own value box, by variable id (checked while typing). */
   typing: Record<number, string | undefined> = {};
@@ -257,17 +284,22 @@ export class EditDeckComponent implements OnChanges {
   }
 
   private openPlace(pointer: string, key: string) {
-    if (pointer.startsWith('/startingDeck')) this.tab = 'cards';
-    if (pointer.startsWith('/pictures')) this.tab = 'pictures';
+    if (pointer.startsWith('/startingDeck')) this.openTab('cards');
+    if (pointer.startsWith('/pictures')) this.openTab('pictures');
     if (/^(cardColumn|variable):/.test(key)) {
-      this.tab = 'values';
+      this.openTab('values');
       this.openValue = key;
     }
     if (key === 'cardShows') {
-      this.tab = 'on';
+      this.openTab('on');
       const show = this.cardShows[Number(pointer.split('/')[2])];
       if (show) this.showsPart()?.select(show.id);
     }
+  }
+
+  openTab(tab: DeckTab) {
+    if (tab !== this.tab) this.followTiles(true);
+    this.tab = tab;
   }
 
   countOf(tab: DeckTab): number {
@@ -316,8 +348,7 @@ export class EditDeckComponent implements OnChanges {
     this.showFacts = null;
     this.pictureNote = '';
     this.pictureProblems = [];
-    this.selected = null;
-    this.editorNote = '';
+    this.closeForm();
     this.pictureFilter = '';
     this.tickedSuits = new Set(this.columns.suit.options.filter(o => o.id !== NO_SUIT_ID).map(o => o.id));
     this.tickedChoices = {};
@@ -327,6 +358,8 @@ export class EditDeckComponent implements OnChanges {
       this.freeNames.set(thing, thing.name);
       this.shownNames.set(thing, thing.name);
     }
+    this.picks.clear();
+    this.followCards();
     this.rebuildViews();
     this.refreshCardValues();
   }
@@ -407,7 +440,7 @@ export class EditDeckComponent implements OnChanges {
       if (lost > 0 && !confirm(`${lost} ${lost === 1 ? 'card uses' : 'cards use'} a choice of your own. ` +
         `Go back to the standard ${column.standardName} and remove ${lost === 1 ? 'that card' : 'those cards'}?`)) return;
       this.deck = this.deck.filter(card => standard.has(key === 'rank' ? card.value : card.suit));
-      this.selected = null;
+      this.closeForm();
     }
     this.columns[key] = resolveColumn(key, null);
     this.afterOptionsChange(key);
@@ -468,7 +501,7 @@ export class EditDeckComponent implements OnChanges {
       if (!confirm(`${used} ${used === 1 ? 'card' : 'cards'} in the deck ${used === 1 ? 'is' : 'are'} ` +
         `"${option.name}". Remove the choice and ${used === 1 ? 'that card' : 'those cards'}?`)) return;
       this.deck = this.deck.filter(card => (key === 'rank' ? card.value : card.suit) !== option.id);
-      this.selected = null;
+      this.closeForm();
     }
     column.options.splice(index, 1);
     this.afterOptionsChange(key);
@@ -651,7 +684,7 @@ export class EditDeckComponent implements OnChanges {
         if (Object.keys(combo).length) card.values = {...combo};
         this.deck.push(card);
       }
-    this.emit();
+    this.emit(true);
   }
 
   /**
@@ -671,12 +704,107 @@ export class EditDeckComponent implements OnChanges {
     return (named && leading.includes('pic:' + named) ? 'pic:' + named : leading[0]) || undefined;
   }
 
-  select(index: number, click?: Event) {
+  // ---- v0.61: the same cards as one
+
+  select(tile: CardTile, click?: Event) {
     if (!this.beside() && click) this.keepInPlace((click.currentTarget as HTMLElement).closest<HTMLElement>('.deck-card')!);
-    this.selected = this.selected === index ? null : index;
-    this.editorNote = '';
+    this.edit(this.selected === tile ? null : tile.card);
     this.pictureFilter = '';
     this.rebuildPictureOptions();
+  }
+
+  /** Opens the form of this card and the ones shown with it, or closes it. */
+  edit(card: DeckCard | null) {
+    this.closeForm();
+    this.editing = new Set(card ? [card] : []);
+    this.followTiles(true);
+  }
+
+  private closeForm() {
+    this.editing = new Set();
+    this.selected = null;
+    this.editorNote = '';
+  }
+
+  /** Works out the tiles again; the same cards are edited as before (without those that are gone). joined: their form is left. */
+  private followTiles(joined = false) {
+    const {groups, different, edited, twins} = shownGroups(this.deck, this.variableIds(), this.grouping, this.editing, joined);
+    this.different = different;
+    this.sameAsNow = twins;
+    this.tiles = groups.map(group => {
+      const view = this.views[group.places[0]], count = group.cards.length;
+      return {...group, card: group.cards[0], view, count, said: count > 1 ? `${view.name}, ${count} cards` : view.name};
+    });
+    this.selected = edited && this.tiles[groups.indexOf(edited)];
+    this.editing = new Set(edited?.cards);
+    if (joined) this.manyNote = '';
+  }
+
+  /** The checkbox is only there while the deck has the same card twice. */
+  get canGroup(): boolean {
+    return this.different < this.deck.length;
+  }
+
+  /** "511 cards, 31 different". */
+  get deckLine(): string {
+    const cards = this.deck.length;
+    return cards === 1 ? '1 card' : `${cards} cards, ${this.different === 1 ? 'all the same' : this.canGroup ? `${this.different} different` : 'all different'}`;
+  }
+
+  setGrouping(on: boolean) {
+    this.grouping = on;
+    try { localStorage.setItem(GROUPING, on ? 'on' : 'off'); } catch { /* storage full or blocked */ }
+    // Of a group its first card stays open, and in view: around it there are many more cards now, or fewer
+    this.edit(this.selected?.card ?? null);
+    if (this.selected) afterNextRender(() => this.host.querySelector('.deck-card.selected')?.scrollIntoView({block: 'nearest'}), {injector: this.injector});
+  }
+
+  /** How many other cards the ones being edited are the same as by now: they join when the form is left. */
+  sameAsNow = 0;
+
+  // ---- how many of a card
+
+  /** The number typed for How many can't be. */
+  manyNote = '';
+
+  /** What is said under How many. */
+  get countNote(): string {
+    return this.manyNote || (this.selected!.count >= this.mostOfThis ? `The deck is full: ${MOST} cards at most.` : '');
+  }
+
+  /** So many of the cards being edited the deck can hold. */
+  get mostOfThis(): number {
+    const count = this.selected?.count ?? 0;
+    return count + Math.max(0, MOST_CARDS - this.deck.length);
+  }
+
+  /** What is wrong with a number typed for How many, or nothing. */
+  private wrongCount(typed: string): string {
+    const number = Number(typed), most = this.mostOfThis;
+    if (!typed.trim()) return '';
+    if (!Number.isInteger(number) || number < 1) return 'A whole number, 1 or more. Remove takes them out of the deck.';
+    return number <= most ? '' : `A deck has ${MOST} cards at most: ${most.toLocaleString('en')} of this one fit.`;
+  }
+
+  typeCount(typed: string) {
+    this.manyNote = this.wrongCount(typed);
+  }
+
+  /** The number is typed: the deck gets so many of this card. A wrong one is said, and the field shows the real one again. */
+  setCount(field: HTMLInputElement) {
+    this.manyNote = this.wrongCount(field.value);
+    if (field.value.trim() && !this.manyNote) this.makeCount(Number(field.value));
+    field.value = `${this.selected?.count ?? ''}`;
+  }
+
+  makeCount(count: number) {
+    const tile = this.selected;
+    if (!tile || count === tile.count || count < 1 || count > this.mostOfThis) return;
+    const {deck, added} = withCount(this.deck, tile, count);
+    this.deck = deck;
+    this.editing = new Set([...tile.cards, ...added]);
+    this.manyNote = '';
+    this.emit();
   }
 
   /**
@@ -695,33 +823,39 @@ export class EditDeckComponent implements OnChanges {
     }, {injector: this.injector});
   }
 
+  /** The card the form shows: the first of those being edited. */
   get selectedCard(): DeckCard | null {
-    return this.selected === null ? null : this.deck[this.selected] ?? null;
+    return this.selected?.card ?? null;
   }
 
-  removeCard(index: number, event?: Event) {
-    event?.stopPropagation();
-    this.deck.splice(index, 1);
-    if (this.selected !== null) {
-      if (this.selected === index) this.selected = null;
-      else if (this.selected > index) this.selected--;
-    }
+  /** Changes every card being edited. */
+  private change(what: (card: DeckCard) => void) {
+    this.editing.forEach(what);
     this.emit();
   }
 
+  /** Nothing brings a card back, so more than one are asked about first. */
+  removeTile(tile: CardTile, event?: Event) {
+    event?.stopPropagation();
+    if (tile.count > 1 && !confirm(`Remove all ${tile.count} cards "${tile.view.name}" from the deck?`)) return;
+    const gone = new Set(tile.cards);
+    this.deck = this.deck.filter(card => !gone.has(card));
+    this.emit();
+  }
+
+  /** (Where the same cards are one, How many does this.) */
   duplicateSelected() {
-    const card = this.selectedCard;
-    if (!card) return;
-    const copy: DeckCard = JSON.parse(JSON.stringify(card));
-    this.deck.splice(this.selected + 1, 0, copy);
-    this.selected++;
+    const tile = this.selected;
+    if (!tile) return;
+    const {deck, added} = withCount(this.deck, tile, 2);
+    this.deck = deck;
+    this.editing = new Set(added);
     this.emit();
   }
 
   clearDeck() {
     if (!confirm(`Remove all ${this.deck.length} cards from the deck?`)) return;
     this.deck = [];
-    this.selected = null;
     this.emit();
   }
 
@@ -730,23 +864,25 @@ export class EditDeckComponent implements OnChanges {
     return cardNameOf({value: card.value, suit: card.suit}, this.columns);
   }
 
-  setName(card: DeckCard, name: string) {
-    if (name.trim()) card.name = name;
-    else delete card.name;
-    this.emit();
+  setName(name: string) {
+    this.change(card => {
+      if (name.trim()) card.name = name;
+      else delete card.name;
+    });
   }
 
   /**
    * Changes a card's rank or suit. Its picture has nothing to do with its values, so a card that showed a
    * standard picture keeps that picture.
    */
-  setValue(card: DeckCard, field: 'value' | 'suit', id: number) {
-    if (card.face === undefined || card.face === null) {
-      const picture = standardFace(card.value, card.suit);
-      if (picture) card.face = picture;
-    }
-    card[field] = id;
-    this.emit();
+  setValue(field: 'value' | 'suit', id: number) {
+    this.change(card => {
+      if (card.face === undefined || card.face === null) {
+        const picture = standardFace(card.value, card.suit);
+        if (picture) card.face = picture;
+      }
+      card[field] = id;
+    });
   }
 
   // ---------- the game's own pictures ----------
@@ -891,8 +1027,7 @@ export class EditDeckComponent implements OnChanges {
     const values: string[] = [];
     for (const [column, id] of [[this.columns.rank, card.value], [this.columns.suit, card.suit]] as const)
       if (!column.off) values.push(column.options.find(o => o.id === id)?.name ?? '');
-    const index = this.deck.indexOf(card);
-    const row = this.cardTable.rows.find(r => r.index === index);
+    const row = this.rowOf.get(card);
     if (row) values.push(...Object.values(row.values));
     return {name: cardNameOf(card, this.columns), ownName: !!card.name?.trim(), values: values.filter(v => v)};
   }
@@ -908,7 +1043,8 @@ export class EditDeckComponent implements OnChanges {
     const renamed = new Map<string, string>();
     const shownOn = new Map<string, Set<string>>();
     const found = new Map<string, boolean>(); // the matcher puts it on every card that shows it
-    for (const card of this.deck) {
+    const ids = this.variableIds(), different = new Map(this.deck.map(card => [sameText(card, ids), card]));
+    for (const card of different.values()) {
       const name = pictureSlug(cardNameOf(card, this.columns));
       if (!card.face?.startsWith('pic:')) continue;
       const id = card.face.slice(4);
@@ -1016,10 +1152,10 @@ export class EditDeckComponent implements OnChanges {
     return !behind ? 'the usual card' : behind === NOTHING_BEHIND ? 'nothing' : 'a card in a color';
   }
 
-  setBehind(card: DeckCard, behind: string | null) {
-    if (behind) card.behind = behind; else delete card.behind;
-    this.emit();
-    this.rebuildPictureOptions();
+  setBehind(behind: string | null) {
+    this.change(card => {
+      if (behind) card.behind = behind; else delete card.behind;
+    });
   }
 
   /** How many cards say themselves what is behind them (the game's choice does not reach those). */
@@ -1043,10 +1179,10 @@ export class EditDeckComponent implements OnChanges {
   }
 
   /** null: as the game says. */
-  setShowName(card: DeckCard, shown: boolean | null) {
-    if (shown === null) delete card.showName; else card.showName = shown;
-    this.emit();
-    this.rebuildPictureOptions();
+  setShowName(shown: boolean | null) {
+    this.change(card => {
+      if (shown === null) delete card.showName; else card.showName = shown;
+    });
   }
 
   setShowNames(shown: boolean | null) {
@@ -1137,9 +1273,10 @@ export class EditDeckComponent implements OnChanges {
     return card.face;
   }
 
-  setPicture(card: DeckCard, choice: string) {
-    if (choice === 'standard') delete card.face;
-    else card.face = choice;
+  setPicture(choice: string) {
+    for (const card of this.editing)
+      if (choice === 'standard') delete card.face;
+      else card.face = choice;
     const renamed = this.namePicturesLikeTheirCards();
     this.editorNote = [...renamed].map(([from, to]) =>
       `The picture "${from}" is now called "${to}", like its card: cards of that name added later get it by themselves.`).join(' ');
@@ -1268,8 +1405,7 @@ export class EditDeckComponent implements OnChanges {
   /** The value a card gets from the shared value (its variable's formula and exceptions), as the table shows it. */
   shared(card: DeckCard, variable: VariableDefinition): string {
     if (this.pin(card, variable)) return '';
-    const index = this.deck.indexOf(card);
-    return this.cardTable.rows.find(r => r.index === index)?.values[variable.id] ?? '';
+    return this.rowOf.get(card)?.values[variable.id] ?? '';
   }
 
   /**
@@ -1291,33 +1427,41 @@ export class EditDeckComponent implements OnChanges {
     return text && about.includes(`"${text}"`) && about.includes(` for the ${cardNameOf(card, this.columns)}:`) ? about : '';
   }
 
-  /** Types a value for one card (pins it); an empty value lets the variable's formula decide again. */
-  setPin(card: DeckCard, variableId: number, value: string) {
+  /** Types a value for the cards being edited (pins it); an empty value lets the variable's formula decide again. */
+  setPin(variableId: number, value: string) {
+    this.change(card => this.pinOn(card, variableId, value));
+  }
+
+  private pinOn(card: DeckCard, variableId: number, value: string) {
     const trimmed = (value ?? '').trim();
     if (trimmed === '') {
       if (card.values) delete card.values[variableId];
     } else {
       (card.values ??= {})[variableId] = trimmed;
     }
-    this.emit();
   }
 
   isPinned(row: CardRow, variableId: number): boolean {
-    return this.deck[row.index]?.values?.[variableId] !== undefined;
+    return row.card.values?.[variableId] !== undefined;
   }
 
   setRowPin(row: CardRow, variableId: number, value: string) {
-    const card = this.deck[row.index];
-    if (card) this.setPin(card, variableId, value);
+    this.pinOn(row.card, variableId, value);
+    this.emit();
+  }
+
+  isEdited(row: CardRow): boolean {
+    return this.editing.has(row.card);
   }
 
   // ---------- keeping the game and the table up to date ----------
 
   /** Hands the game the page's current state and asks for the card values again. */
-  emit() {
+  emit(joined = false) {
     // Before anything is shown or saved: a card or choice renamed takes its picture's name along
     this.namePicturesLikeTheirCards();
-    this.rebuildViews();
+    this.followCards();
+    this.rebuildViews(joined);
     this.changed.emit(this.result());
     this.refreshes.next();
   }
@@ -1352,24 +1496,22 @@ export class EditDeckComponent implements OnChanges {
 
   /** The deck as the game keeps it: no empty names, and typed values only for card variables that still exist. */
   private cleanDeck(): DeckCard[] {
-    const ids = new Set(this.cardVariables.map(v => v.id));
-    return this.deck.map(card => {
-      const out = new DeckCard(card.value, card.suit);
-      if (card.name?.trim()) out.name = card.name.trim();
-      if (card.face !== undefined && card.face !== null) out.face = card.face;
-      if (card.behind) out.behind = card.behind;
-      if (card.showName !== undefined) out.showName = card.showName;
-      const kept = Object.entries(card.values ?? {}).filter(([id, value]) => ids.has(Number(id)) && `${value}`.trim() !== '');
-      if (kept.length) out.values = Object.fromEntries(kept);
-      return out;
-    });
+    const ids = this.variableIds();
+    return this.deck.map(card => keptCard(card, ids));
   }
 
-  private rebuildViews() {
+  private variableIds(): Set<number> {
+    return new Set(this.cardVariables.map(v => v.id));
+  }
+
+  private rebuildViews(joined = false) {
+    this.followFacts();
+    const facts = this.showFacts;
     this.views = this.deck.map((card, i) => ({
       value: card.value, suit: card.suit, name: cardNameOf(card, this.columns), face: card.face, behind: card.behind, showName: card.showName, isFaceUp: true,
-      shows: this.views[i]?.shows,
+      shows: facts?.cards[i]?.filter(v => !facts.hidden[i]?.includes(v.id)), words: this.wordsOf(card),
     }));
+    this.followTiles(joined);
     this.rebuildNames();
     this.rebuildShows();
     const uses = new Map<string, number>();
@@ -1387,11 +1529,12 @@ export class EditDeckComponent implements OnChanges {
     if (this.cardVariables.length === 0 || this.deck.length === 0) {
       this.requestNo++;
       this.cardTable = {loading: false, columns: [], rows: [], problems: []};
+      this.rowOf.clear();
       return;
     }
     const requestNo = ++this.requestNo;
     this.cardTable.loading = true;
-    const {pictures, ...game} = this.result();
+    const {pictures, ...game} = this.result(), asked = [...this.deck];
     const result = await this.checker.cardValues({players: this.players, ...game});
     if (requestNo !== this.requestNo) return; // a newer edit asked again
     const copies = new Map<string, number>();
@@ -1404,10 +1547,11 @@ export class EditDeckComponent implements OnChanges {
         const copy = (copies.get(card.name) ?? 0) + 1;
         copies.set(card.name, copy);
         // Copies of the same card are told apart by number: they can have different typed values.
-        return {index: card.index, name: (total.get(card.name) ?? 0) > 1 ? `${card.name} #${copy}` : card.name, values: card.values};
+        return {card: asked[card.index], name: (total.get(card.name) ?? 0) > 1 ? `${card.name} #${copy}` : card.name, values: card.values};
       }),
       problems: result.problems,
     };
+    this.rowOf = new Map(this.cardTable.rows.map(row => [row.card, row]));
     this.rebuildShows();
   }
 
@@ -1434,6 +1578,48 @@ export class EditDeckComponent implements OnChanges {
     const formula = `this.${this.freeNames.get(thing) ?? thing.name}`.toLowerCase();
     const parts = (show: CardShow): string[] => show.value.toLowerCase().match(/this\.[\p{L}\p{N}_]+/gu) ?? [];
     return this.cardShows.find(show => show.value.trim().toLowerCase() === formula) ?? this.cardShows.find(show => parts(show).includes(formula));
+  }
+
+  // ---- v0.61: which of them a card has
+
+  /** Whom each value was picked for, so a pick follows its card to a new name. */
+  private readonly picks = new Map<number, Picks<DeckCard>>();
+
+  private followCards() {
+    this.cardShows = this.cardShows.map(show => followCards(show, this.deck, card => cardNameOf(card, this.columns), this.picks));
+  }
+
+  isOn(show: CardShow, card: DeckCard): boolean {
+    return isOnCard(show, cardNameOf(card, this.columns));
+  }
+
+  showName(show: CardShow): string {
+    return this.showsPart()?.nameOf(show) ?? show.value;
+  }
+
+  /** Puts a value on this card, or takes it off: it is then on the cards picked for it. */
+  putOnCard(show: CardShow, card: DeckCard) {
+    const next = putOn(show, cardNameOf(card, this.columns), !this.isOn(show, card), this.views.map(view => view.name));
+    this.cardShows = this.cardShows.map(one => one === show ? next : one);
+    this.emit();
+  }
+
+  /** The card shows as many as it can: what is not on it can't be put there, and what comes after them is left out. */
+  isFullFor(show: CardShow, card: DeckCard): boolean {
+    const name = cardNameOf(card, this.columns);
+    return this.isOn(show, card) ? leftOutOn(this.cardShows, show, [name]).length > 0 : !withRoom(this.cardShows, isState(show), [name]).length;
+  }
+
+  /** What to say about it beside them, or nothing. */
+  fullNote(card: DeckCard): string {
+    const full = this.cardShows.filter(show => this.isFullFor(show, card));
+    return !full.length ? '' : `A card shows ${full.some(isState) ? `${MOST_STATES} states` : `${MOST_VALUES} values`} at most: take another one off to make room for ${this.showName(full[0])}.`;
+  }
+
+  /** A card's rank and suit in words. */
+  private wordsOf(card: DeckCard): string {
+    const word = (column: ResolvedColumn, id: number) => column.off ? '' : column.options.find(option => option.id === id)?.name ?? '';
+    return `${word(this.columns.rank, card.value)} ${word(this.columns.suit, card.suit)}`;
   }
 
   /** From a card variable to how it is shown: its settings, or the library when it is not on the cards yet. */
@@ -1465,11 +1651,7 @@ export class EditDeckComponent implements OnChanges {
 
   /** What can be shown, and what the deck's cards on this page draw. */
   private rebuildShows() {
-    const start = (id: number) => {
-      const values: (string | undefined)[] = [];
-      for (const row of this.cardTable.rows) values[row.index] = row.values[id];
-      return values;
-    };
+    const start = (id: number) => this.deck.map(card => this.rowOf.get(card)?.values[id]);
     this.showSources = [
       ...this.cardVariables.map((v): ShowSource => ({
         formula: `this.${this.freeNames.get(v) ?? v.name}`, id: v.id, name: v.shownAs?.trim() || this.shownPlaceholder(v.name), min: v.min ?? null, max: v.max ?? null,
@@ -1489,14 +1671,26 @@ export class EditDeckComponent implements OnChanges {
   }
 
   private showRequest = 0;
+  /** The cards `showFacts` tells of, in its order. */
+  private factsOf: readonly DeckCard[] = [];
+
+  /** What was told of a card goes with it when its place in the deck changes (of a card that is new since: nothing yet). */
+  private followFacts() {
+    const was = this.factsOf, facts = this.showFacts;
+    this.factsOf = [...this.deck];
+    if (!facts || was.length === this.deck.length && this.deck.every((card, i) => card === was[i])) return;
+    const places = new Map(was.map((card, i) => [card, i])), told = <T>(list: T[]) => this.deck.map(card => list[places.get(card) ?? -1]);
+    this.showFacts = {...facts, cards: told(facts.cards), hidden: told(facts.hidden)};
+  }
 
   private async refreshShows() {
     const request = ++this.showRequest;
     const ask = this.shownBy();
+    const asked = [...this.deck];
     const facts = ask && this.cardShows.length && this.deck.length ? await ask(this.result()) : null;
     if (request !== this.showRequest) return; // a newer edit asked again
     this.showFacts = facts;
-    this.views = this.views.map((view, i) => ({...view, shows: facts?.cards[i]?.filter(v => !facts.hidden[i]?.includes(v.id))}));
-    this.rebuildNames();
+    this.factsOf = asked;
+    this.rebuildViews();
   }
 }

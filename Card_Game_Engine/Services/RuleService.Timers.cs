@@ -17,12 +17,38 @@ public partial class RuleService
     /// without that limit, the debugger) are told once they are done (<see cref="TellTimerEnds"/>), as they are of the
     /// moments the timers came to (RuleService.TimeLeft). False: nothing happened.
     /// </summary>
-    public bool EndTimers(double grace = 0)
+    public bool EndTimers(double grace = 0) => EndTimers(_ => grace);
+
+    /// <param name="grace">How long for each timer (RoomClocks: one that no player knows of has none).</param>
+    public bool EndTimers(Func<RunningTimer, double> grace)
     {
+        ToldOnlyUnknown = double.MaxValue;
         var over = _room.Timers.MarkOver(grace);
+        over.ForEach(Tells); // (before the question one of them limits is answered: until then it is its clock)
         AnswerForTimers();
         return TellTimerEnds() || over.Count > 0;
     }
+
+    /// <summary>
+    /// v0.61: what <see cref="EndTimers(Func{RunningTimer, double})"/> told last were only ends and moments of timers no player sees
+    /// or hears, the beats of a game that goes on by itself: how long the shortest of them runs, in milliseconds (null: something
+    /// else was told too).
+    /// </summary>
+    public double? ToldOnlyUnknown { get; private set; }
+
+    private void Tells(RunningTimer timer) =>
+        ToldOnlyUnknown = ToldOnlyUnknown is { } length && !ClockView.IsKnown(_room, timer) ? Math.Min(length, timer.Length) : null;
+
+    /// <summary>v0.61: the next thing may be a short timer's end, whatever the players do: the game goes on by itself.</summary>
+    public bool GoesOnByItself => _room.Timers.Next is { IsShort: true } && Asking == null;
+
+    /// <summary>
+    /// v0.61: where no time passes by itself (Simulate, pretend games): whether the next short timer ends before anybody does
+    /// something. A bot takes its usual delay for a move, so a timer of 0.3 seconds ends five times in between, on average.
+    /// Chance is only drawn while a short one is the next to end: all other games are played as before.
+    /// </summary>
+    public bool ShortTimerIsFirst() => GoesOnByItself && _room.Timers.Next is { } next &&
+        _room.Random.NextDouble() * (BotSeat.UsualDelay * 1000 + next.Length) < BotSeat.UsualDelay * 1000;
 
     /// <summary>
     /// The timer with the least time left ends now, and as much time is over for the others: in Simulate and in pretend games,
@@ -61,6 +87,7 @@ public partial class RuleService
         while (Current == null && _room.Timers.TakeOver() is { } over)
         {
             told = true;
+            Tells(over);
             if (!_room.Started || _room.Ended || _room.Timer(over.TimerId) is not { } timer) continue;
             _room.Debugger?.Save(_room);
             var whose = over.For is { } id ? $" ({PlayerName(id)})" : "";
@@ -70,12 +97,44 @@ public partial class RuleService
             var families = new Dictionary<string, object>();
             foreach (var rule in _room.Rules.Where(r => r.Triggers.Any(t => t.Id == (int)TriggerEnum.TimerEnds && Engine.Triggers.TimerEndsTrigger.Fits(t, timer))))
                 run.Queue.AddRange(ActionsOf(rule, context, FamilyGroup(rule, families), run));
-            Start(run);
+            StartFor(over, over.Since, run);
             TellMoments();
         }
 
         if (Current == null) _room.Timers.ForgetAside();
         return told;
+    }
+
+    /// <summary>Runs what a timer's end or moment starts: short timers these rules start go on from when it came (<see cref="RunningTimers.Beat"/>).</summary>
+    private void StartFor(RunningTimer timer, double? cameAt, RunState run)
+    {
+        var (before, came) = (_room.PendingMotions.Count, cameAt ?? _room.Timers.Time.Now);
+        _room.Timers.Beat = timer.IsShort ? cameAt : null;
+        try
+        {
+            Start(run);
+        }
+        finally
+        {
+            _room.Timers.Beat = null;
+        }
+
+        GlideUntilNext(timer, came, before);
+        _room.TimerMoves.Keep(_room, before);
+    }
+
+    /// <summary>
+    /// The cards that these rules moved know when the timer comes to its next moment or its end: one that glides is on its way
+    /// until then, so the next step begins where this one ends. A timer that was not started again: as long as it ran.
+    /// </summary>
+    private void GlideUntilNext(RunningTimer timer, double came, int before)
+    {
+        if (_room.IsPretend || _room.PendingMotions.Count <= before) return;
+        var ms = timer.Length;
+        if (_room.Timers.Of(timer.TimerId, timer.Owner) is { EndsAt: { } end } again)
+            ms = Math.Min(again.Length, end - came - OpenMoments().Where(m => ReferenceEquals(m.Timer, again)).Select(m => m.At).DefaultIfEmpty(0).Max());
+        for (var i = before; i < _room.PendingMotions.Count; i++)
+            _room.PendingMotions[i] = _room.PendingMotions[i] with { GlideMs = (int)Math.Clamp(Math.Round(ms), 1, MoveTiming.GlideMostMs) };
     }
 
     // ---- a question with a time limit
@@ -100,7 +159,7 @@ public partial class RuleService
             else
             {
                 var forWhom = owner ?? (question.Waiting.Count == 1 ? question.Waiting[0] : null);
-                starts.Add((owner, forWhom, _room.SecondsOf(timer, null, new ExpressionContext(_room, GameSnapshot.LiveOf(_room), forWhom))));
+                starts.Add((owner, forWhom, _room.SecondsOf(timer, null, new ExpressionContext(_room, GameSnapshot.LiveOf(_room), forWhom).Drawing())));
             }
         }
 
@@ -200,7 +259,7 @@ public partial class RuleService
             : string.Concat(vote.Counts.Select(c => $". {vote.NameOf(_room, c.Value)}: {Who(vote.Voters.Where(p => vote.Given.GetValueOrDefault(p) == c.Value))}"))));
         if (_room.IsPretend || !vote.SayResult && votes == null) return;
         // Who voted what is a card in the middle for a moment, only the numbers a small message
-        _room.PendingMessages.Add(new Engine.Actions.GameMessage(null, vote.SayResult ? said : question.Text,
+        _room.Say(new Engine.Actions.GameMessage(null, vote.SayResult ? said : question.Text,
             votes == null ? Engine.Actions.MessageStyleEnum.Toast : Engine.Actions.MessageStyleEnum.Splash, null, _room.MotionStep)
         {
             Vote = votes == null ? null : vote.On == VoteOnEnum.YesOrNo

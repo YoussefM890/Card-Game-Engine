@@ -66,15 +66,15 @@ public class RowsFiringTogetherTests
     public void A_trigger_that_names_the_row_is_fine()
     {
         Assert.Empty(Said("""{"id": 7, "parameters": [{"id": 19, "value": "1"}, {"id": 17, "value": "row.Player"}, {"id": 5, "value": "1"}]}"""));
-        Assert.Empty(Said("""{"id": 4, "parameters": [{"id": 13, "value": "row.Player.Morale < 1"}]}"""));
+        Assert.Empty(Said("""{"id": 8, "parameters": [{"id": 13, "value": "row.Player.Morale < 1"}, {"id": 11, "value": "1"}]}"""));
         Assert.Empty(Said("""{"id": 8, "parameters": [{"id": 13, "value": "row.Player.Morale < 1"}]}"""));
     }
 
     [Fact]
     public void A_condition_without_row_is_said_and_an_event_is_not()
     {
-        Assert.Contains("Name the row", Assert.Single(Said("""{"id": 4, "parameters": [{"id": 13, "value": "game.players.Morale.min < 1"}]}""")).Message);
-        // the Condition trigger the builder and the Library use (id 8), as in Frontline
+        Assert.Contains("Name the row", Assert.Single(Said("""{"id": 8, "parameters": [{"id": 13, "value": "game.players.Morale.min < 1"}, {"id": 11, "value": "1"}]}""")).Message);
+        // when it becomes true (without the choice), as in Frontline
         Assert.Contains("Name the row", Assert.Single(Said("""{"id": 8, "parameters": [{"id": 13, "value": "game.players.Morale.min < 1"}]}""")).Message);
         Assert.Empty(Said("""{"id": 0, "parameters": []}""")); // the game starts: every row reacting is the meaning
     }

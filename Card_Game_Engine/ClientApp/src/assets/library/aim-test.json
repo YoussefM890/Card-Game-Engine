@@ -1,0 +1,2418 @@
+{
+  "rules": [
+    {
+      "id": 1,
+      "description": "The first target lies in the middle, the others anywhere",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 0,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 3,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "14"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parameters": [
+            {
+              "id": 0,
+              "value": "3"
+            },
+            {
+              "id": 1,
+              "value": "14"
+            },
+            {
+              "id": 8,
+              "value": "0,2,4,12,16,24,26,28"
+            },
+            {
+              "id": 33,
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "atOnce": true,
+          "actions": [
+            {
+              "each": "Counting",
+              "as": "one",
+              "where": "",
+              "actions": [
+                {
+                  "rule": {
+                    "id": 2,
+                    "description": "As many as the game shows",
+                    "finishFirst": false,
+                    "triggers": [
+                      {
+                        "id": 8,
+                        "parameters": [
+                          {
+                            "id": 13,
+                            "value": "one.N <= game.At_Once"
+                          }
+                        ]
+                      }
+                    ],
+                    "actions": [
+                      {
+                        "id": 6,
+                        "parameters": [
+                          {
+                            "id": 9,
+                            "value": "one.N"
+                          },
+                          {
+                            "id": 12,
+                            "value": "9"
+                          }
+                        ]
+                      },
+                      {
+                        "id": 6,
+                        "parameters": [
+                          {
+                            "id": 9,
+                            "value": "if(one.N = 1, cell(14), freePlace())"
+                          },
+                          {
+                            "id": 12,
+                            "value": "11"
+                          }
+                        ]
+                      },
+                      {
+                        "id": 6,
+                        "parameters": [
+                          {
+                            "id": 5,
+                            "value": "game.Next_Place"
+                          },
+                          {
+                            "id": 9,
+                            "value": "game.Last"
+                          },
+                          {
+                            "id": 12,
+                            "value": "14"
+                          },
+                          {
+                            "id": 23,
+                            "value": "this.When = here.cards.min(c => c.When)"
+                          }
+                        ]
+                      },
+                      {
+                        "id": 13,
+                        "parameters": [
+                          {
+                            "id": 5,
+                            "value": "game.Next_Place"
+                          },
+                          {
+                            "id": 24,
+                            "value": "this.When"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 5,
+                  "value": "tables.Squares.Place"
+                },
+                {
+                  "id": 9,
+                  "value": "looks(this.When)"
+                },
+                {
+                  "id": 12,
+                  "value": "15"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Click {toClick()} to start"
+            },
+            {
+              "id": 19,
+              "value": "1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "description": "Everybody clicks a target, and the game begins",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -1,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Yes"
+            },
+            {
+              "id": 10,
+              "value": "me"
+            },
+            {
+              "id": 12,
+              "value": "5"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "id": 4,
+            "description": "All are ready",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.players.all(p => p.Ready)"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 20,
+                "parameters": [
+                  {
+                    "id": 42,
+                    "value": "bell"
+                  }
+                ]
+              },
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": ""
+                  },
+                  {
+                    "id": 19,
+                    "value": "1"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Playing"
+                  },
+                  {
+                    "id": 12,
+                    "value": "4"
+                  }
+                ]
+              },
+              {
+                "rule": {
+                  "id": 5,
+                  "description": "The clock starts",
+                  "finishFirst": false,
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "game.Mode <> Targets disappear"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 30,
+                      "parameters": [
+                        {
+                          "id": 20,
+                          "value": "seconds()"
+                        },
+                        {
+                          "id": 70,
+                          "value": "1"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "game.Picked.first.When"
+                  },
+                  {
+                    "id": 12,
+                    "value": "10"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "description": "A click on a target",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -2,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "id": 7,
+            "description": "A bright one is a hit (a click on a dark one, or on the one just hit, doesn't count)",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Picked.first.Light = 5 and (game.Mode = Targets disappear or game.Clock.left > 0)"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 10,
+                    "value": "me"
+                  },
+                  {
+                    "id": 12,
+                    "value": "6"
+                  }
+                ]
+              },
+              {
+                "id": 20,
+                "parameters": [
+                  {
+                    "id": 42,
+                    "value": "coin"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "game.Picked.first.When"
+                  },
+                  {
+                    "id": 12,
+                    "value": "10"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "description": "A click beside the targets is a miss",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": -3,
+          "parameters": []
+        }
+      ],
+      "actions": [
+        {
+          "rule": {
+            "id": 9,
+            "description": "Time is not over",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Mode = Targets disappear or game.Clock.left > 0"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 7,
+                "parameters": [
+                  {
+                    "id": 10,
+                    "value": "me"
+                  },
+                  {
+                    "id": 12,
+                    "value": "7"
+                  }
+                ]
+              },
+              {
+                "id": 20,
+                "parameters": [
+                  {
+                    "id": 42,
+                    "value": "hit"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "description": "That target goes, and a new one comes on another square",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 11,
+              "value": "2"
+            },
+            {
+              "id": 19,
+              "value": "10"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "atOnce": true,
+          "actions": [
+            {
+              "id": 7,
+              "parameters": [
+                {
+                  "id": 12,
+                  "value": "9"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 9,
+                  "value": "freePlace()"
+                },
+                {
+                  "id": 12,
+                  "value": "11"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 5,
+                  "value": "game.Next_Place"
+                },
+                {
+                  "id": 9,
+                  "value": "game.Last"
+                },
+                {
+                  "id": 12,
+                  "value": "14"
+                },
+                {
+                  "id": 23,
+                  "value": "this.When = here.cards.min(c => c.When)"
+                }
+              ]
+            },
+            {
+              "id": 13,
+              "parameters": [
+                {
+                  "id": 5,
+                  "value": "game.Next_Place"
+                },
+                {
+                  "id": 24,
+                  "value": "this.When"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 5,
+                  "value": "tables.Squares.Place"
+                },
+                {
+                  "id": 9,
+                  "value": "this.When - 10000"
+                },
+                {
+                  "id": 12,
+                  "value": "14"
+                },
+                {
+                  "id": 23,
+                  "value": "this.When = game.Gone"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "parameters": [
+                {
+                  "id": 5,
+                  "value": "tables.Squares.Place"
+                },
+                {
+                  "id": 9,
+                  "value": "looks(this.When)"
+                },
+                {
+                  "id": 12,
+                  "value": "15"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "rule": {
+            "id": 11,
+            "description": "2 seconds for the next hit at first, and a little less every time",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Mode = Targets disappear"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 30,
+                "parameters": [
+                  {
+                    "id": 20,
+                    "value": "max(0.7, 2 - (game.Last - game.At_Once) / 30)"
+                  },
+                  {
+                    "id": 70,
+                    "value": "2"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "description": "Too slow: the oldest target goes",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 7,
+          "parameters": [
+            {
+              "id": 12,
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "id": 13,
+            "description": "The third one",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Got_Away >= 3"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Over"
+                  },
+                  {
+                    "id": 12,
+                    "value": "4"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "id": 14,
+            "description": "On with the next",
+            "finishFirst": false,
+            "otherwise": true,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 20,
+                "parameters": [
+                  {
+                    "id": 42,
+                    "value": "whoosh"
+                  }
+                ]
+              },
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "tables.Squares.Place.where(p => p.top.When >= 1).min(p => p.top.When)"
+                  },
+                  {
+                    "id": 12,
+                    "value": "10"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "description": "No more hits",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 13,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "1"
+            },
+            {
+              "id": 87,
+              "value": "0.1"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 31,
+          "parameters": [
+            {
+              "id": 70,
+              "value": "1"
+            },
+            {
+              "id": 71,
+              "value": "stop"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Over"
+            },
+            {
+              "id": 12,
+              "value": "4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "description": "The lights go out, and the result comes a moment later",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Over"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "tables.Squares.Place"
+            },
+            {
+              "id": 9,
+              "value": "0"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "id": 17,
+            "description": "Too many got away",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Mode = Targets disappear"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "3 got away!"
+                  },
+                  {
+                    "id": 19,
+                    "value": "3"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "id": 18,
+            "description": "The clock is over",
+            "finishFirst": false,
+            "otherwise": true,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 10,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Time!"
+                  },
+                  {
+                    "id": 19,
+                    "value": "3"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 11,
+          "parameters": [
+            {
+              "id": 20,
+              "value": "1.2"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 9,
+              "value": "Result"
+            },
+            {
+              "id": 12,
+              "value": "4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "description": "The targets are seen again, and the result is told",
+      "finishFirst": false,
+      "triggers": [
+        {
+          "id": 8,
+          "parameters": [
+            {
+              "id": 13,
+              "value": "game.Phase = Result"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "parameters": [
+            {
+              "id": 5,
+              "value": "tables.Squares.Place"
+            },
+            {
+              "id": 9,
+              "value": "looks(this.When)"
+            },
+            {
+              "id": 12,
+              "value": "15"
+            }
+          ]
+        },
+        {
+          "rule": {
+            "id": 20,
+            "description": "How far it went",
+            "finishFirst": false,
+            "triggers": [
+              {
+                "id": 8,
+                "parameters": [
+                  {
+                    "id": 13,
+                    "value": "game.Mode = Targets disappear"
+                  }
+                ]
+              }
+            ],
+            "actions": [
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Then 3 targets got away.\nMisses: {Player 1.Misses}"
+                  },
+                  {
+                    "id": 18,
+                    "value": "{Player 1.Hits} hits"
+                  },
+                  {
+                    "id": 45,
+                    "value": "-1"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "rule": {
+            "id": 21,
+            "description": "How fast it went",
+            "finishFirst": false,
+            "otherwise": true,
+            "triggers": [],
+            "actions": [
+              {
+                "id": 12,
+                "parameters": [
+                  {
+                    "id": 9,
+                    "value": "Misses: {Player 1.Misses}\nTime for each hit: {seconds() * 1000 / max(1, Player 1.Hits)} ms"
+                  },
+                  {
+                    "id": 18,
+                    "value": "{Player 1.Hits} hits in {seconds()} seconds"
+                  },
+                  {
+                    "id": 45,
+                    "value": "-1"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "width": 6,
+  "height": 6,
+  "startingDeck": [
+    {
+      "value": 101,
+      "suit": 101
+    },
+    {
+      "value": 102,
+      "suit": 101
+    },
+    {
+      "value": 103,
+      "suit": 101
+    },
+    {
+      "value": 104,
+      "suit": 101
+    },
+    {
+      "value": 105,
+      "suit": 101
+    },
+    {
+      "value": 106,
+      "suit": 101
+    },
+    {
+      "value": 107,
+      "suit": 101
+    },
+    {
+      "value": 108,
+      "suit": 101
+    },
+    {
+      "value": 109,
+      "suit": 101
+    },
+    {
+      "value": 110,
+      "suit": 101
+    },
+    {
+      "value": 111,
+      "suit": 101
+    },
+    {
+      "value": 112,
+      "suit": 101
+    },
+    {
+      "value": 113,
+      "suit": 101
+    },
+    {
+      "value": 114,
+      "suit": 101
+    },
+    {
+      "value": 115,
+      "suit": 101
+    },
+    {
+      "value": 116,
+      "suit": 101
+    },
+    {
+      "value": 117,
+      "suit": 101
+    },
+    {
+      "value": 118,
+      "suit": 101
+    },
+    {
+      "value": 119,
+      "suit": 101
+    },
+    {
+      "value": 120,
+      "suit": 101
+    },
+    {
+      "value": 121,
+      "suit": 101
+    },
+    {
+      "value": 122,
+      "suit": 101
+    },
+    {
+      "value": 123,
+      "suit": 101
+    },
+    {
+      "value": 124,
+      "suit": 101
+    },
+    {
+      "value": 125,
+      "suit": 101
+    },
+    {
+      "value": 126,
+      "suit": 101
+    },
+    {
+      "value": 127,
+      "suit": 101
+    }
+  ],
+  "cardColumns": {
+    "rank": {
+      "name": "Number",
+      "options": [
+        {
+          "id": 101,
+          "name": "Target 1",
+          "number": 1
+        },
+        {
+          "id": 102,
+          "name": "Target 2",
+          "number": 2
+        },
+        {
+          "id": 103,
+          "name": "Target 3",
+          "number": 3
+        },
+        {
+          "id": 104,
+          "name": "Target 4",
+          "number": 4
+        },
+        {
+          "id": 105,
+          "name": "Target 5",
+          "number": 5
+        },
+        {
+          "id": 106,
+          "name": "Target 6",
+          "number": 6
+        },
+        {
+          "id": 107,
+          "name": "Target 7",
+          "number": 7
+        },
+        {
+          "id": 108,
+          "name": "Target 8",
+          "number": 8
+        },
+        {
+          "id": 109,
+          "name": "Target 9",
+          "number": 9
+        },
+        {
+          "id": 110,
+          "name": "Target 10",
+          "number": 10
+        },
+        {
+          "id": 111,
+          "name": "Target 11",
+          "number": 11
+        },
+        {
+          "id": 112,
+          "name": "Target 12",
+          "number": 12
+        },
+        {
+          "id": 113,
+          "name": "Target 13",
+          "number": 13
+        },
+        {
+          "id": 114,
+          "name": "Target 14",
+          "number": 14
+        },
+        {
+          "id": 115,
+          "name": "Target 15",
+          "number": 15
+        },
+        {
+          "id": 116,
+          "name": "Target 16",
+          "number": 16
+        },
+        {
+          "id": 117,
+          "name": "Target 17",
+          "number": 17
+        },
+        {
+          "id": 118,
+          "name": "Target 18",
+          "number": 18
+        },
+        {
+          "id": 119,
+          "name": "Target 19",
+          "number": 19
+        },
+        {
+          "id": 120,
+          "name": "Target 20",
+          "number": 20
+        },
+        {
+          "id": 121,
+          "name": "Target 21",
+          "number": 21
+        },
+        {
+          "id": 122,
+          "name": "Target 22",
+          "number": 22
+        },
+        {
+          "id": 123,
+          "name": "Target 23",
+          "number": 23
+        },
+        {
+          "id": 124,
+          "name": "Target 24",
+          "number": 24
+        },
+        {
+          "id": 125,
+          "name": "Target 25",
+          "number": 25
+        },
+        {
+          "id": 126,
+          "name": "Target 26",
+          "number": 26
+        },
+        {
+          "id": 127,
+          "name": "Target 27",
+          "number": 27
+        }
+      ]
+    },
+    "suit": {
+      "name": "Kind",
+      "options": [
+        {
+          "id": 101,
+          "name": "Square",
+          "number": 1
+        }
+      ]
+    },
+    "color": {
+      "off": true
+    }
+  },
+  "files": null,
+  "effects": null,
+  "cardShows": [
+    {
+      "id": 1,
+      "value": "1",
+      "name": "Target",
+      "look": "liquid",
+      "shape": "circle",
+      "at": "center",
+      "size": 2.5,
+      "number": false,
+      "when": "this.Light = 5",
+      "full": "1",
+      "colors": [
+        "#ff2f3d",
+        "#ff2f3d",
+        "#ff2f3d"
+      ],
+      "travel": "instant",
+      "duration": 0,
+      "down": [],
+      "up": []
+    },
+    {
+      "id": 2,
+      "value": "1",
+      "name": "Next",
+      "look": "pie",
+      "at": "center",
+      "size": 2.5,
+      "number": false,
+      "when": "this.Light = 4",
+      "full": "1",
+      "colors": [
+        "#b02a3c",
+        "#b02a3c",
+        "#b02a3c"
+      ],
+      "travel": "instant",
+      "duration": 0,
+      "down": [],
+      "up": []
+    },
+    {
+      "id": 3,
+      "value": "1",
+      "name": "After that",
+      "look": "pie",
+      "at": "center",
+      "size": 2.5,
+      "number": false,
+      "when": "this.Light = 3",
+      "full": "1",
+      "colors": [
+        "#701f30",
+        "#701f30",
+        "#701f30"
+      ],
+      "travel": "instant",
+      "duration": 0,
+      "down": [],
+      "up": []
+    },
+    {
+      "id": 4,
+      "value": "this.Light - 1",
+      "name": "Later",
+      "look": "pie",
+      "at": "center",
+      "size": 2.5,
+      "number": false,
+      "when": "this.Light = 2 or this.Light = 1",
+      "full": "1",
+      "colors": [
+        "#431a28",
+        "#431a28",
+        "#431a28"
+      ],
+      "travel": "instant",
+      "duration": 0,
+      "down": [],
+      "up": []
+    }
+  ],
+  "startingPosition": 14,
+  "manualTriggers": [
+    {
+      "id": -1,
+      "name": "Start",
+      "description": "Click a target to start",
+      "visibleTo": [
+        -1
+      ],
+      "availableWhen": "game.Phase = Waiting and not me.Ready",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "botsPress": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 12,
+          "from": [
+            "tables.Squares.Place"
+          ],
+          "which": "this.Light = 5",
+          "prompt": "Click a target to start",
+          "glow": false
+        }
+      ]
+    },
+    {
+      "id": -2,
+      "name": "Tap",
+      "description": "Click a target",
+      "visibleTo": [
+        -1
+      ],
+      "availableWhen": "game.Phase = Playing",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "botsPress": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 12,
+          "from": [
+            "tables.Squares.Place"
+          ],
+          "which": "this.Light >= 1 or this.When = game.Gone - 10000",
+          "prompt": "Click a target",
+          "glow": false
+        }
+      ]
+    },
+    {
+      "id": -3,
+      "name": "Beside",
+      "description": "Click beside the targets",
+      "visibleTo": [
+        -1
+      ],
+      "availableWhen": "game.Phase = Playing",
+      "shownWhen": "",
+      "whenUnavailable": 0,
+      "botsPress": 0,
+      "startsWith": 1,
+      "picks": [
+        {
+          "variable": 13,
+          "from": [
+            "tables.Squares.Place"
+          ],
+          "prompt": "Click a target",
+          "glow": false
+        }
+      ]
+    }
+  ],
+  "players": [
+    {
+      "id": -1,
+      "role": "Player 1",
+      "description": "Player 1",
+      "perspective": 1,
+      "teamId": -1
+    }
+  ],
+  "modules": [
+    "variables",
+    "permissions"
+  ],
+  "teams": [],
+  "variables": [
+    {
+      "id": 1,
+      "name": "Mode",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 2,
+          "name": "15 seconds"
+        },
+        {
+          "id": 1,
+          "name": "30 seconds"
+        },
+        {
+          "id": 3,
+          "name": "60 seconds"
+        },
+        {
+          "id": 4,
+          "name": "Targets disappear"
+        }
+      ],
+      "askAtStart": true,
+      "shownAs": "The game",
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 2,
+      "name": "Counts",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Only the bright one"
+        },
+        {
+          "id": 2,
+          "name": "Any target"
+        }
+      ],
+      "askAtStart": true,
+      "shownAs": "Which target counts",
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 3,
+      "name": "At_Once",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "4",
+      "askAtStart": true,
+      "choices": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "shownAs": "Targets at the same time",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 4,
+      "name": "Phase",
+      "type": 2,
+      "scope": 0,
+      "initialValue": "1",
+      "options": [
+        {
+          "id": 1,
+          "name": "Waiting"
+        },
+        {
+          "id": 2,
+          "name": "Playing"
+        },
+        {
+          "id": 3,
+          "name": "Over"
+        },
+        {
+          "id": 4,
+          "name": "Result"
+        }
+      ],
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 5,
+      "name": "Ready",
+      "type": 1,
+      "scope": 1,
+      "initialValue": "No",
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "options": []
+    },
+    {
+      "id": 6,
+      "name": "Hits",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 7,
+      "name": "Misses",
+      "type": 0,
+      "scope": 1,
+      "initialValue": "0",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 8,
+      "name": "Got_Away",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "shownAs": "Got away",
+      "options": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    },
+    {
+      "id": 9,
+      "name": "Last",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "options": []
+    },
+    {
+      "id": 10,
+      "name": "Gone",
+      "type": 0,
+      "scope": 0,
+      "initialValue": "0",
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "options": []
+    },
+    {
+      "id": 11,
+      "name": "Next_Place",
+      "type": 6,
+      "scope": 0,
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "initialValue": null,
+      "options": []
+    },
+    {
+      "id": 12,
+      "name": "Picked",
+      "type": 5,
+      "scope": 0,
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "initialValue": null,
+      "options": []
+    },
+    {
+      "id": 13,
+      "name": "Missed",
+      "type": 6,
+      "scope": 0,
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "initialValue": null,
+      "options": []
+    },
+    {
+      "id": 14,
+      "name": "When",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "this.Number - 20000",
+      "visibility": {
+        "audiences": [],
+        "playerIds": [],
+        "teamIds": []
+      },
+      "options": [],
+      "exceptions": []
+    },
+    {
+      "id": 15,
+      "name": "Light",
+      "type": 0,
+      "scope": 3,
+      "initialValue": "0",
+      "options": [],
+      "exceptions": [],
+      "visibility": {
+        "audiences": [
+          0
+        ],
+        "playerIds": [],
+        "teamIds": []
+      }
+    }
+  ],
+  "permissions": {
+    "denyByDefault": true,
+    "entries": []
+  },
+  "name": "Aim Test",
+  "appearance": {
+    "cardZoom": false,
+    "theme": "arcade",
+    "table": "#10172e",
+    "cardBack": null,
+    "cardFace": null,
+    "animationSpeed": null
+  },
+  "board": {
+    "fill": true,
+    "biggerCards": null,
+    "bestHeld": null,
+    "gapWidth": 5,
+    "gapHeight": 5
+  },
+  "allowUndo": false,
+  "playersChooseSeats": false,
+  "botGoal": "me.Hits",
+  "tests": [
+    {
+      "kind": 0,
+      "name": "Every square keeps its cards",
+      "formula": "game.Phase = Waiting or tables.Squares.all(s => s.Place.count = 3)",
+      "id": 1
+    },
+    {
+      "kind": 0,
+      "name": "As many targets as chosen",
+      "formula": "game.Phase <> Playing or tables.Squares.Place.count(p => p.top.Light >= 1) = game.At_Once",
+      "id": 2
+    },
+    {
+      "kind": 0,
+      "name": "One target is bright, or all of them",
+      "formula": "game.Phase <> Playing or tables.Squares.Place.count(p => p.top.Light = 5) = if(game.Counts = Any target, game.At_Once, 1)",
+      "id": 3
+    },
+    {
+      "kind": 0,
+      "name": "Only the last card of a square shows something",
+      "formula": "tables.Squares.Place.all(p => p.cards.skip(1).all(c => c.Light = 0))",
+      "id": 4
+    },
+    {
+      "kind": 2,
+      "name": "A target is hit",
+      "formula": "game.players.any(p => p.Hits > 0)",
+      "id": 5
+    },
+    {
+      "kind": 2,
+      "name": "A target is missed",
+      "formula": "game.players.any(p => p.Misses > 0)",
+      "id": 6
+    }
+  ],
+  "description": "How fast can you click? Alone against the clock, or a race with friends.",
+  "safeChecks": [
+    "On the card, value 2 (Next): it sits at the center, where Target already is, so one hides the other. Give one of them another place.",
+    "On the card, value 3 (After that): it sits at the center, where Target already is, so one hides the other. Give one of them another place.",
+    "On the card, value 4 (Later): it sits at the center, where Target already is, so one hides the other. Give one of them another place.",
+    "Player 1 has no cell only they can see. If they hold a hand, make those cells visible to Player 1 (Specific). Ignore this for games where players don't see their own cards.",
+    "Variant \"2 players\": Player 2 has no cell only they can see. If they hold a hand, make those cells visible to Player 2 (Specific). Ignore this for games where players don't see their own cards.",
+    "Variant \"3 players\": Player 2 has no cell only they can see. If they hold a hand, make those cells visible to Player 2 (Specific). Ignore this for games where players don't see their own cards.",
+    "Variant \"3 players\": Player 3 has no cell only they can see. If they hold a hand, make those cells visible to Player 3 (Specific). Ignore this for games where players don't see their own cards.",
+    "Variant \"4 players\": Player 2 has no cell only they can see. If they hold a hand, make those cells visible to Player 2 (Specific). Ignore this for games where players don't see their own cards.",
+    "Variant \"4 players\": Player 3 has no cell only they can see. If they hold a hand, make those cells visible to Player 3 (Specific). Ignore this for games where players don't see their own cards.",
+    "Variant \"4 players\": Player 4 has no cell only they can see. If they hold a hand, make those cells visible to Player 4 (Specific). Ignore this for games where players don't see their own cards.",
+    "The card \"Target 1 of Square\" (and 26 more) shows nothing at all when the game starts: no name (showName), no picture and no value, and with nothing behind it nobody sees it on the table. Give it a picture or a value on it (Deck page), or let its name show."
+  ],
+  "howToPlay": "Targets light up on the table. Click them as fast as you can: for each one you hit, a new one comes somewhere else.\n\n**To start:** click a bright target. With friends, everybody clicks one.\n\n**Which target counts:** with \"Only the bright one\" you see where the next targets will light up: the darker a target, the later its turn, and a click on it does nothing yet. With \"Any target\" all are bright, and you choose which one you hit.\n\n**Targets at the same time:** 1 to 8.\n\n**15, 30 or 60 seconds:** hit as many targets as you can before the time is up.\n\n**Targets disappear:** you have 2 seconds for each hit at first, and a little less every time. If you are too slow, the oldest target goes. The game ends when 3 got away.\n\n**A click beside the targets** is a miss.\n\n**With friends:** everybody sees the same targets, and the first click gets it. Whoever has the most hits wins.",
+  "grid": {
+    "0": {
+      "id": 0,
+      "visibility": 2,
+      "layout": "scatter",
+      "lastCard": "anywhere",
+      "outline": "never",
+      "mergeTo": 7,
+      "name": "Top_left",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "2": {
+      "id": 2,
+      "visibility": 2,
+      "layout": "scatter",
+      "lastCard": "anywhere",
+      "outline": "never",
+      "mergeTo": 9,
+      "name": "Top_centre",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "4": {
+      "id": 4,
+      "visibility": 2,
+      "layout": "scatter",
+      "lastCard": "anywhere",
+      "outline": "never",
+      "mergeTo": 11,
+      "name": "Top_right",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "12": {
+      "id": 12,
+      "visibility": 2,
+      "layout": "scatter",
+      "lastCard": "anywhere",
+      "outline": "never",
+      "mergeTo": 19,
+      "name": "Middle_left",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "14": {
+      "id": 14,
+      "visibility": 2,
+      "layout": "scatter",
+      "lastCard": "anywhere",
+      "outline": "never",
+      "mergeTo": 21,
+      "name": "Middle_centre",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "16": {
+      "id": 16,
+      "visibility": 2,
+      "layout": "scatter",
+      "lastCard": "anywhere",
+      "outline": "never",
+      "mergeTo": 23,
+      "name": "Middle_right",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "24": {
+      "id": 24,
+      "visibility": 2,
+      "layout": "scatter",
+      "lastCard": "anywhere",
+      "outline": "never",
+      "mergeTo": 31,
+      "name": "Bottom_left",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "26": {
+      "id": 26,
+      "visibility": 2,
+      "layout": "scatter",
+      "lastCard": "anywhere",
+      "outline": "never",
+      "mergeTo": 33,
+      "name": "Bottom_centre",
+      "visibleTo": [],
+      "visibleToTeams": []
+    },
+    "28": {
+      "id": 28,
+      "visibility": 2,
+      "layout": "scatter",
+      "lastCard": "anywhere",
+      "outline": "never",
+      "mergeTo": 35,
+      "name": "Bottom_right",
+      "visibleTo": [],
+      "visibleToTeams": []
+    }
+  },
+  "tables": [
+    {
+      "id": 1,
+      "name": "Squares",
+      "key": "Place",
+      "columns": [
+        {
+          "name": "Place",
+          "type": "cell"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "Place": 0
+        },
+        {
+          "id": 2,
+          "Place": 2
+        },
+        {
+          "id": 3,
+          "Place": 4
+        },
+        {
+          "id": 4,
+          "Place": 12
+        },
+        {
+          "id": 5,
+          "Place": 14
+        },
+        {
+          "id": 6,
+          "Place": 16
+        },
+        {
+          "id": 7,
+          "Place": 24
+        },
+        {
+          "id": 8,
+          "Place": 26
+        },
+        {
+          "id": 9,
+          "Place": 28
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Counting",
+      "key": "N",
+      "columns": [
+        {
+          "name": "N",
+          "type": "number"
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "N": "1"
+        },
+        {
+          "id": 2,
+          "N": "2"
+        },
+        {
+          "id": 3,
+          "N": "3"
+        },
+        {
+          "id": 4,
+          "N": "4"
+        },
+        {
+          "id": 5,
+          "N": "5"
+        },
+        {
+          "id": 6,
+          "N": "6"
+        },
+        {
+          "id": 7,
+          "N": "7"
+        },
+        {
+          "id": 8,
+          "N": "8"
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "id": 1,
+      "name": "freePlace",
+      "description": "Any square without a target",
+      "inputs": [],
+      "formula": "tables.Squares.Place.where(p => p.top.When < 1).random"
+    },
+    {
+      "id": 2,
+      "name": "looks",
+      "description": "How a target looks now: 5 is bright and counts, 4 to 1 are the next ones, 0 is nothing",
+      "inputs": [
+        {
+          "name": "when",
+          "type": "number"
+        }
+      ],
+      "formula": "if(when < 1, 0, if(game.Counts = Any target, 5, max(1, 5 + 1 - when + game.Gone)))"
+    },
+    {
+      "id": 3,
+      "name": "seconds",
+      "description": "How long the clock runs",
+      "inputs": [],
+      "formula": "if(game.Mode = \"15 seconds\", 15, if(game.Mode = \"60 seconds\", 60, 30))"
+    },
+    {
+      "id": 4,
+      "name": "toClick",
+      "description": "What a click must hit, in words",
+      "inputs": [],
+      "formula": "if(game.Counts = Any target, \"one of the targets\", \"the bright target\")"
+    }
+  ],
+  "timers": [
+    {
+      "id": 1,
+      "name": "Clock",
+      "time": "30",
+      "hostSets": false
+    },
+    {
+      "id": 2,
+      "name": "Fuse",
+      "time": "2",
+      "hostSets": false,
+      "place": "hidden"
+    }
+  ],
+  "pictures": {
+    "back": "none",
+    "behind": "none",
+    "showName": false
+  },
+  "variantsLabel": "Players",
+  "baseName": "1 player",
+  "variants": [
+    {
+      "id": "2-players",
+      "name": "2 players",
+      "description": "A race: the same targets for everyone, and the first click gets it.",
+      "changes": {
+        "rules": [
+          {
+            "id": 19,
+            "was": "608edde1",
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "tables.Squares.Place"
+                  },
+                  {
+                    "id": 9,
+                    "value": "looks(this.When)"
+                  },
+                  {
+                    "id": 12,
+                    "value": "15"
+                  }
+                ]
+              },
+              {
+                "rule": {
+                  "id": 22,
+                  "description": "One is the fastest",
+                  "finishFirst": false,
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "game.players.count(p => p.Hits = max(game.players.Hits)) = 1"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 12,
+                      "parameters": [
+                        {
+                          "id": 9,
+                          "value": "{max(game.players.Hits)} hits"
+                        },
+                        {
+                          "id": 18,
+                          "value": "{game.players.find(p => p.Hits = max(game.players.Hits))} wins!"
+                        },
+                        {
+                          "id": 45,
+                          "value": "game.players.where(p => p.Hits = max(game.players.Hits))"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "rule": {
+                  "id": 23,
+                  "description": "As many hits",
+                  "finishFirst": false,
+                  "otherwise": true,
+                  "triggers": [],
+                  "actions": [
+                    {
+                      "id": 12,
+                      "parameters": [
+                        {
+                          "id": 9,
+                          "value": "{max(game.players.Hits)} hits each"
+                        },
+                        {
+                          "id": 18,
+                          "value": "It's a tie!"
+                        },
+                        {
+                          "id": 47,
+                          "value": "draw"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "manualTriggers": [
+          {
+            "id": -1,
+            "was": "b9a429f7",
+            "visibleTo": [
+              -1,
+              -2
+            ]
+          },
+          {
+            "id": -2,
+            "was": "12270217",
+            "visibleTo": [
+              -1,
+              -2
+            ]
+          },
+          {
+            "id": -3,
+            "was": "ab17e070",
+            "visibleTo": [
+              -1,
+              -2
+            ]
+          }
+        ],
+        "players": [
+          {
+            "id": -2,
+            "role": "Player 2",
+            "description": "Player 2",
+            "perspective": 1,
+            "teamId": -2,
+            "was": "new"
+          }
+        ]
+      }
+    },
+    {
+      "id": "3-players",
+      "name": "3 players",
+      "description": "A race: the same targets for everyone, and the first click gets it.",
+      "changes": {
+        "rules": [
+          {
+            "id": 19,
+            "was": "608edde1",
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "tables.Squares.Place"
+                  },
+                  {
+                    "id": 9,
+                    "value": "looks(this.When)"
+                  },
+                  {
+                    "id": 12,
+                    "value": "15"
+                  }
+                ]
+              },
+              {
+                "rule": {
+                  "id": 22,
+                  "description": "One is the fastest",
+                  "finishFirst": false,
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "game.players.count(p => p.Hits = max(game.players.Hits)) = 1"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 12,
+                      "parameters": [
+                        {
+                          "id": 9,
+                          "value": "{max(game.players.Hits)} hits"
+                        },
+                        {
+                          "id": 18,
+                          "value": "{game.players.find(p => p.Hits = max(game.players.Hits))} wins!"
+                        },
+                        {
+                          "id": 45,
+                          "value": "game.players.where(p => p.Hits = max(game.players.Hits))"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "rule": {
+                  "id": 23,
+                  "description": "As many hits",
+                  "finishFirst": false,
+                  "otherwise": true,
+                  "triggers": [],
+                  "actions": [
+                    {
+                      "id": 12,
+                      "parameters": [
+                        {
+                          "id": 9,
+                          "value": "{max(game.players.Hits)} hits each"
+                        },
+                        {
+                          "id": 18,
+                          "value": "It's a tie!"
+                        },
+                        {
+                          "id": 47,
+                          "value": "draw"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "manualTriggers": [
+          {
+            "id": -1,
+            "was": "b9a429f7",
+            "visibleTo": [
+              -1,
+              -2,
+              -3
+            ]
+          },
+          {
+            "id": -2,
+            "was": "12270217",
+            "visibleTo": [
+              -1,
+              -2,
+              -3
+            ]
+          },
+          {
+            "id": -3,
+            "was": "ab17e070",
+            "visibleTo": [
+              -1,
+              -2,
+              -3
+            ]
+          }
+        ],
+        "players": [
+          {
+            "id": -2,
+            "role": "Player 2",
+            "description": "Player 2",
+            "perspective": 1,
+            "teamId": -2,
+            "was": "new"
+          },
+          {
+            "id": -3,
+            "role": "Player 3",
+            "description": "Player 3",
+            "perspective": 1,
+            "teamId": -3,
+            "was": "new"
+          }
+        ]
+      }
+    },
+    {
+      "id": "4-players",
+      "name": "4 players",
+      "description": "A race: the same targets for everyone, and the first click gets it.",
+      "changes": {
+        "rules": [
+          {
+            "id": 19,
+            "was": "608edde1",
+            "actions": [
+              {
+                "id": 6,
+                "parameters": [
+                  {
+                    "id": 5,
+                    "value": "tables.Squares.Place"
+                  },
+                  {
+                    "id": 9,
+                    "value": "looks(this.When)"
+                  },
+                  {
+                    "id": 12,
+                    "value": "15"
+                  }
+                ]
+              },
+              {
+                "rule": {
+                  "id": 22,
+                  "description": "One is the fastest",
+                  "finishFirst": false,
+                  "triggers": [
+                    {
+                      "id": 8,
+                      "parameters": [
+                        {
+                          "id": 13,
+                          "value": "game.players.count(p => p.Hits = max(game.players.Hits)) = 1"
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "id": 12,
+                      "parameters": [
+                        {
+                          "id": 9,
+                          "value": "{max(game.players.Hits)} hits"
+                        },
+                        {
+                          "id": 18,
+                          "value": "{game.players.find(p => p.Hits = max(game.players.Hits))} wins!"
+                        },
+                        {
+                          "id": 45,
+                          "value": "game.players.where(p => p.Hits = max(game.players.Hits))"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "rule": {
+                  "id": 23,
+                  "description": "As many hits",
+                  "finishFirst": false,
+                  "otherwise": true,
+                  "triggers": [],
+                  "actions": [
+                    {
+                      "id": 12,
+                      "parameters": [
+                        {
+                          "id": 9,
+                          "value": "{max(game.players.Hits)} hits each"
+                        },
+                        {
+                          "id": 18,
+                          "value": "It's a tie!"
+                        },
+                        {
+                          "id": 47,
+                          "value": "draw"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "manualTriggers": [
+          {
+            "id": -1,
+            "was": "b9a429f7",
+            "visibleTo": [
+              -1,
+              -2,
+              -3,
+              -4
+            ]
+          },
+          {
+            "id": -2,
+            "was": "12270217",
+            "visibleTo": [
+              -1,
+              -2,
+              -3,
+              -4
+            ]
+          },
+          {
+            "id": -3,
+            "was": "ab17e070",
+            "visibleTo": [
+              -1,
+              -2,
+              -3,
+              -4
+            ]
+          }
+        ],
+        "players": [
+          {
+            "id": -2,
+            "role": "Player 2",
+            "description": "Player 2",
+            "perspective": 1,
+            "teamId": -2,
+            "was": "new"
+          },
+          {
+            "id": -3,
+            "role": "Player 3",
+            "description": "Player 3",
+            "perspective": 1,
+            "teamId": -3,
+            "was": "new"
+          },
+          {
+            "id": -4,
+            "role": "Player 4",
+            "description": "Player 4",
+            "perspective": 1,
+            "teamId": -4,
+            "was": "new"
+          }
+        ]
+      }
+    }
+  ]
+}

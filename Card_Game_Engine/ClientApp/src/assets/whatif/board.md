@@ -80,4 +80,7 @@ the program reads them).
   boards as the first time (`side` and `middle`). A shared pile there never lies beside a player's cells, and a hand takes
   the empty squares of its row.
 
+How far apart the squares stand (touching, a thin line) is not said here: the person sets it on the Board page, or the
+game is built with it when they asked for it. Leave it out, and do not make up for it with empty squares.
+
 When the app says a board could not be made, send it again corrected.

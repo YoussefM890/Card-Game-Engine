@@ -19,6 +19,7 @@ import {cellLabelsOf, renderSentence} from "../_namespace/sentence";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {ClampedSentenceComponent} from "../rule/clamped-sentence.component";
 import {LooksComponent} from "../looks/looks.component";
+import {LINE_OF_STEP} from "../../create-game/look-page/card-lines/own-steps";
 import {askedByWhoWon, WhoWonComponent} from "./who-won/who-won.component";
 import {VoteSettingsComponent} from "./vote-settings/vote-settings.component";
 import {askedByVote, ONLY_YES_NO, VOTE_RESULTS, voteOnOf} from "./vote-settings/vote-step";
@@ -113,6 +114,11 @@ export class ActionComponent implements OnInit {
     const settings: any[] = this.parametersArray.value, variable = settings.find(p => p.id === ActionParameterEnum.Variable)?.value;
     const type = (this.signalr.createGameForm?.value.variables ?? []).find((v: any) => String(v.id) === String(variable))?.type;
     return (type === VariableTypeEnum.Cards || type === VariableTypeEnum.Cell) && !settings.some(p => p.id === ActionParameterEnum.Effect);
+  }
+
+  /** v0.61: what the cards of this step do, as Look & sound names it. */
+  get line(): string | null {
+    return LINE_OF_STEP[Number(this.actionForm().value.id)] ?? null;
   }
 
   isLook(param: AbstractControl): boolean {

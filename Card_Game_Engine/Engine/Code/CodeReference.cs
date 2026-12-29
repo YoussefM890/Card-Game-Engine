@@ -79,8 +79,9 @@ public static class CodeReference
             CardShowNames.InCode(l.Id) + (l.Id == l.Name.ToLowerInvariant() ? "" : $" ({l.Name.ToLowerInvariant()})")));
         static string Effects(CardEffectUseEnum use) => Names(CardShowNames.Effects.Where(e => e.Use == use).Select(e => e.Id));
 
-        text.AppendLine($"## Values on the cards: on_card(this.X, ...), at most {CardShow.Most} (looks only, no rule reads them)");
+        text.AppendLine($"## Values on the cards: on_card(this.X, ...), at most {CardShow.Most} on one card (looks only, no rule reads them)");
         text.AppendLine("- Settings: " + string.Join(", ", Properties(typeof(CardShow), "id", "value")) + ". One left out is what the look comes with.");
+        text.AppendLine("- cards=[\"Captain\", \"Cannon\"]: only these cards of the deck have it, by name. Left out: every card.");
         text.AppendLine($"- look=, numbers and badges (these write words too, but not digital, fraction and word): {Looks(CardLookGroupEnum.Numbers)}.");
         text.AppendLine($"- look=, bars and gauges (these and the next two need full=, a Max on the variable, or a start above 0): {Looks(CardLookGroupEnum.Bars)}.");
         text.AppendLine($"- look=, one piece per point: {Looks(CardLookGroupEnum.Pieces)}.");
@@ -111,11 +112,17 @@ public static class CodeReference
         text.AppendLine($"- Settings: {string.Join(", ", Properties(typeof(Appearance.GameAppearance)))}.");
         text.AppendLine($"- table= {Ids(Appearance.AppearanceCatalog.Tables)}, any color like \"#2b5d3a\", or a picture of the game's own files; " +
                         $"theme= {Ids(Appearance.AppearanceCatalog.Themes)}; card_back= {Ids(Appearance.AppearanceCatalog.CardBacks)}; " +
-                        $"card_face= {Ids(Appearance.AppearanceCatalog.CardFaces)}; animation_speed= {Ids(Appearance.AppearanceCatalog.AnimationSpeeds)}.");
+                        $"card_face= {Ids(Appearance.AppearanceCatalog.CardFaces)}; animation_speed= {Ids(Appearance.AppearanceCatalog.AnimationSpeeds)}; " +
+                        "card_zoom=False: a card the mouse rests on isn't shown big (a board of pieces, a game of speed).");
         text.AppendLine("- sounds={\"card.place\": \"thunder\"}: what the app makes a sound for, and the sound played there. What: " +
-                        string.Join(", ", Appearance.SoundCatalog.Events.Select(e => $"\"{e.Id}\" ({e.Name.ToLowerInvariant()})")) + ".");
+                        string.Join(", ", Appearance.SoundCatalog.Heard.Select(e => $"\"{e.Id}\" ({e.Name.ToLowerInvariant()})")) + ".");
+        text.AppendLine("- animations={\"card.move\": \"none\"}: how the whole game shows what its cards do; left out: the app's way. \"none\" is instant (nothing waits for it), \"fast\" takes half " +
+                        "the time, \"glide\" slides on evenly from step to step of a timer and nothing waits for it. What, and its other choices: " + string.Join("; ", Appearance.AnimationCatalog.Lines.Select(l => $"\"{l.Id}\" ({l.Name.ToLowerInvariant()})" +
+                        string.Concat(l.Choices.Where(c => c.Id is not (Appearance.AnimationCatalog.None or Appearance.AnimationCatalog.Fast)).Select(c => $" \"{c.Id}\"")))) +
+                        ". A step shows its own cards another way with animation= (normal, fast, glow, glide, none).");
         text.AppendLine($"- Behind the cards: pictures(behind=...) for all of them, behind= of a Card for one: {Appearance.BehindCard.Words}. " +
-                        "pictures(back=\"none\"): nobody sees a face-down card.");
+                        "pictures(back=\"none\"): nobody sees a face-down card. A card with behind=\"none\" on a pile shows the card under it (a name or a rank and suit " +
+                        "never lies on another one): a piece needs no picture of its square, one card is enough.");
         text.AppendLine("- A card without a picture or a rank and suit shows its name: pictures(show_name=False) writes it on no card, show_name=False (or True) of a Card " +
                         "says it for one. Rules and messages use the name as ever.");
         text.AppendLine($"- A sound is a file of the game's own by its id, \"none\", or one of the app's: the names above{string.Concat(Appearance.SoundCatalog.Extra.Select(s => $", \"{s.Id}\""))}.");

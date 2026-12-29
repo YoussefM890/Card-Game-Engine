@@ -81,14 +81,15 @@ public sealed class SeatMemory
         for (var i = 0; i < cards.Length; i++) cards[i].Cell = -1;
         foreach (var cell in room.Grid)
         {
-            var shown = Room.ShownPlaces(cell);
+            // (of most piles the top card alone, the same for every seat; what shows through it is asked seat by seat)
+            var places = room.MostPlaces(cell);
             for (var place = 0; place < cell.Cards.Count; place++)
             {
                 var card = cell.Cards[place];
                 uint seen = 0;
-                if (place < shown)
+                if (place < places)
                     foreach (var (player, bit) in _seatBit)
-                        if (room.CanSee(card, cell, player))
+                        if ((place == 0 || place < room.ShownPlaces(cell, player)) && room.CanSee(card, cell, player))
                             seen |= 1u << bit;
                 cards[card.Id] = new Entry { Cell = cell.Id, Shown = seen };
             }

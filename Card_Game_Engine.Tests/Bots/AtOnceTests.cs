@@ -21,7 +21,7 @@ public class AtOnceTests
                         {"id": 2, "name": "Lives", "type": 0, "scope": 0, "initialValue": "0"}],
           "manualTriggers": [{{string.Join(", ", buttons.Split(',').Select((b, i) => $$"""{"id": {{-1 - i}}, "name": "{{b}}", "visibleTo": [-1, -2]}"""))}}],
           "rules": [{{string.Join(", ", buttons.Split(',').Select((b, i) => Adds(-1 - i, b)))}},
-            {"description": "Ten", "triggers": [{"id": 4, "parameters": [{"id": 13, "value": "game.players.Score.max >= 10"}]}], "rules": [],
+            {"description": "Ten", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.players.Score.max >= 10"}, {"id": 11, "value": "1"}]}], "rules": [],
              "actions": [{"id": 12, "parameters": [{"id": 9, "value": "Over"}, {"id": 45, "value": "game.players.where(p => p.Score >= 10)"}]}]}]
         }
         """;

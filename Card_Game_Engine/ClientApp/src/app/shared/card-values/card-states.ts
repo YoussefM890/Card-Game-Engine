@@ -16,7 +16,9 @@ const UPRIGHT = 'app-card-zoom, app-choose-card';
  * picture and the values, in an element of its own: its movement is the browser's (_table.scss), nothing is drawn again.
  */
 export class CardStates {
-  private there = new Map<number, HTMLElement>();
+  private there = new Map<number, { el: HTMLElement, pace: number }>();
+  /** The pace of the one that lies sideways: it stands up again the same way. */
+  private lying = 1;
   private isSideways = false;
   private readonly card: HTMLElement | null;
 
@@ -30,16 +32,17 @@ export class CardStates {
     return this.isSideways && !this.card?.closest(UPRIGHT) ? SIDEWAYS : null;
   }
 
-  /** These are so now. `slower`: how fast a new one comes and an old one goes; null: at once. */
+  /** These are so now. `slower`: how fast a new one comes and an old one goes; null: at once (v0.61: also one whose pace is none). */
   show(states: { show: ReadyShow, value: ShownValue }[], slower: number | null) {
-    for (const [id, el] of this.there) {
+    for (const [id, {el, pace}] of this.there) {
       if (states.some(({show}) => show.id === id && el.dataset['look'] === show.settings.look)) continue;
       this.there.delete(id);
-      if (slower === null) el.remove();
-      else el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'scale(1.12)'}], {duration: STATE_MS * 0.7 * slower, easing: 'ease-in', fill: 'forwards'})
+      if (!slower || !pace) el.remove();
+      else el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'scale(1.12)'}], {duration: STATE_MS * 0.7 * slower * pace, easing: 'ease-in', fill: 'forwards'})
         .finished.then(() => el.remove(), () => el.remove());
     }
     for (const {show, value} of states) {
+      const pace = show.pace ?? 1;
       if (this.there.has(show.id) || show.look.sideways || !this.card) continue;
       const el = document.createElement('div'), at = lookAt(show, value, standing(value), false, '');
       el.className = 'card-state';
@@ -53,16 +56,17 @@ export class CardStates {
         el.append(svg);
       }
       this.over.before(el);
-      this.there.set(show.id, el);
-      if (slower !== null) el.animate([{opacity: 0, transform: 'scale(1.18)'}, {opacity: 1, transform: 'none'}], {duration: STATE_MS * slower, easing: 'cubic-bezier(.2, .9, .3, 1.15)'});
+      this.there.set(show.id, {el, pace});
+      if (slower && pace) el.animate([{opacity: 0, transform: 'scale(1.18)'}, {opacity: 1, transform: 'none'}], {duration: STATE_MS * slower * pace, easing: 'cubic-bezier(.2, .9, .3, 1.15)'});
     }
-    const sideways = states.some(({show}) => show.look.sideways);
+    const lying = states.find(({show}) => show.look.sideways), sideways = !!lying;
+    if (lying) this.lying = lying.show.pace ?? 1;
     if (sideways === this.isSideways) return;
     this.isSideways = sideways;
     this.card?.classList.toggle('sideways', sideways);
-    if (slower === null || this.card?.closest(UPRIGHT)) return;
+    if (!slower || !this.lying || this.card?.closest(UPRIGHT)) return;
     const [lies, stands] = [{rotate: `${SIDEWAYS.turn}deg`, scale: `${SIDEWAYS.size}`}, {rotate: '0deg', scale: '1'}];
-    this.card?.animate(sideways ? [stands, lies] : [lies, stands], {duration: STATE_MS * slower, easing: 'cubic-bezier(.3, 1.3, .5, 1)'});
+    this.card?.animate(sideways ? [stands, lies] : [lies, stands], {duration: STATE_MS * slower * this.lying, easing: 'cubic-bezier(.3, 1.3, .5, 1)'});
   }
 
   clear() {

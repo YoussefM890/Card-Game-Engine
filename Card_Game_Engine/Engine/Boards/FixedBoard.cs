@@ -11,7 +11,7 @@ namespace Card_Game_Engine.Engine.Boards;
 public static class FixedBoard
 {
     /// <summary>What a game may say about a cell of a fixed board.</summary>
-    private static readonly string[] Looks = { "visibility", "visibleTo", "visibleToTeams", "layout", "take", "reorder", "outline", "shownWhen" };
+    private static readonly string[] Looks = { "visibility", "visibleTo", "visibleToTeams", "layout", "lastCard", "take", "reorder", "outline", "shownWhen" };
 
     /// <summary>The cells whose looks the person chose too: the game may not change those (ids, optional).</summary>
     private static HashSet<int> Kept(JsonObject board) =>
@@ -49,7 +49,21 @@ public static class FixedBoard
         file["grid"] = grid;
         file["startingPosition"] = Number(board["startingPosition"]);
         file["players"] = Players(board, file["players"] as JsonArray);
+        KeepSettings(board, file);
         return (file, new());
+    }
+
+    /// <summary>
+    /// v0.61: what the person set for the whole board on the Board page (its gaps, fill the table) stays; the game may
+    /// set what they left alone.
+    /// </summary>
+    private static void KeepSettings(JsonObject board, JsonObject file)
+    {
+        if (board["board"] is not JsonObject mine) return;
+        var settings = file["board"] as JsonObject;
+        if (settings == null) file["board"] = settings = new JsonObject();
+        foreach (var (key, value) in mine)
+            if (value != null) settings[key] = value.DeepClone();
     }
 
     /// <summary>A game written as code: read over the board, whose cells and players it names.</summary>
@@ -68,6 +82,7 @@ public static class FixedBoard
         foreach (var id in Kept(board).Select(k => k.ToString()))
             if (board["grid"]?[id] is JsonObject mine && laid.File["grid"]?[id] is JsonObject theirs) KeepLooks(mine, theirs);
         laid.File["players"] = Players(board, laid.File["players"] as JsonArray);
+        KeepSettings(board, laid.File);
         return (laid.File, new());
     }
 
@@ -80,7 +95,14 @@ public static class FixedBoard
     }
 
     /// <summary>The board as a game file with nothing else in it.</summary>
-    private static JsonObject File(JsonObject board) => new()
+    private static JsonObject File(JsonObject board)
+    {
+        var file = Bare(board);
+        KeepSettings(board, file);
+        return file;
+    }
+
+    private static JsonObject Bare(JsonObject board) => new()
     {
         ["name"] = "The board",
         ["width"] = board["width"]?.DeepClone(),

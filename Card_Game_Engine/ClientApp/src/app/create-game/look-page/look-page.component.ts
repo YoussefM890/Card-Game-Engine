@@ -1,25 +1,32 @@
 import {Component, effect, inject, input, OnDestroy, signal} from '@angular/core';
 import {FormGroup} from '@angular/forms';
+import {MatCheckbox} from '@angular/material/checkbox';
 import {MatIcon} from '@angular/material/icon';
+import {CardLinesComponent} from './card-lines/card-lines.component';
+import {OwnSounds} from './card-lines/line-box.component';
+import {OwnPlace, ownPlaces} from './card-lines/own-steps';
 import {MomentPickComponent} from './moment-pick/moment-pick.component';
 import {AppearancePickerComponent} from '../../shared/components/appearance-settings/appearance-picker.component';
 import {GOES_ON} from '../../shared/card-moves/sounds';
 import {fileSizeText, findFile, GameFile, secondsText} from '../../shared/files/file-rules';
 import {MakerFilesService} from '../../shared/files/maker-files.service';
-import {findSound, NO_SOUND, SOUND_EVENTS, SOUND_GROUPS, SOUND_NAMES, SoundEvent, SoundService} from '../../shared/services/sound.service';
+import {CARD_MOMENTS, findSound, NO_SOUND, SOUND_EVENTS, SoundService} from '../../shared/services/sound.service';
 import {Appearance, isAppTable, ThemeService} from '../../shared/services/theme.service';
 import {isColor, PictureTone, shadeFor, toneOf} from '../../shared/table-look/table-look';
 import {TableLookDirective} from '../../shared/table-look/table-look.directive';
 
 type Tab = 'table' | 'sounds' | 'music';
 
-/** The value of a list's last row, "Add a sound…" (never a file's id). */
-const ADD = '+add';
+/** Everything a game may choose a sound for. */
+const HEARD: string[] = [...SOUND_EVENTS, ...Object.keys(CARD_MOMENTS)];
 
-/** v0.57: everything about how a game looks and sounds, in one place: the table and the cards, the sounds, the music. */
+/**
+ * v0.57: everything about how a game looks and sounds, in one place: the table and the cards, the sounds, the music. v0.61:
+ * the sounds and what cards do share a page (card-lines), so what one sees and what one hears of it are chosen together.
+ */
 @Component({
   selector: 'app-look-page',
-  imports: [AppearancePickerComponent, MatIcon, MomentPickComponent, TableLookDirective],
+  imports: [AppearancePickerComponent, CardLinesComponent, MatCheckbox, MatIcon, MomentPickComponent, TableLookDirective],
   templateUrl: './look-page.component.html',
   styleUrl: './look-page.component.scss',
 })
@@ -30,15 +37,11 @@ export class LookPageComponent implements OnDestroy {
   readonly sound = inject(SoundService);
 
   readonly tab = signal<Tab>('table');
-  readonly tabs: { id: Tab, name: string, icon: string }[] = [
-    {id: 'table', name: 'Table and cards', icon: 'table_restaurant'},
-    {id: 'sounds', name: 'Sounds', icon: 'volume_up'},
+  readonly tabs: { id: Tab, name: string, short?: string, icon: string }[] = [
+    {id: 'table', name: 'Table and cards', short: 'Table', icon: 'table_restaurant'},
+    {id: 'sounds', name: 'Animations & sounds', icon: 'animation'},
     {id: 'music', name: 'Music', icon: 'music_note'},
   ];
-  readonly events = SOUND_EVENTS.map(id => ({id, name: SOUND_NAMES[id]}));
-  readonly groups = SOUND_GROUPS;
-  readonly add = ADD;
-  readonly none = NO_SOUND;
 
   /** "0:02, used 3 times" */
   aboutSound = (seconds: number | undefined, used: string) =>
@@ -72,8 +75,9 @@ export class LookPageComponent implements OnDestroy {
     const look: any = {...this.look, ...change};
     // What says nothing is left out, so a game nobody gave a look or a sound stays as it was
     if (!this.pictureOf(look.table)) delete look.tableShade;
-    for (const key of ['tableShade', 'music', 'sounds'])
-      if (look[key] == null || (key === 'sounds' && !Object.keys(look[key]).length)) delete look[key];
+    if (look.cardZoom !== false) delete look.cardZoom;
+    for (const key of ['tableShade', 'music', 'sounds', 'animations'])
+      if (look[key] == null || (['sounds', 'animations'].includes(key) && !Object.keys(look[key]).length)) delete look[key];
     const control = this.form().get('appearance')!;
     control.setValue(look);
     control.markAsDirty();
@@ -133,26 +137,9 @@ export class LookPageComponent implements OnDestroy {
   // ---- Sounds ----
 
   /** What plays for an event, as the list's value: "" is the app's own sound. */
-  chosen(event: SoundEvent): string {
+  chosen(event: string): string {
     const name = this.look.sounds?.[event];
     return !name ? '' : findSound(this.maker.files, name)?.id ?? name;
-  }
-
-  async choose(event: SoundEvent, list: HTMLSelectElement) {
-    const was = this.chosen(event);
-    const name = list.value === ADD ? await this.maker.add('sound') : list.value;
-    if (name === null) {
-      list.value = was; // no file was picked: as before
-      return;
-    }
-    const {[event]: _, ...others} = this.look.sounds ?? {};
-    this.setLook({sounds: name ? {...others, [event]: name} : others});
-    if (name && name !== NO_SOUND) this.listen(name);
-  }
-
-  own(name: string): (GameFile & { id: string }) | null {
-    const found = findSound(this.maker.files, name);
-    return found?.file.kind === 'sound' ? {...found.file, id: found.id} : null;
   }
 
   listen(name: string) {
@@ -176,13 +163,34 @@ export class LookPageComponent implements OnDestroy {
   get sounds() {
     const named = this.maker.namedSounds();
     const steps = (id: string) => [...named].reduce((sum, [name, count]) => sum + (findSound(this.maker.files, name)?.id === id ? count : 0), 0);
-    const events = (id: string) => this.events.filter(event => this.chosen(event.id) === id).length;
+    const events = (id: string) => HEARD.filter(event => this.chosen(event) === id).length;
     const waiting = this.maker.missingSounds(named);
     return {
       own: this.maker.of('sound').filter(file => !waiting.includes(file.id)).map(file => ({...file, used: usedIn(steps(file.id), events(file.id))})),
       waiting: waiting.map(name => ({name, title: this.maker.files[name]?.name ?? name, used: usedIn(named.get(name) ?? steps(name), events(name))})),
     };
   }
+
+  /** The same ones as the lists of the page offer them (the same object as long as nothing changed: it is an input). */
+  names({own, waiting}: LookPageComponent['sounds']): OwnSounds {
+    const next: OwnSounds = {own: own.map(({id, name}) => ({id, name: name ?? id})), waiting: waiting.map(({name, title}) => ({name, title}))};
+    return this.offered = JSON.stringify(next) === JSON.stringify(this.offered) ? this.offered : next;
+  }
+
+  private offered: OwnSounds = {own: [], waiting: []};
+
+  /** The steps and values with a look or sound of their own, by what their cards do; looked for again when the rules change. */
+  get ownPlaces(): Record<string, OwnPlace[]> {
+    const parts = ['rules', 'functions', 'manualTriggers', 'cardShows'].map(part => [part, this.form().get(part)?.value]);
+    if (parts.some(([, value], i) => value !== this.searched[i])) {
+      this.searched = parts.map(([, value]) => value);
+      this.found = ownPlaces(Object.fromEntries(parts));
+    }
+    return this.found;
+  }
+
+  private searched: unknown[] = [];
+  private found: Record<string, OwnPlace[]> = {};
 
   /** The sound whose moment is open below it. */
   readonly timed = signal<string | null>(null);
@@ -197,7 +205,7 @@ export class LookPageComponent implements OnDestroy {
     return this.takesOff(id) && !this.plays(id, 'card.slide', 'card.gather', 'card.shuffle');
   }
 
-  private plays(id: string, ...events: SoundEvent[]): boolean {
+  private plays(id: string, ...events: string[]): boolean {
     return events.some(event => this.chosen(event) === id);
   }
 

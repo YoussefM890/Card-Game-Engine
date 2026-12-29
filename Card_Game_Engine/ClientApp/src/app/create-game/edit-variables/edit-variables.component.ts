@@ -15,6 +15,7 @@ import {
   audienceOptions,
   isAskableType,
   isPickVariableType,
+  startsByFormula,
   VariableDefinition,
   VariableScopeEnum,
   variableScopeOptions,
@@ -32,6 +33,9 @@ import {NameUsesService} from "../../shared/services/name-uses.service";
 import {copyName} from "../namespace/classes/name-changes";
 import {DraftPage, indexOfThing, unchangedSince} from "../namespace/classes/draft-page";
 import {blankVariable, emptyStart, NAME_CREATORS} from "../namespace/classes/name-creators";
+import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive";
+import {FormulaSwitchComponent} from "../../shared/components/formula-switch/formula-switch.component";
+import {Takes} from "../../shared/services/missing-name.service";
 import {MadeForYouComponent} from "../../shared/components/made-for-you/made-for-you.component";
 
 export interface EditVariablesData {
@@ -57,6 +61,7 @@ export interface EditVariablesResult {
   imports: [
     ReactiveFormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatError, MatHint, MatLabel, MatInput, MatSelect,
     MatOption, MatTooltip, MatSuffix, DialogHeaderComponent, DragDropModule, MatCheckbox, UsedInComponent, MadeForYouComponent, NameFormDirective,
+    FormulaInkDirective, FormulaSwitchComponent,
   ],
   templateUrl: './edit-variables.component.html',
   styleUrl: './edit-variables.component.scss'
@@ -154,7 +159,8 @@ export class EditVariablesComponent implements DraftPage {
     const type = this.typeOptions.find(o => o.value === v.type)?.display ?? '';
     const scope = this.isPickType(variable) ? '' : this.scopeOptions.find(o => o.value === v.scope)?.display ?? '';
     let start = '';
-    if (v.type === VariableTypeEnum.Boolean) start = v.initialValue === 'true' ? 'Yes' : 'No';
+    if (this.startsByFormula(variable)) start = '' + v.initialValue;
+    else if (v.type === VariableTypeEnum.Boolean) start = v.initialValue === 'true' ? 'Yes' : 'No';
     else if (v.type === VariableTypeEnum.Enum) start = v.options?.find((o: {id: unknown, name: string}) => '' + o.id === '' + v.initialValue)?.name ?? '';
     else if (v.type === VariableTypeEnum.Number || v.type === VariableTypeEnum.Cell) start = '' + (v.initialValue ?? '');
     return [type, scope, start ? 'starts ' + start : ''].filter(x => x).join(' · ');
@@ -290,6 +296,46 @@ export class EditVariablesComponent implements DraftPage {
     return isPickVariableType(variable.get('type').value);
   }
 
+  // ---- v0.61: a starting value that is a formula, worked out once when the game starts
+
+  /** The variables whose starting value was just switched to a formula, while nothing is written yet. */
+  private readonly startWritten = new WeakSet<AbstractControl>();
+
+  private startsByFormula(variable: AbstractControl): boolean {
+    return startsByFormula(variable.value.type, variable.value.initialValue, variable.value.options);
+  }
+
+  /** The starting value is written as a formula (else picked, or typed as a plain number). */
+  isStartWritten(variable: AbstractControl): boolean {
+    return this.startWritten.has(variable) || this.startsByFormula(variable);
+  }
+
+  /** From the plain value to a formula and back; back, it starts as a new variable of its type does. */
+  switchStart(variable: AbstractControl) {
+    const written = this.isStartWritten(variable), v = variable.value;
+    if (written) this.startWritten.delete(variable); else this.startWritten.add(variable);
+    variable.get('initialValue').setValue(written
+      ? emptyStart(v.type, (v.options ?? []).map((o: any) => o.id), this.data.players.map(p => p.id)) : '');
+  }
+
+  /** What the formula has to give, for the list as you type. */
+  startTakes(variable: AbstractControl): Takes | null {
+    const takes: Partial<Record<VariableTypeEnum, Takes>> = {
+      [VariableTypeEnum.Number]: 'number', [VariableTypeEnum.Boolean]: 'condition', [VariableTypeEnum.Player]: 'player',
+      [VariableTypeEnum.PlayerList]: 'players', [VariableTypeEnum.Cell]: 'cells',
+    };
+    return takes[Number(variable.value.type) as VariableTypeEnum] ?? null;
+  }
+
+  startExample(variable: AbstractControl): string {
+    const choices = (variable.value.options ?? []).slice(0, 2).map((o: any) => String(o.name ?? '').trim()).join(', ');
+    const examples: Partial<Record<VariableTypeEnum, string>> = {
+      [VariableTypeEnum.Number]: 'random(1, 6)', [VariableTypeEnum.Boolean]: 'random(1, 2) = 1', [VariableTypeEnum.Enum]: `list(${choices}).random`,
+      [VariableTypeEnum.Player]: 'game.players.random', [VariableTypeEnum.PlayerList]: 'game.players.random(2)', [VariableTypeEnum.Cell]: 'random(0, 8)',
+    };
+    return examples[Number(variable.value.type) as VariableTypeEnum] ?? 'random(1, 6)';
+  }
+
   /** Opens the board to choose a Cell variable's starting cell (the first cell chosen). */
   openStartingCell(variable: AbstractControl, event: Event) {
     event.preventDefault();
@@ -318,6 +364,7 @@ export class EditVariablesComponent implements DraftPage {
     }
     // Number 0, Yes/No no, the first choice, the first player, every player in seating order (the usual turn
     // order), Cards and Cell empty: the same start a variable made where its name is typed gets (v0.49)
+    this.startWritten.delete(variable);
     variable.get('initialValue').setValue(emptyStart(type, this.options(variable).value.map((o: any) => o.id),
       this.data.players.map(p => p.id)));
   }

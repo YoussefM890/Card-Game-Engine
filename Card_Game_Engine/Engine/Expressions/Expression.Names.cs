@@ -129,6 +129,9 @@ public static partial class Expression
                         ColumnOf(chain)));
                     break;
                 }
+                // v0.61: here.path(up, until c => ...): the directions and until, while, edge are the way's own words
+                case TokenKind.Word when WayWord(i):
+                    break;
                 case TokenKind.Word when next?.Kind == TokenKind.Arrow || Keywords.Contains(token.Text) || IsLocal(token.Text):
                     break;
                 // A word with a dot after it is what the name after the dot belongs to (NS.Score): compared with nothing
@@ -139,6 +142,24 @@ public static partial class Expression
                     found.Add(new(NameKindEnum.Text, token.Text, token.Start + 1, token.End - 1, next?.Kind == TokenKind.Dot ? null : ComparedWith(i)));
                     break;
             }
+        }
+
+        // A direction, edge, or until / while before its item, straight in the brackets of a cell's up(), go(), path()...
+        bool WayWord(int at)
+        {
+            var word = tokens[at].Text;
+            var stops = word.ToLowerInvariant() is "until" or "while" && At(at + 1)?.Kind == TokenKind.Word && At(at + 2)?.Kind == TokenKind.Arrow;
+            if (!stops && (At(at + 1)?.Kind is not (TokenKind.Comma or TokenKind.RParen) || At(at - 1)?.Kind is not (TokenKind.LParen or TokenKind.Comma) ||
+                           !Ways.AllOf(word).Any() && !string.Equals(word, Ways.Edge, StringComparison.OrdinalIgnoreCase))) return false;
+            var depth = 0;
+            for (var k = at - 1; k >= 0; k--)
+            {
+                if (tokens[k].Kind == TokenKind.RParen) depth++;
+                else if (tokens[k].Kind == TokenKind.LParen && depth-- == 0)
+                    return At(k - 1) is { Kind: TokenKind.Word } w && At(k - 2)?.Kind == TokenKind.Dot && (stops || Ways.Has(w.Text));
+            }
+
+            return false;
         }
 
         // The place of "find" or "where" when the word at is a name its brackets give a value: .find(Name = ...)
@@ -254,7 +275,7 @@ public static partial class Expression
     /// </summary>
     public static readonly IReadOnlySet<string> BuiltInMembers = Member.ListHas.Split(',')
         .Select(m => m.Trim().Split('(')[0].Trim())
-        .Concat(new[] { "cell", "name", "team", "players", "cards", "of" }) // (v0.53: lane.Damage.of(me))
+        .Concat(new[] { "cell", "name", "team", "players", "cards", "of" }).Concat(PlaceWords) // (v0.53: lane.Damage.of(me))
         .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The words a formula reads as the engine's own (me, here, this, game, row, and, or, not, yes...): never a game's name.</summary>
@@ -299,7 +320,8 @@ public static partial class Expression
         // row.next, row.previous): a name of the game's own there would never be read
         if (DotWords.Contains(trimmed))
             return $"\"{trimmed}\" is a word formulas already read after a dot (game.players, game.teams, me.name, row.next, row.previous), so it can't be a name.";
-        if (readFromLists && Member.ListOwn.Contains(trimmed))
+        // (v0.61: random came later, and a game may have such a name already: there its own is read)
+        if (readFromLists && Member.ListOwn.Contains(trimmed) && !trimmed.Equals("random", StringComparison.OrdinalIgnoreCase))
             return $"\"{trimmed}\" is a word every list has ({trimmed.ToLowerInvariant()}), so game.players.{trimmed} would not read it: choose another name.";
         return null;
     }

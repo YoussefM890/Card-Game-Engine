@@ -123,6 +123,35 @@ public static class FormulaWords
         new("cards", WordGroup.Cell, "its cards", "Every card in the cell, as a list.", "after a cell", "game.Pile.cards"),
         new("count", WordGroup.Cell, "how many cards lie there", "How many cards lie in the cell (the same as .cards.count).",
             "after a cell", "cell(17).count = 0"),
+        // v0.61: from a cell to other cells (Expression.Ways.cs), as the board is drawn in the builder
+        new("up", WordGroup.Cell, "the cell above it (up(3): three above)",
+            "The cell above, or up(3): three above. In brackets goes how far: a number of steps, until c => c.count > 0 (ends on the first such cell), " +
+            "while c => c.count = 0 (ends before the first cell that isn't so) or edge. A merged cell is one step. Past the edge there is no cell (.exists).",
+            "after a cell", "game.Clicked.up"),
+        new("down", WordGroup.Cell, "the cell below it (down(while c => c.count = 0): it falls)",
+            "The cell below, or how far down the brackets say (as up).", "after a cell", "game.Clicked.down(while c => c.count = 0)"),
+        new("left", WordGroup.Cell, "the cell left of it (left(edge): the start of its row)",
+            "The cell to the left, or how far the brackets say (as up).", "after a cell", "game.Clicked.left(edge)"),
+        new("right", WordGroup.Cell, "the cell right of it", "The cell to the right, or how far the brackets say (as up).", "after a cell", "game.Head.right"),
+        new("up_left", WordGroup.Cell, "the cell above it on the left", "One step up and left at once, or how far the brackets say (as up).", "after a cell", "game.Clicked.up_left"),
+        new("up_right", WordGroup.Cell, "the cell above it on the right", "One step up and right at once, or how far the brackets say (as up).", "after a cell", "game.Clicked.up_right"),
+        new("down_left", WordGroup.Cell, "the cell below it on the left", "One step down and left at once, or how far the brackets say (as up).", "after a cell", "game.Clicked.down_left"),
+        new("down_right", WordGroup.Cell, "the cell below it on the right", "One step down and right at once, or how far the brackets say (as up).", "after a cell", "game.Clicked.down_right"),
+        new("go", WordGroup.Cell, "the cell in a direction a value says: go(game.Direction)",
+            "The cell in a direction that a value gives: a choice named Up, Down, Left, Right, Up_left... After it how far, as in up( ).",
+            "after a cell", "game.Head.go(game.Direction)", Call: true),
+        new("path", WordGroup.Cell, "all cells on the way, nearest first: path(up, left)",
+            "Every cell on the way in one direction or several, nearest first, as a list: to the edge, or how far you say (path(up, 2), " +
+            "path(left, until c => c.count > 0), the cell it stops on included). straight, diagonal and around are four, four and all eight directions.",
+            "after a cell", "game.Clicked.path(straight, until c => c.count > 0)", Call: true),
+        new("row", WordGroup.Cell, "its row on the board (1: the top one)", "Which row of the board the cell is in, 1 the top one; a merged cell: its first.",
+            "after a cell", "here.row = game.Clicked.row"),
+        new("column", WordGroup.Cell, "its column on the board (1: the left one)",
+            "Which column of the board the cell is in, 1 the left one; a merged cell: its first.", "after a cell", "here.column = game.Clicked.column"),
+        new("wide", WordGroup.Cell, "how many columns it covers", "How many columns of the board the cell covers: 1, or more for a merged cell.", "after a cell", "here.wide"),
+        new("tall", WordGroup.Cell, "how many rows it covers", "How many rows of the board the cell covers: 1, or more for a merged cell.", "after a cell", "here.tall"),
+        new("exists", WordGroup.Cell, "whether there is a cell there", "No when a way led past the edge of the board, or found no such cell; else yes.",
+            "after a cell", "game.Head.right.exists"),
         new("Rank", WordGroup.Card, "the card's Rank", "Its rank, Ace to King (and Joker), or the game's own ranks.", "after a card", "this.Rank = Ace"),
         new("Suit", WordGroup.Card, "the card's Suit", "Its suit, or the game's own suits.", "after a card", "cell(17).top.Suit"),
         new("Color", WordGroup.Card, "the card's Color", "Its colour: Red or Black, or the game's own colours.", "after a card", "this.Color = Red"),
@@ -156,6 +185,11 @@ public static class FormulaWords
         new("first", WordGroup.List, "the first", "The first one.", "after a list", "moved.first.Rank"),
         new("last", WordGroup.List, "the last", "The last one.", "after a list", "game.Played.last"),
         new("at", WordGroup.List, "one by its place: at(0)", "One by its place, counted from 0.", "after a list", "game.players.at(0)", true),
+        // v0.61
+        new("random", WordGroup.List, "one of them by chance (random(3): three different ones)",
+            "One of them by chance; random(3) is three different ones, as a list. In a step's boxes, a starting value and a timer's time only: there it is worked " +
+            "out once. To ask for it elsewhere, set a variable to it first and ask for the variable.",
+            "after a list, in a step, a starting value or a timer's time", "tables.Spots.where(s => s.Cell.count = 0).random.Cell"),
         new("has", WordGroup.List, "whether it holds: has(x)", "Whether the list holds it.", "after a list", "game.Winners.has(me)", true),
         new("where", WordGroup.List, "the items that pass: where(x => ...)",
             "The ones a condition holds for, or the ones with these values: where(Player = me) is where(x => x.Player = me).",
@@ -211,6 +245,11 @@ public static class FormulaWords
         new("if", WordGroup.Function, "if(condition, then, otherwise)", "One value when the condition holds, another when not.", Anywhere,
             "if(this.Rank = Ace, 11, this.Rank)", true),
         new("range", WordGroup.Function, "the numbers from a to b: range(1, 5)", "The whole numbers from a to b.", Anywhere, "range(1, 5)", true),
+        // v0.61
+        new("random", WordGroup.Function, "a whole number by chance: random(1, 6)",
+            "A whole number by chance, from the first to the last, both included: random(1, 6) is a die. In a step's boxes, a starting value and a " +
+            "timer's time only: there it is worked out once, where a condition is asked again and again. To ask for it elsewhere, set a variable to it first " +
+            "and ask for the variable.", "a step, a variable's starting value, a timer's time", "random(1, 6)", true),
         new("list", WordGroup.Function, "a list: list(a, b, c)", "A list of the values.", Anywhere, "list(North, South)", true),
         new("cell", WordGroup.Function, "a cell by its number: cell(17)", "A cell of the board, by its number.", Anywhere, "cell(17).top", true),
 

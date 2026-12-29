@@ -25,6 +25,7 @@ import {TIMER_ROOMS, TIMER_SIZES, TimerRoom, roomAt, sizeOf, timerLook} from '..
 import {placeOf, TimerDefinition, TimerPlace, USUAL_LAST, USUAL_LOOK} from '../../shared/table-value/timers';
 import {listed, momentsOf, momentWords, stepsSayTheTime, whyNever} from '../../shared/table-value/time-left';
 import {timeWords} from '../../shared/table-value/timer-times';
+import {isShort, SHORT_UNDER, shortProblem, shortSays} from '../../shared/table-value/short-timers';
 import {FigurePickComponent} from '../edit-deck/card-shows/figure-pick/figure-pick.component';
 import {DraftPage, indexOfThing, unchangedSince} from '../namespace/classes/draft-page';
 import {copyName} from '../namespace/classes/name-changes';
@@ -49,6 +50,7 @@ const EXAMPLES: { name: string, about: string, timer: Partial<TimerDefinition> }
   {name: 'Turn clock', about: 'One clock in the turn bar, started for the player whose turn it is', timer: {name: 'Turn_Clock', time: '30'}},
   {name: 'Chess clock', about: 'Each player has their own time for the whole game', timer: {name: 'Time_Bank', time: '300', each: true, look: 'digital'}},
   {name: 'Sand timer', about: 'An hourglass in the middle of the table', timer: {name: 'Sand', time: '60', place: 'middle', look: 'hourglass'}},
+  {name: 'Game step', about: 'A game that goes on by itself: at its end a rule does one step and starts it again', timer: {name: 'Step', time: '0.5'}},
 ];
 
 const PLACES: { id: TimerPlace, name: string, about: string }[] = [
@@ -105,6 +107,7 @@ export class EditTimersComponent implements DraftPage {
     const seconds = this.seconds(timer);
     if (!String(timer.time ?? '').trim()) return 'Say how many seconds it runs.';
     if (this.bySteps(timer)) return 'Not used: every step that starts it says how long it runs.';
+    if (this.isShort(timer)) return shortSays(seconds!);
     return seconds === null ? 'Seconds, worked out when it starts. "me" is the player it starts for.' : seconds > 0 ? timeWords(seconds)
       : timer.hostSets === false ? 'With 0 seconds it never starts.' : 'No limit: it runs only when the host chooses a time in the lobby.';
   }
@@ -112,8 +115,20 @@ export class EditTimersComponent implements DraftPage {
   /** Only the steps that start it say how long it runs, so the host has no other time to choose. */
   bySteps = (timer: TimerDefinition): boolean => stepsSayTheTime(timer, this.data.rules);
 
+  /** Whether the host can be asked for another time (v0.61: not of a short timer's own time, which no player knows of). */
+  hostHasAWord(timer: TimerDefinition): boolean {
+    const seconds = this.seconds(timer);
+    return seconds !== null && (seconds === 0 ? !this.bySteps(timer) : seconds >= SHORT_UNDER);
+  }
+
+  /** v0.61: it runs less than a second: nobody sees or hears it, and the host isn't asked for another time. */
+  isShort = (timer: TimerDefinition): boolean => isShort(timer, this.data.rules);
+  /** Too short, or nobody could answer in it. */
+  timeProblem = (timer: TimerDefinition): string | null => shortProblem(timer, this.data.rules);
+
+  /** (The picture of a short one shows its look, for when it gets more time.) */
   lengthOf(timer: TimerDefinition): number {
-    return this.seconds(timer) || 30;
+    return !this.isShort(timer) && this.seconds(timer) || 30;
   }
 
   /** Changes whenever the timer does (its picture is drawn anew). */
@@ -121,12 +136,13 @@ export class EditTimersComponent implements DraftPage {
 
   lookOf = (timer: TimerDefinition) => timerLook(timer).settings.look;
   lookName = (timer: TimerDefinition) => LOOKS[this.lookOf(timer)].name;
-  placeOf = placeOf;
+  placeOf = (timer: TimerDefinition): TimerPlace => this.isShort(timer) ? 'hidden' : placeOf(timer);
   roomOf = (timer: TimerDefinition): TimerRoom => roomAt(placeOf(timer));
   /** How big it may get where it stands, and how big it is there. */
   mostOf = (timer: TimerDefinition): number => TIMER_ROOMS[this.roomOf(timer)].most;
   sizeOf = (timer: TimerDefinition): number => sizeOf(timer, this.mostOf(timer));
-  placeSays = (timer: TimerDefinition) => PLACES.find(p => p.id === placeOf(timer))!.about;
+  placeSays = (timer: TimerDefinition) => this.isShort(timer) ? 'With less than a second nobody could read it: it is shown nowhere and makes no sound.'
+    : PLACES.find(p => p.id === placeOf(timer))!.about;
 
   /** What is heard of its last seconds, and by whom. */
   lastSays(timer: TimerDefinition): string {

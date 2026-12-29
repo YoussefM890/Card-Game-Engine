@@ -1,5 +1,5 @@
 <div (focusin)="showCells()" (focusout)="hideCells()" (input)="showCells()" (mouseenter)="showCells()"
-     (mouseleave)="hideCells()" [class.wide]="!!valueWidth" [formGroup]="parameterForm()" class="parameter">
+     (mouseleave)="hideCells()" [attr.data-chance]="selectedParameter?.key === 'which' ? 'no' : null" [class.wide]="!!valueWidth" [formGroup]="parameterForm()" class="parameter">
   @if (asks() === null) {
   <mat-form-field appearance="outline" class="compact-field param-select">
     <mat-select appSelectSearch (selectionChange)="onParameterChange($event.value)" formControlName="id" placeholder="Parameter...">

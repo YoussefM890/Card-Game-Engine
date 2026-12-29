@@ -55,7 +55,9 @@ public class BotSeat
     public BotModeEnum Mode { get; set; } = BotModeEnum.Auto;
 
     /// <summary>Seconds an Auto bot waits before acting.</summary>
-    public double DelaySeconds { get; set; } = 1.5;
+    public double DelaySeconds { get; set; } = UsualDelay;
+
+    public const double UsualDelay = 1.5;
 
     /// <summary>v0.58: how well it plays (<see cref="Card_Game_Engine.Engine.Bots.BotLevels"/>).</summary>
     public string Level { get; set; } = Card_Game_Engine.Engine.Bots.BotLevels.Easy.Key;

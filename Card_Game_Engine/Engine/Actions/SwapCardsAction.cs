@@ -55,7 +55,7 @@ public class SwapCardsAction : IActionHandler
                     new("3", "Hidden", "Hidden from all players"),
                 },
             },
-            Looks.MoveLooks.SoundParameter("Heard while the cards change places"),
+            Looks.MoveLooks.AnimationParameter(), Looks.MoveLooks.SoundParameter("Heard while the cards change places"),
         },
     };
 
@@ -66,14 +66,15 @@ public class SwapCardsAction : IActionHandler
         ExceptionHandlingUtils.ThrowExceptionIfAnyNullOrEmpty("Swap Cards needs First and Second.", Read(P.First), Read(P.Second));
         var formulas = VariableActionParams.Formulas(context);
         var me = context.UserId != null ? context.Room.GetPlayerIdForUser(context.UserId) : null;
-        var first = ChosenCards.Of(Read(P.First), null, formulas, me, "Swap Cards: First");
-        var second = ChosenCards.Of(Read(P.Second), null, formulas, me, "Swap Cards: Second");
+        var (firstNamed, secondNamed) = (PickCells.Mixed(Read(P.First), formulas, "Swap Cards: First"), PickCells.Mixed(Read(P.Second), formulas, "Swap Cards: Second"));
+        var first = ChosenCards.Of(firstNamed, Read(P.First), null, formulas, me, "Swap Cards: First");
+        var second = ChosenCards.Of(secondNamed, Read(P.Second), null, formulas, me, "Swap Cards: Second");
 
         // Without a number: one card of a cell, but all of the cards a side names itself
         var text = Read(P.CardCount);
         var count = !string.IsNullOrWhiteSpace(text)
             ? MoveCardActionHandler.CardCount(text, context)
-            : NamesCells(Read(P.First), formulas, "First") || NamesCells(Read(P.Second), formulas, "Second") ? 1 : 0;
+            : NamesCells(firstNamed) || NamesCells(secondNamed) ? 1 : 0;
         if (count == null) return; // a formula that gives 0: nothing to swap
         var pairs = Math.Min(first.Count, second.Count);
         if (count > 0) pairs = Math.Min(pairs, count.Value);
@@ -85,9 +86,6 @@ public class SwapCardsAction : IActionHandler
     }
 
     /// <summary>The side names a cell, not cards themselves.</summary>
-    private static bool NamesCells(string? side, Expressions.ExpressionContext formulas, string label)
-    {
-        var (numbers, given) = PickCells.Mixed(side, formulas, $"Swap Cards: {label}");
-        return given.Count == 0 && numbers.Any(n => !CardLists.IsNumber(n));
-    }
+    private static bool NamesCells((List<int> Numbers, List<Card> Cards) side) =>
+        side.Cards.Count == 0 && side.Numbers.Any(n => !CardLists.IsNumber(n));
 }

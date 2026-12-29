@@ -22,7 +22,8 @@ import {PerspectiveEnum, RotationsNeeded} from "../../create-game/namespace/enum
 import {Player} from "../../create-game/namespace/classes/player";
 import {User} from "../../play-game/namespace/classes/user";
 import {RoomState} from "../models/classes/room-state";
-import {placeCells, rotateGrid} from "./signalr.functions";
+import {placeCells, rotateGrid, turnSpots} from "./signalr.functions";
+import {turnedBoard} from "../functions/board-size";
 import {defaultScoreVariable} from "../../create-game/namespace/classes/variable";
 import {emptyPermissions} from "../../create-game/namespace/classes/move-permission";
 import {EarlyMoves} from "../../play-game/namespace/classes/early-move";
@@ -30,6 +31,7 @@ import {BotModeEnum, BotPanel} from "../../play-game/namespace/classes/moves";
 import {DebugModeEnum, DebugView} from "../../play-game/namespace/classes/debug";
 import {MyGamesService, MyGameSource} from "./my-games.service";
 import {applyGameToForm, parseGameJson} from "../../create-game/import-rules/game-json";
+import {apart, keptParts, rememberedInTab, rememberForTab} from "../files/kept-parts";
 import {filterDictBySize} from "../functions/global";
 import {GridItem} from "../../create-game/namespace/classes/grid-item";
 import {roomPictures} from "../../_reusable-components/card/card-visuals";
@@ -271,7 +273,7 @@ export class SignalRService {
     this.hubConnection.on('ReceiveSavedGame', (game: any) => {
       // Only right after a reload: otherwise the builder may hold changes the host hasn't saved yet.
       if (!this.freshPage || !game) return;
-      applyGameToForm(this.createGameForm, this.fb, parseGameJson(JSON.stringify(game)));
+      applyGameToForm(this.createGameForm, this.fb, parseGameJson(JSON.stringify({...rememberedInTab(), ...game})));
       // The builder opens on the variant the room plays
       this.variants.roomPlays(this.gameSubject.value?.variantId ?? '', true);
     });
@@ -382,6 +384,7 @@ export class SignalRService {
 
   // Emitters
   public createRoom = async () => {
+    rememberForTab({});
     this.pendingGame = null;
     this.myGames.startNew('built');
     this.rememberGame = true;
@@ -390,6 +393,7 @@ export class SignalRService {
   }
 
   public joinRoom = async (roomId: string) => {
+    if (this.userInfo?.roomId !== roomId.trim()) rememberForTab({});
     await this.whenConnected();
     // Only an alert that answers this join may be shown as its reason (see ReceiveRoomNotFound)
     this.lastAlertMessage = '';
@@ -398,6 +402,7 @@ export class SignalRService {
 
   /** Creates a room with a game already in it: to the lobby (Play) or into the builder (Edit, Start from). */
   public createRoomWith = async (roomGame: RoomGame) => {
+    rememberForTab({});
     this.pendingGame = roomGame;
     await this.whenConnected();
     await this.hubConnection.invoke('CreateRoom', this.playerName);
@@ -445,10 +450,12 @@ export class SignalRService {
     }
     // v0.49: the server may refuse the game (a name written alone where a variable and a column share the name): then the
     // builder opens (from Home too), its alert says why and Checks lists every place
-    if (await this.createGame(form)) {
+    // (the table has no use for what this version doesn't know of the file: it stays in this browser)
+    if (await this.createGame(apart(this.createGameForm, form).game)) {
       if (!this.router.url.startsWith('/create')) this.router.navigate(['/create']);
       return;
     }
+    rememberForTab(keptParts(this.createGameForm));
     if (this.variants.editing()) this.setVariant(this.variants.editing());
     this.router.navigate(['/play']);
   }
@@ -573,6 +580,7 @@ export class SignalRService {
   }
 
   private resetRoom() {
+    rememberForTab({});
     this.router.navigate(['/home']);
     this.buildCreateGameForm();
     this.userInfoSubject.next(null);
@@ -713,6 +721,8 @@ export class SignalRService {
             gameObject.grid = rotated.grid;
             gameObject.height = rotated.rows;
             gameObject.width = rotated.columns;
+            gameObject.board = turnedBoard(gameObject.board, rotations);
+            turnSpots([...gameObject.grid, ...(gameObject.steps ?? []).flatMap(step => step.cells ?? [])], rotations);
           }
         }
       }

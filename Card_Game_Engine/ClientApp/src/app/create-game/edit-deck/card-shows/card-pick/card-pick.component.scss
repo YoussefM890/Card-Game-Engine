@@ -1,0 +1,131 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.find {
+  flex: 1 1 140px;
+  max-width: 220px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--text);
+  font: 14px var(--font-body);
+}
+
+.link {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 10px 8px;
+  // Three rows and the start of a fourth: seen to go on
+  max-height: min(400px, 62dvh);
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-muted);
+  font: 12px/1.25 var(--font-body);
+  cursor: pointer;
+
+  // Left out: still easy to tell apart, but clearly not in it
+  &:not(.picked) .tile-card {
+    opacity: 0.45;
+  }
+
+  &.picked {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--text);
+  }
+}
+
+@media (hover: hover) {
+  .tile:not(.picked):hover {
+    border-color: var(--border-strong);
+  }
+}
+
+.tile-card {
+  display: block;
+  width: 100%;
+  max-width: 62px;
+  aspect-ratio: 3 / 4;
+  pointer-events: none;
+
+  app-card {
+    display: block;
+    height: 100%;
+  }
+}
+
+.tile-name {
+  max-width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.mark {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  font-size: 20px;
+  border-radius: 50%;
+  background: var(--surface-1);
+  color: var(--text-faint);
+
+  .picked > & {
+    color: var(--accent);
+  }
+}
+
+.none {
+  grid-column: 1 / -1;
+  margin: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}

@@ -105,6 +105,23 @@
   margin-block: -8px;
 }
 
+// After the end it is the button that opens the result again
+.turn-banner.result {
+  gap: 8px;
+  min-height: 40px;
+  border: 0;
+  font: 600 14px/1.2 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+}
+
 // v0.60: moved by the player (table-panels draws it): no place of its own, on every screen
 :host .turn-banner.moved {
   position: static;

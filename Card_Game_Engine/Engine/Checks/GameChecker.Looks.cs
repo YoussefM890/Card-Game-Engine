@@ -11,7 +11,7 @@ namespace Card_Game_Engine.Engine.Checks;
 /// <summary>
 /// v0.56: what plays together and what a refused card says. In an "at the same time" block a card can't be taken from
 /// where a step of the same block is only bringing it; a reason on a line or a pick that never refuses is never read; and
-/// Swap Cards needs two different places.
+/// Swap Cards needs two different places. v0.61: ways to leave, travel and land on a step whose cards don't fly.
 /// </summary>
 public static partial class GameChecker
 {
@@ -28,6 +28,12 @@ public static partial class GameChecker
                     checks.Add(new(CheckSeverityEnum.Error,
                         $"{name}: Swap Cards has {first} on both sides, so it can't run. Name another cell, or other cards, as Second."));
             }
+
+            foreach (var step in RuleItems.Steps(rule.Actions).Where(s => s.Id == (int)ActionEnum.MoveCard))
+                if (Looks.MoveLooks.Of(step.Parameters) is { } look && Looks.MoveLooks.IsInstant(look.Animation) &&
+                    (look.Leaves != 0 || look.Travels != 0 || look.Lands != 0) && said.Add($"{number} still"))
+                    checks.Add(new(CheckSeverityEnum.Tip,
+                        $"{name}: a Move Cards that is shown with None, Glow or Glide also says how its cards leave, travel or land, which nobody sees then. Take that out, or choose Normal or Fast."));
 
             foreach (var block in RuleItems.Blocks(rule.Actions).Where(b => b.AtOnce == true))
             {

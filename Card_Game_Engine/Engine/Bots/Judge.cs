@@ -102,6 +102,17 @@ public sealed class Judge
         return ByPractice(values, IndexOf(room, seat), Rivals(room, seat));
     }
 
+    /// <summary>What the position is worth to each of these seats.</summary>
+    public void Of(Room room, IReadOnlyList<int> seats, double[] worth)
+    {
+        double[][]? values = null;
+        for (var i = 0; i < seats.Count; i++)
+            worth[i] = room.Ended && room.Won.WorthTo(seats[i]) is { } end ? end
+                : !Knows ? 0.5
+                : Counts != null ? ByFormula(room, seats[i])
+                : ByPractice(values ??= Read(room), IndexOf(room, seats[i]), Rivals(room, seats[i]));
+    }
+
     private static int IndexOf(Room room, int seat) => room.Players.FindIndex(p => p.Id == seat);
 
     /// <summary>The seats playing against a seat: those of the other sides (everyone else when each plays alone).</summary>

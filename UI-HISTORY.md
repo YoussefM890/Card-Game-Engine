@@ -5,6 +5,38 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.61</b>: Board Games, Moving Cards and Five New Games</summary>
+
+
+## Home: five new games (Chess, Snake, Four in a Row, XO and Aim Test); each game says in which version it was last changed, and one search finds these and your own games
+![Home](screenshots/v0.61/home.png)
+## Play table: Chess, a board made of cards; the picked queen shows where she can go
+![Play table: Chess](screenshots/v0.61/play-chess.png)
+## Builder: Board, gaps between the cells: at 0 the squares touch and make one board
+![Builder: Board](screenshots/v0.61/board-gaps.png)
+## Builder: Look & sound, Animations & sounds: for each thing the cards do its animation and its sound, played on a small table
+![Builder: Animations & sounds](screenshots/v0.61/look-and-sound.png)
+## Builder: Deck, the same cards are shown once, with their number
+![Builder: Deck](screenshots/v0.61/deck-groups.png)
+## Lobby: each bot has a level of its own
+![Lobby](screenshots/v0.61/lobby-bot-levels.png)
+
+</details>
+
+<details>
+<summary><b>v0.60</b>: Timers, Votes and a Refreshed Library (with v0.56 to v0.59: cards on the move, own table and sounds, bots that try to win, effects)</summary>
+
+
+## Play table: attacks, a card that burns up and an ice spell that freezes one
+![Play table: effects](screenshots/v0.60/effects.png)
+## Play table: a clock for each turn, in the turn bar
+![Play table: a timer](screenshots/v0.61/play-timer.png)
+## Play table: a vote, with the time left to answer
+![Play table: a vote](screenshots/v0.61/play-vote.png)
+
+</details>
+
+<details>
 <summary><b>v0.55</b>: Values on the Cards and a Table That Is Right at Every Step</summary>
 
 

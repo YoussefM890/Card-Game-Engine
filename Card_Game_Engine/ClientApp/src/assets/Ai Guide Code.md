@@ -104,7 +104,7 @@ reorder a hand. `bots_press=last_resort` (2.8) makes them use a button only when
     form's (`game`, `player`, `team`, `card`, `deck`, `Deck`, `board`, `Cell`, `Card`, `Cards`, `Player`, `Team`,
     `Table`, `Column`, `Move`, `Pick`, `Number`, `Choice`, `row`, `me`, `this`, `here`, `tables`, `owner`, `moved`,
     `changed`, `everyone`, `nobody`, `Yes`, `No`), the formula words (`cards`, `cell`, `rank`, `suit`, `total`,
-    `count`, `sum`, `max`, `min`, `list`, `range`, `players`, `teams`, `if`) and the step names (`move_cards`,
+    `count`, `sum`, `max`, `min`, `list`, `range`, `random`, `players`, `teams`, `if`) and the step names (`move_cards`,
     `end_game`, ...). Name the draw pile `Stock` or `Draw_pile`, the middle `Middle`, never `Deck` or `Table`.
     A player, side or card variable and a column are also not a list word (`first`, `last`, `at`, `has`, `where`,
     `any`, `all`, `map`, `sort`, `reverse`, `take`, `skip`, `distinct`, `plus`, `without`, `flat`).
@@ -221,6 +221,9 @@ square.
 - `sees=everyone` / `sees=nobody` (face down) / `sees=[South]` or `sees=[NS]`: who sees its cards.
 - `layout=`, looks only: `"pile"` (default, only the top card shows), `"scatter"` (a messy pile), `"fan"` (a hand
   held in an arc), `"row"` (side by side), `"grid"` (neat rows), `"cascade"` (a column stepping down).
+- `last_card="anywhere"` (only with `scatter`), looks only: the last card (the top one) lies anywhere in the cell instead of
+  in the middle, all of it inside, at one spot for everybody, and somewhere else each time another card becomes the last
+  one (also by `sort_cards`). For a target to hit or cards thrown on the table; a bigger cell gives it more room.
 - `take="any"`: players may pick any card of the cell (default: only the top). Use it for hands and markets, with
   a layout that shows the cards.
 - `reorder=True`: the players who see the cell may drag its cards into their own order (a rummy hand). No rule
@@ -232,7 +235,12 @@ square.
   and who sees its cards stay as they are, so give a `Move` onto it the same condition.
 - Board settings (optional): `board(rows=7, columns=7, fill=False)` gives card-shaped squares instead of using the
   whole table; `bigger_cards="mine"` (default), `"group"` or `"none"`; `best_held="upright"` or `"side"` shows
-  phone players a "turn your phone" hint.
+  phone players a "turn your phone" hint. `gap_width=` and `gap_height=` (0 to 24, leave them out for the usual gap of 8)
+  say how far apart ALL cells stand, side by side and above each other: `gap_width=0, gap_height=0` lets them touch, for a
+  board whose squares are one picture (chess, a map, a snake's field); 2 is a thin line, 16 a big gap. At 2 or less a cell
+  shows its label only while it is empty. Only cells whose cards can touch come close then (pile or scatter beside pile or
+  scatter): hands and unused squares use the rest of the table. So leave a row or column of unused squares between that board
+  and the piles that are not part of it. `free_space=False` keeps the whole board tight in the middle instead, hands too.
 
 Cards take their cell's `sees` when they land. `move_cards` may give them their own instead:
 `visibility=visible` / `hidden` / `only_the_mover`, or `visible_to=[...]` players and `visible_to_teams=[...]`
@@ -274,7 +282,8 @@ card.Strength = Number(this.Rank, seen_by=nobody, exceptions={this.Rank == Ace: 
   `game.Last = [row.Hand, row.Offer]` fills one with the cards lying there now.
 - `seen_by=everyone` (default), `nobody`, `owner` (that player or side), `owners_team`, or a list of players and
   sides. `shown_as="Cards left"`: what players see instead of the name (formulas always use the name).
-- Every variable goes back to its start at the start of the game and at Play again.
+- Every variable goes back to its start at the start of the game and at Play again. The start may be a formula, worked out once
+  then, for each player or side its own: `Number(random(1, 6))`, `Player(game.players.random)`; not for an option.
 - **Options at the start** (`ask_at_start=True`, game variables only): settings the host picks in the lobby before
   the game (difficulty, length, a rule variant, who deals first). The start value is the default. Give a number a
   list or a range: `game.Target = Number(5, ask_at_start=True, choices=[3, 5, 7])`,
@@ -302,16 +311,29 @@ a list: `max(game.players.Score)`; `game.teams.Score` for sides).
 
 | value | written | after the dot |
 |---|---|---|
-| a cell | its name `Pile`, a Cell variable `game.Pile`, a cell column `me.Hand` | `top` (its top card), `cards`, `count` |
+| a cell | its name `Pile`, a Cell variable `game.Pile`, a cell column `me.Hand` | `top` (its top card), `cards`, `count`, and where it leads: `up`, `go`, `path`, `row`, `column` (below) |
 | a card | `Pile.top`, `game.Played.first`, an item of a list | `Rank`, `Suit`, `Color`, `Name`, every card variable (`Strength`), `cell` (where it lies) |
 | a list | `Pile.cards`, a Cards variable `game.Taken`, a PlayerList, `tables.Seats.Hand` | the list words below |
 | a player | `me`, `South`, a Player variable `game.Turn` | `name`, `team`, `next` / `previous` (seating order, going round; `next(2)`), their variables, their table row's columns (`game.Turn.Hand`) |
 
+- **From a cell to other cells** (chess, checkers, connect four, a snake): never number the squares in a table.
+  - one cell: `here.up`, `here.up(3)`, `game.Head.go(game.Direction)` (a choice named as the directions). Directions:
+    `up`, `down`, `left`, `right`, `up_left`, `up_right`, `down_left`, `down_right`.
+  - every cell on the way, nearest first: `here.path(up, left)`; several at once: `straight` (4), `diagonal` (4),
+    `around` (8).
+  - how far, last between the brackets: a number, `until=lambda c: c.count > 0` (that cell included),
+    `while_=lambda c: c.count == 0` (before the first that fails), `edge`. Left out: 1 step for `up` and `go`, the
+    edge for `path`.
+  - past the edge there is no cell: `.exists` is no, `.count` 0. Cells beside the board (hands, piles) are on the way
+    too: leave them out by place, e.g. `where(lambda c: c.column <= 8)`. `row` and `column` count from 1.
+  - a rook's squares: `here.path(straight, until=lambda c: c.count > 0)`; where a disc lands:
+    `here.down(while_=lambda c: c.count == 0)`; five in a row through here:
+    `here.path(left, right, while_=lambda c: c.top.Suit == this.Suit).count >= 4`.
 - **List words**: `count`, `first`, `last`, `at(n)` (**`at(0)` is the first**, `at(-1)` the last), `has(x)`,
   `where(lambda c: ...)`, `find(lambda c: ...)` (the one that passes, or nothing), `count(lambda c: ...)`,
   `any(lambda c: ...)`, `all(lambda c: ...)`, `map(lambda c: ...)`, `sum`, `max`, `min` (each also with a
   `lambda`), `sort`, `sort(lambda c: key)`, `reverse`, `take(n)`, `skip(n)`, `distinct`, `distinct(lambda c: key)`,
-  `plus(x)`, `without(x)`. `len(x)` is `x.count`; `x in ["a", "b"]` works.
+  `plus(x)`, `without(x)`; by chance `random`, `random(n)` (below). `len(x)` is `x.count`; `x in ["a", "b"]` works.
   A list inside another gets its own name: `me.Hand.cards.all(lambda c: Pile.cards.any(lambda d: d.Suit == c.Suit))`.
   An item that is not there (the top card of an empty cell) is nothing: no rank, 0, no.
 - **Common questions:**
@@ -333,6 +355,18 @@ a list: `max(game.players.Score)`; `game.teams.Score` for sides).
   `total(lambda c: value, cells...)`, `adds(lambda c: c.Rank, 7, Middle)` (yes when some cards at Middle add up to
   exactly 7; in a pick's `which`: the card is part of such a group). A game's own functions (2.12) are called the
   same way.
+- **Chance**: `random(1, 6)` is a whole number from 1 to 6, both ends included (a die); `.random` is one item of any list,
+  `.random(3)` three different ones: `game.players.random`, `tables.Spots.where(lambda s: s.Cell.count == 0).random.Cell` (a free cell).
+  - Only where a formula is worked out **once**: what a step is given (`game.Roll = random(1, 6)`, `count=random(1, 3)`), a
+    variable's start (`game.Goal = Number(random(5, 9))`), a timer's time, and a function of the game used there. Every time the
+    step runs it is drawn anew; under `for row in ...` once for every row.
+  - **Never** in an `if`, a `@when`, `available_when`, a `Move`, `which=`, a card's look or the bots' goal: those are worked out
+    again and again and it is an error there. Keep it first (`game.Roll = random(1, 6)`), then ask `if game.Roll == 6`.
+  - Two places are two draws: what is used twice (moved by the roll and shown in a message) is kept in a variable first.
+  - An empty list has nothing to choose from (the step is skipped and the host told): ask first,
+    `tables.Spots.any(lambda s: s.Cell.count == 0)`.
+  - **Never make a hidden shuffled pile of cards for chance** (a die, a random place, who begins). A deck people play with is
+    still shuffled (`shuffle(Draw_pile)`) and dealt.
 - A choice copied into another keeps its name: `game.Lead_Suit = Pile.top.Suit` gives "Spades". A choice used as a
   number is its position (a rank: Ace 1, Jack 11).
 
@@ -369,7 +403,7 @@ a list: `max(game.players.Score)`; `game.teams.Score` for sides).
 | next | `advance_variable(game.Turn)` (next player, next choice, +1), `steps=2`, `order=game.Turn_order` |
 | a list | `change_player_list(game.Turn_order, operation=remove, player=row.Player)` (also `add_at_the_end`, `reverse`, `shuffle`, `empty`) |
 | say | `show_message("Your turn")`; `title=`, `style=banner` (an empty text clears it), `big_title`, `big_in_the_middle` (a splash), `strip` (one line right across the table for a moment: "Bea's turn"), `speech_bubble` with `speaker=game.Turn`; its own `color="#c0392b"`, `icon=skull`, `sound=thunder` (2.15) |
-| looks | `leaves=`, `travels=`, `lands=` on `move_cards` (below) |
+| looks | `leaves=`, `travels=`, `lands=` on `move_cards` (below); `animation=none` on a step of the cards: instant (2.15) |
 | an effect | `add_to_variable(card.Health, at_positions=game.Target, value=-3, effect=attack, attacker=game.Attacker)`; `show_animation(in_front, targets=Spell)` (2.16) |
 | a sound | `play_sound(thunder)`, `play_sound(coin, players=me)` (2.15) |
 | wait | `pause(1.5)` so players see the table before it changes |
@@ -449,8 +483,11 @@ Pass_3_cards = PlayerAction("Pick the 3 cards you pass, then press this",
 
 Its rule: `move_cards(game.Chosen, row.Give)` under `@for_each(Seats)` and `@when(Pass_3_cards)`.
 
-- `starts_with`: a button (default; pressing it starts the picking), `click` (a click on a card), `double_click`
-  (`click` and `double_click` show no button; the first pick must be cards).
+- `starts_with`: a button (default; pressing it starts the picking), `click` (a click on a card or a cell),
+  `double_click` (a double click on a card). `click` and `double_click` show no button; the first pick is what is clicked:
+  cards, or for `click` also a cell (a Cell variable). A cell is clicked on its empty part, when it is empty, or on a card
+  there that starts no action itself: a card's own action always comes first. So "a click beside the target is a miss" is a
+  second action that picks the cell.
 - **"Double-click a card and it goes straight to its place"** is a player action with `starts_with=double_click`,
   one pick and a rule that moves the pick there. Tapping the card and then its place is the ordinary hand move.
   Give both when the user asks for both; they never clash. Each destination is its own action. When two
@@ -542,7 +579,9 @@ deck = Deck([
   `pictures(behind="none")` takes the cards away, so only what they show lies on the table (bubbles, coins,
   spirits); a color like `"#fdf3d8"` is a card in that color. One card for itself: `Card("Ghost", "No colour", behind="none")`,
   or `behind="card"` for a usual card in such a game. `pictures(back="none")` hides face-down cards completely: nobody
-  sees that one lies there. `pictures(show_name=False)` keeps the names off the cards: rules and messages still use them, the
+  sees that one lies there. On a pile the picture under a card with nothing behind it shows through (a chess piece on its
+  square's card). If only one picture of a pile should be seen, keep the others in another cell, or face down with
+  `pictures(back="none")`. `pictures(show_name=False)` keeps the names off the cards: rules and messages still use them, the
   cards show only their picture and their values. One card for itself: `Card("Ghost", "No colour", show_name=False)`, or `True`.
   A card without a picture then needs a value on it (`on_card`, 2.14), or nobody sees what it is. Leave all of this out unless
   the creator's idea asks for it.
@@ -623,8 +662,8 @@ cards(Stock, tables.Seats.Hand) == 52)`, `never("...", formula)`, `sometimes("..
 
 ## 2.14 Values on the cards (when cards have health, attack, a cost, a counter...)
 
-`on_card(...)`, one line per value, draws a card variable on every card, wherever its face is seen. A change is seen
-as it happens: the heart empties, "-2" floats off. Looks only: rules never read it.
+`on_card(...)`, one line per value, draws a card variable on the cards, wherever their faces are seen: on every card, or
+only on the ones you name. A change is seen as it happens: the heart empties, "-2" floats off. Looks only: rules never read it.
 
 ```python
 card.Health = Number(3, max=5)
@@ -633,7 +672,7 @@ card.Cost = Number(1)
 card.Asleep = YesNo(No)
 
 on_card(this.Health, look=liquid, shape=heart)
-on_card(this.Attack + drummers(this), name="Attack", normal=this.Attack, look=badge, shape=sword, at=bottom_left, colors="#ffd166")
+on_card(this.Attack + drummers(this), name="Attack", normal=this.Attack, look=badge, shape=sword, at=bottom_left, colors="#ffd166", cards=["Archer", "Knight"])
 on_card(this.Cost, look=badge, shape=gem, at=top_left, higher=bad)
 on_card(this.Asleep, look=badge, shape=circle, icon=moon, at=top_right)
 ```
@@ -645,9 +684,13 @@ on_card(this.Asleep, look=badge, shape=circle, icon=moon, at=top_right)
 - `normal=`: what it normally is (left out: what the card started with); above it the number turns green, below it red.
   `higher=bad` for a cost, where more is worse. `full=`: what a full bar stands for (left out: the variable's
   `max=`, else normal); `empty=` when a bar doesn't start at 0.
-- `when=not_normal` or a condition (`when=this.Shield > 0`) shows it only then.
-- **At most four, each at its own place** (`at=`), the most important first: a small card shows only the first two. In a
-  fanned hand only the left side of a card is free, so what decides which card to play goes left.
+- **`cards=[...]`**: when only some cards have it (a Healer never attacks), their names as in the deck (`"7 of Hearts"` for a
+  card without a name of its own); it counts for every copy. Left out: every card. One variable may look different on two kinds
+  of cards: a line each, with its `cards=`.
+- `when=not_normal` or a condition (`when=this.Shield > 0`) shows it only then: for what changes in play (which cards have
+  it at all is `cards=`).
+- **At most four on one card, each at its own place** (`at=`), the most important first: a small card shows only the first
+  two. In a fanned hand only the left side of a card is free, so what decides which card to play goes left.
 - **A look for each kind**: health `liquid` with `shape=heart`, `bar` or `icons`; attack `badge` with `shape=sword`; cost
   `badge` with `shape=gem`; points `badge` with `shape=star`; a counter `ring`; turns left `hourglass`; a word `tab`;
   drama on the whole card `cracks`, `burnt`, `frozen` (nothing at full, all of it at empty).
@@ -656,12 +699,14 @@ on_card(this.Asleep, look=badge, shape=circle, icon=moon, at=top_right)
 - **How a card is, for as long as something is true** (frozen, poisoned, turned sideways because it was used): a look that
   needs no value, only `when=`: `on_card(look=iced, when=this.Frozen > 0)`, `poisoned`, `burning`, `asleep`, `shielded`,
   `sideways` (lies on its side: used this turn). Rules change the variable; the look comes, stays and goes by itself:
-  never a step that shows it or takes it away. Its variables are `seen_by=everyone` too. At most six, besides the four values.
+  never a step that shows it or takes it away. Its variables are `seen_by=everyone` too, and it takes
+  `cards=` too. At most six on a card, besides the four values.
 
 ## 2.15 The look and the sounds (optional: when the user asks, or the game's story calls for it)
 
 ```python
-look(theme="felt", table="#27465c", sounds={"card.shuffle": waves, "game.end": none}, music=sea_song)
+look(theme="felt", table="#27465c", sounds={"card.shuffle": waves, "game.end": none}, music=sea_song,
+     animations={"card.deal": at_once, "card.value": none})
 
 play_sound(thunder)                                  # in a rule: everyone hears it
 play_sound(coin, players=me)
@@ -670,12 +715,28 @@ show_message("The ship sinks!", style=big_in_the_middle, color="#c0392b", icon=s
 
 - **table**: one of the app's (reference, "The look and the sounds") or any color `"#rrggbb"`: what is written on the
   table stays readable by itself. Choose it for the game's story; a player who picked a table keeps their own.
+- **Big card**: a card the mouse rests on, or a finger holds, is shown big. `card_zoom=False` switches that off for the
+  game: right for a board game with pieces or pictures and for a game of speed, where the big card only hides the board. Leave
+  it out in a game whose cards have words or values to read.
 - **Sounds and music are files, and you can't make a file.** Use the app's sounds by their names (`coin`, `bell`,
   `drum`, `win`, `fire_1`, `glass_1`, `slam_1`, ...: all in the reference), or name one that isn't
   there yet by what it is (`thunder`, `sea_song`): the user adds the file under that name on the page Look & sound, and
   until then the app's usual sound is heard. Tell the user in your answer which names wait for a file.
 - `sounds={...}` replaces what the app plays by itself (a card lands, your turn, ...); `none` is silence. Leave it out
   unless the user wants other sounds there.
+- **How the whole game shows what its cards do**: `animations={...}`, left out: the app's way. `none` is instant: the
+  cards are simply there and nothing waits for them; `fast` takes half the time. A card that moves can also `glow` (there
+  at once, lit up for a moment), `glide`, `slams_down` or `fades`; a deal can come `at_once`; a number on a card can count
+  while the game goes on (`no_waiting`). The keys are in the reference. Leave it out unless the user asks for a quick or
+  quiet table, or a **board of many cells** is laid out card by card or many pieces step on every turn (a snake, falling
+  blocks): then `"card.deal": at_once`, `"card.move": none` or `glow`.
+- **`glide`: smooth steps of a game that goes on by itself** (2.17). The card slides to its new cell at an even speed for as
+  long as the timer runs that moved it, and goes on from there without a stop. Nothing waits: the rules, the timer and taps
+  see it in the new cell at once. It is one card that moves on, so move that same card from cell to cell; don't take it away
+  and put another one there. A tap still counts for the card when a timer has moved it on meanwhile, if the pick's
+  `from_cells` has the new cell too: list every cell it passes.
+- **One step another way than the game**: `animation=normal`, `fast`, `glow`, `glide` or `none` on `move_cards`, and without
+  `glow` and `glide` on `swap_cards`, `shuffle_deck`, `turn_cards`, `sort_cards`; these take `sound=` too.
 - **A sound marks a moment** (a won round, a lost life), not every step: cards that move, slam down or shatter are heard already, and so is a
   message (`sound=` changes what it sounds like, `sound=none` keeps it quiet).
 - A message's `color` is its edge and its drawing; the words stay readable. The icons are in the reference. Left out, each
@@ -755,6 +816,14 @@ def hurry():
   when the turn has passed, `change_timer(player.Time_Bank, pause)` and `change_timer(player.Time_Bank, go_on, player=game.Turn)`;
   its end: `me` lost on time.
 - Time stands still by itself while cards move and while the game is paused, and stops at the end of the game.
+- **A game that goes on by itself** (a snake that creeps, things that fall): a short timer, `game.Step = Timer(0.3)`, started once
+  with `start_timer(game.Step)`; the rule `@when(timer_ends(game.Step))` does one step of the game and starts it again. Its
+  pace is even by itself. 0.2 is the least; for several speeds a formula. Under 1 second it is shown nowhere, is silent and
+  the host can't change it: no `place` and no `look` for it, and it is never a question's limit. A beat of a second or more
+  gets `place=hidden`: a timer players see ends 0.75 seconds late, for their last tap. A step that moves or turns
+  cards, or changes a value drawn on them (`on_card`), takes as long as that plays, and the timer on top; one that only
+  changes other variables takes no more time. In `animations` (2.15), `glide`, `none` or `glow` for `card.move` and `none`
+  or `no_waiting` for `card.value` keep the pace even there too. What happens less often counts the steps: no second timer.
 - **A question with a time limit**: `ask(game.Trump, player=game.Turn, timer=game.Turn_Clock)`. When the time is over the
   `default=` counts and the rule goes on; no rule for the end is needed. A timer that runs already goes on, else the
   question starts it. In a game with a turn clock give every `ask` a limit, or the clock's end waits for the answer.
@@ -1105,7 +1174,8 @@ and everything that names a cell follows) or with the whole file again.
 write stays exactly as it is.
 - A `def` or a top-level name the game has (`Seats = ...`, `Draw = PlayerAction(...)`, `game.Phase = ...`,
   `hand_moves = ...`, a cell) **replaces that thing whole**: send the whole rule, button or table again, changed.
-  A check with the same text replaces that check, and an `on_card(...)` line of the same variable or `name=` that value.
+  A check with the same text replaces that check, and an `on_card(...)` line of the same variable or `name=` that value
+  (write its `cards=` again; another look on other cards is a second one).
 - The game's own settings are the one exception: a `game(...)` line with only what changes
   (`game("Name", bot_goal="me.Score")`, `players_choose_seats=True`) keeps the settings it doesn't write.
 - A new name adds one. A new rule goes at the end, or where `@after(rule)` / `@before(rule)` says, above its `@when`:

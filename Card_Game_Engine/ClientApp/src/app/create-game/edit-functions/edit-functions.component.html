@@ -74,7 +74,7 @@
             <span aria-hidden="true" class="eq">=</span>
             @let part = gives(fn, $index);
             <div [class.wrong]="part.state === 'wrong'" class="formula-field">
-              <input [(ngModel)]="w.formula" [ngModelOptions]="{standalone: true}" appFormulaInk aria-label="Its formula"
+              <input [(ngModel)]="w.formula" [ngModelOptions]="{standalone: true}" appFormulaInk data-chance="yes" aria-label="Its formula"
                      [inkLocals]="locals(fn, $index)"
                      class="formula" placeholder="cards.where(c => c.rank <> Joker)" spellcheck="false">
               @if (part.text) {
@@ -98,7 +98,7 @@
 
       <h3>Answer</h3>
       <div [class.wrong]="returns.state === 'wrong'" class="formula-field answer">
-        <input [(ngModel)]="fn.formula" [ngModelOptions]="{standalone: true}" appFormulaInk aria-label="The formula that answers"
+        <input [(ngModel)]="fn.formula" [ngModelOptions]="{standalone: true}" appFormulaInk data-chance="yes" aria-label="The formula that answers"
                [inkLocals]="locals(fn)"
                class="formula" placeholder="cards.count >= 3 and cards.all(c => c.suit = cards.first.suit)" spellcheck="false">
         @if (returns.text) {

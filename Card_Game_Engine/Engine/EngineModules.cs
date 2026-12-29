@@ -50,7 +50,8 @@ public static class EngineModules
                       "\"name\": \"Round\", \"type\": 0 Number | 1 Boolean | 2 Enum (ordered choices) | " +
                       "3 Player | 4 PlayerList | 5 Cards | 6 Cell (5 and 6: scope 0, no initialValue; what a player " +
                       "action's pick fills, see player actions), \"scope\": 0 Game | 1 Player | 2 Team, \"initialValue\": " +
-                      "\"1\" (text; Enum: a choice name, Player/PlayerList: player ids comma-separated), " +
+                      "\"1\" (text; Enum: a choice name, Player/PlayerList: player ids comma-separated; or a formula worked out once " +
+                      "at Game Start, \"random(1, 6)\"), " +
                       "\"options\": [{\"id\": 1, \"name\": \"Bidding\"}] (Enum only, in order), " +
                       "\"visibility\": {\"audiences\": [0 All | 1 Owner | 2 OwnersTeam | 3 SpecificPlayers | " +
                       "4 SpecificTeams] (empty = hidden), \"playerIds\": [], \"teamIds\": []}}. Values reset " +

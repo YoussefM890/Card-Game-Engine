@@ -33,7 +33,8 @@
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 52px));
   grid-template-rows: repeat(var(--rows), 46px);
-  gap: 4px;
+  --gap: 4px;
+  gap: calc(var(--gap) * var(--gap-h, 1)) calc(var(--gap) * var(--gap-w, 1));
   justify-content: center;
   margin: 0 0 var(--space-2);
 }
@@ -46,7 +47,7 @@
   min-width: 0;
   padding: 1px;
   overflow: hidden;
-  border-radius: 5px;
+  border-radius: var(--cell-round, 5px);
   font-size: 10.5px;
   font-weight: 600;
   line-height: 1.15;
@@ -71,8 +72,8 @@
 
   small { position: absolute; right: 3px; bottom: 1px; font-size: 8px; font-weight: 500; }
   .dot { position: absolute; top: 3px; left: 3px; width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 50%; }
-  // as the Board page marks where the cards start
-  &.starts { outline: 2px dashed var(--accent); outline-offset: 1px; }
+  // as the Board page marks where the cards start (over the cells beside it, where they touch)
+  &.starts { z-index: 1; outline: 2px dashed var(--accent); outline-offset: 1px; }
 }
 
 .chips {
@@ -154,12 +155,12 @@
 // a board of six or seven columns on a phone: the squares are narrower than a short word
 @container (max-width: 290px) {
   .cell { font-size: 9.5px; }
-  .board { gap: 3px; }
+  .board { --gap: 3px; }
 }
 
 // a phone on its side has little height: flat rows, so more of the board is seen at once
 @media (max-height: 500px) {
-  .board { grid-template-rows: repeat(var(--rows), 24px); grid-template-columns: repeat(var(--columns), minmax(0, 72px)); gap: 3px; }
+  .board { grid-template-rows: repeat(var(--rows), 24px); grid-template-columns: repeat(var(--columns), minmax(0, 72px)); --gap: 3px; }
   .cell { font-size: 9.5px; padding: 0 1px; }
   .cell .name { -webkit-line-clamp: 2; }
 }

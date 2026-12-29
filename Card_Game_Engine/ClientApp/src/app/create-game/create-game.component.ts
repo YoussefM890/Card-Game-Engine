@@ -531,7 +531,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       (kind, item, of) => this.missingNames.approvedBefore(kind, item, of));
     const deck = this.startingDeckArray;
     deck.clear({emitEvent: false});
-    result.startingDeck.forEach(card => deck.push(this.fb.control(card), {emitEvent: false}));
+    // (all at once: one by one the form works out the whole deck again for each card)
+    deck.push(result.startingDeck.map(card => this.fb.control(card)), {emitEvent: false});
     this.gameForm.get('cardColumns').setValue(result.cardColumns, {emitEvent: false});
     this.gameForm.get('variables').setValue(result.variables, {emitEvent: false});
     this.gameForm.get('pictures').setValue(result.pictures, {emitEvent: false});

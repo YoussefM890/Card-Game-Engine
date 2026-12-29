@@ -5,6 +5,8 @@ export interface CardWay {
   from: number;
   place: number;
   to: number;
+  /** v0.61: the game shows it fast. */
+  fast?: boolean;
 }
 
 /**

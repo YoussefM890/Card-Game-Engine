@@ -40,9 +40,9 @@ public class OneNameTests(ITestOutputHelper output)
              "actions": [{"id": 6, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "2"}]},
                          {"id": null, "parameters": []}],
              "rules": [{"triggers": [{"id": null, "parameters": []}], "actions": []}]},
-            {"description": "Count", "triggers": [{"id": 4, "parameters": [{"id": 13, "value": "game.Round = 99"}]}],
+            {"description": "Count", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Round = 99"}, {"id": 11, "value": "1"}]}],
              "actions": [{"id": 6, "parameters": [{"id": 12, "value": "2"}, {"id": 9, "value": "North.Hand.cards.where(c => c.Side = 1).count + this.Side"}]}]},
-            {"description": "End", "triggers": [{"id": 4, "parameters": [{"id": 13, "value": "game.Round = 2"}]}],
+            {"description": "End", "triggers": [{"id": 8, "parameters": [{"id": 13, "value": "game.Round = 2"}, {"id": 11, "value": "1"}]}],
              "actions": [{"id": 12, "parameters": [{"id": 18, "value": "Done"}, {"id": 9, "value": "Round 2 was reached."}]}]}
           ],
           "startingDeck": [{"name": "Ace of Hearts", "value": 1, "suit": 1}]

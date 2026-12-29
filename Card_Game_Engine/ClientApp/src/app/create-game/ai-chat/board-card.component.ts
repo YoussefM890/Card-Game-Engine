@@ -3,6 +3,8 @@ import {MatButton} from "@angular/material/button";
 import {MatIcon} from "@angular/material/icon";
 import {AcceptedBoard, BoardChoice, DrawnCell, MadeBoard, cardsWord, drawnFor} from "./ai-board";
 import {CardPlace, placeCards} from "../../_reusable-components/cell-cards/cell-layouts";
+import {USUAL_GAP, gapsOf, turnedBoard} from "../../shared/functions/board-size";
+import {RotationsNeeded} from "../namespace/enums/perspective.enum";
 import {ColorEnum, playersColors} from "../../shared/models/enums/color.enum";
 
 /** A cell as the card draws it: its colour (the Board page's), its cards, and whose it is. */
@@ -80,6 +82,13 @@ export class BoardCardComponent {
     return playersColors[at % playersColors.length].background;
   }
 
+  /** v0.61: how far apart the squares stand for the chosen seat (1: the usual gap). */
+  get gaps(): { width: number, height: number } {
+    const seat = this.board.players[this.seat];
+    const {width, height} = gapsOf(turnedBoard(this.board.board, seat ? RotationsNeeded[seat.perspective] ?? 0 : 0));
+    return {width: width / USUAL_GAP, height: height / USUAL_GAP};
+  }
+
   private drawnOf: { board: MadeBoard, seat: number, drawn: { cells: ShownCell[], rows: number, columns: number } } | null = null;
 
   get drawn(): { cells: ShownCell[], rows: number, columns: number } {
@@ -105,7 +114,7 @@ export class BoardCardComponent {
     return {
       ...cell, ...this.colours(said, board), seat: owner < 0 ? null : this.seatColour(owner), size, word, starts,
       cards: placeCards(said.layout, count, size.w, size.h, Array.from({length: count}, (_, i) => i * 7 + cell.id),
-        {unitWidth: SQUARE.w, unitHeight: SQUARE.h}).reverse(),
+        {unitWidth: SQUARE.w, unitHeight: SQUARE.h, spots: said.lastCard === 'anywhere' ? [] : undefined}).reverse(),
       tip: `${cell.label}: ${sees}${word ? `, cards lie as a ${word.toLowerCase()}` : ''}${starts ? '. The cards start here' : ''}`,
     };
   }

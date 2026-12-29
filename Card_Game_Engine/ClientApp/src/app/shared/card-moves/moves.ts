@@ -1,3 +1,4 @@
+import {SHOWN, shareOf} from './animations';
 import {LANDS, LEAVES, MoveLook, TRAVELS} from './looks';
 import {Dark, darkOf, Eye, HeldUp, heldUp} from './near';
 import {endOf, Leg, lengthOf, Pose, poseOf, Spot} from './path';
@@ -43,8 +44,11 @@ export interface Move {
   dealt?: boolean;
   /** So many cards that they are heard as one stack, not card by card. */
   stack?: boolean;
-  /** The sound its step names (sounds.ts). */
+  /** The sound its step names (sounds.ts). `hushed`: it is heard with the deal it belongs to, not by itself. */
   sound?: string | null;
+  hushed?: boolean;
+  /** v0.61: how it is shown (animations.ts, SHOWN): fast, or all of its cards at once. */
+  animation?: number;
   cards: MovingCard[];
 }
 
@@ -110,6 +114,34 @@ export const pickEach = (count: number) => Math.min(MOVE_MS.pickEach, MOVE_MS.pi
  */
 export function planStep(moves: Move[], room: Room): Map<MovingCard, Way> {
   const ways = new Map<MovingCard, Way>();
+  // v0.61: those that are shown another way are planned for themselves; all begin together
+  for (const alike of groups(moves, move => move.animation || SHOWN.usual)) {
+    const {animation} = alike[0], share = shareOf(animation);
+    const planned = animation === SHOWN.atOnce ? allAtOnce(alike) : planAlike(alike, room);
+    planned.forEach((way, card) => ways.set(card, share === 1 ? way : scaled(way, share)));
+  }
+  const burns = [...ways.values()].flatMap(way => way.acts).filter(act => act.vanish?.look === LEAVES.burns);
+  const lit = (act: Act) => act.wait + act.vanish!.at, first = Math.min(...burns.map(lit));
+  burns.forEach((act, nth) => Object.assign(act.vanish!, {nth, of: burns.length, after: lit(act) - first}));
+  return ways;
+}
+
+/** v0.61: every card sets off in the same moment and flies as ever (a whole board that is laid out at once). */
+const allAtOnce = (moves: Move[]) =>
+  new Map(moves.flatMap(move => move.cards.map((card, i): [MovingCard, Way] => [card, move.swap ? swapWay(card, i) : finish(card, 0, poseOf(card.from), [], i)])));
+
+/** The same way in so much of its time. */
+function scaled(way: Way, share: number): Way {
+  const act = (a: Act): Act => ({
+    ...a, wait: a.wait * share, shows: a.shows * share, hits: a.hits === null ? null : a.hits * share,
+    legs: a.legs.map(leg => ({...leg, ms: leg.ms * share})), turns: a.turns.map(turn => ({at: turn.at * share, ms: turn.ms * share})),
+    vanish: a.vanish && {...a.vanish, at: a.vanish.at * share, ms: a.vanish.ms * share},
+  });
+  return {...way, lands: way.lands * share, acts: way.acts.map(act)};
+}
+
+function planAlike(moves: Move[], room: Room): Map<MovingCard, Way> {
+  const ways = new Map<MovingCard, Way>();
   const keep = (cards: MovingCard[], made: Way[]) => cards.forEach((card, i) => ways.set(card, made[i]));
   const travels = (move: Move) => move.cards[0]?.look.travels ?? 0;
   const cardsOf = (list: Move[]) => list.flatMap(move => move.cards);
@@ -152,9 +184,6 @@ export function planStep(moves: Move[], room: Room): Map<MovingCard, Way> {
       way.acts[1].unseen = way !== comeIn[comeIn.length - 1];
     }
   }
-  const burns = [...ways.values()].flatMap(way => way.acts).filter(act => act.vanish?.look === LEAVES.burns);
-  const lit = (act: Act) => act.wait + act.vanish!.at, first = Math.min(...burns.map(lit));
-  burns.forEach((act, nth) => Object.assign(act.vanish!, {nth, of: burns.length, after: lit(act) - first}));
   return ways;
 }
 

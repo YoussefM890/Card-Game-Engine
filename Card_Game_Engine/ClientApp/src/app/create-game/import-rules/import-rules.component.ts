@@ -1,4 +1,5 @@
 import {takeFileData} from '../../shared/files/file-data';
+import {partsLostText} from '../../shared/files/kept-parts';
 import {GameFilesService} from '../../shared/files/game-files.service';
 import {MatSnackBar} from '@angular/material/snack-bar';
 import {AiGameService} from "../ai-chat/ai-game.service";
@@ -141,6 +142,8 @@ export class ImportRulesComponent implements OnInit {
     try {
       this.gameJson = await this.withoutBytes(this.gameJson); // (pasted, not picked as a file)
       const data = this.aiGame.withDeck(parseGameJson(this.gameJson)); // a game may name a ready-made deck
+      const lost = partsLostText(this.form, data);
+      if (lost) this.snackBar.open(lost, 'Close', {duration: 9000});
       applyGameToForm(this.form, this.fb,
         this.checker.removeDefaultsOnImport ? dropDefaultParameters(data, this.catalog.latest) : data);
       this.myGames.startNew('import');

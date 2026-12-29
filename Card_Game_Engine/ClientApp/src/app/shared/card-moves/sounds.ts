@@ -1,14 +1,14 @@
 import {LANDS, LEAVES, TRAVELS} from './looks';
 import {Act, Move, MovingCard, Way} from './moves';
 import {lengthOf} from './path';
-import {BREAKS_AT, BURNT_AT, MOVE_MS} from './timing';
+import {BREAKS_AT, BURNT_AT} from './timing';
 
 /*
  * v0.56: what a step's moves are heard as. A sound plays only where it is what one sees: a card slides off its place, comes
  * down on the table, slams on it, burns, shatters, or a stack moves. Whatever has no sound that fits (fading, appearing,
  * being shown big) is silent.
  */
-export type MoveSound = 'card.slide' | 'card.place' | 'card.gather' | SpecialSound;
+export type MoveSound = 'card.slide' | 'card.place' | 'card.gather' | 'card.deal' | SpecialSound;
 
 /**
  * They play only where there is a sound for them (the app's or the game's own). Until then a card that slams is heard as one
@@ -16,6 +16,9 @@ export type MoveSound = 'card.slide' | 'card.place' | 'card.gather' | SpecialSou
  *
  * A step may name a sound of its own (Move.sound). It is heard instead of what the step is about: the slam, else the fire or
  * the break, else the landing; of two cards that swap instead of all they do.
+ *
+ * v0.61: a game may have a sound for a whole deal (card.deal): it is heard once, as the first card sets off, and nothing else
+ * of the deal is (Move.hushed: its other cards).
  */
 export type SpecialSound = 'card.slam' | 'card.swap' | 'card.burn' | 'card.shatter';
 
@@ -43,7 +46,10 @@ export function heardOf(moves: Move[], ways: Map<MovingCard, Way>, slower: numbe
   const actsOf = (move: Move) => move.cards.flatMap(card => ways.get(card)!.acts);
   // Cards that go in a fire or a break, by the sound their step names for it (undefined: none, or it is for the slam)
   const gone = new Map<string | undefined, Act[]>();
-  const all = moves.flatMap(move => {
+  const dealt = has('card.deal');
+  const all = moves.flatMap((move): Heard[] => {
+    if (dealt && move.hushed) return [];
+    if (dealt && move.sound === 'card.deal') return [{sound: 'card.deal', at: Math.min(...actsOf(move).map(act => act.wait)) * slower}];
     const own = move.sound && has(move.sound) ? move.sound : undefined, acts = actsOf(move);
     if (move.swap && (own || has('card.swap'))) return move.cards.map(card => ways.get(card)!).map((way): Heard =>
       ({sound: 'card.swap', at: way.acts[0].wait * slower, lasts: (way.lands - way.acts[0].wait) * slower, named: own}));
@@ -73,22 +79,36 @@ export function heardOf(moves: Move[], ways: Map<MovingCard, Way>, slower: numbe
   return kept;
 }
 
+/**
+ * v0.61: what is heard of cards that are simply where they go (a glow, or nothing): one landing for all of them, or the sound
+ * a step names, each once.
+ */
+export function heardStill(moves: { swap?: boolean, sound?: string | null, hushed?: boolean }[], has: (sound: string) => boolean = () => false): { sound: MoveSound, named?: string }[] {
+  const dealt = has('card.deal'), all = new Map<string, { sound: MoveSound, named?: string }>();
+  for (const {swap, sound, hushed} of moves) {
+    if (dealt && hushed) continue;
+    const one = dealt && sound === 'card.deal' ? {sound: 'card.deal' as const} : {sound: swap ? 'card.swap' as const : 'card.place' as const, named: sound === 'card.deal' ? undefined : sound ?? undefined};
+    all.set(JSON.stringify(one), one);
+  }
+  return [...all.values()];
+}
+
 /** When cards go in this way: from when until when, in order. */
 const goingBy = (acts: Act[], look: number) => acts.filter(act => act.vanish?.look === look)
-  .map(({wait, vanish}) => ({from: wait + vanish!.at, to: wait + vanish!.at + vanish!.ms})).sort((a, b) => a.from - b.from);
+  .map(({wait, vanish}) => ({from: wait + vanish!.at, to: wait + vanish!.at + vanish!.ms, ms: vanish!.ms})).sort((a, b) => a.from - b.from);
 
 /**
  * Cards that burn at the same time are one fire: from the moment the first one catches fire until nothing is left of the
  * last one. The light and the sparks after that are silent: a fire heard longer than there is a card seems to go on too long.
  */
 function burning(acts: Act[], slower: number): Heard[] {
-  const fires: { from: number, to: number }[] = [];
+  const fires: { from: number, to: number, ms: number }[] = [];
   for (const card of goingBy(acts, LEAVES.burns)) {
     const fire = fires[fires.length - 1];
     if (fire && card.from < fire.to) fire.to = Math.max(fire.to, card.to);
     else fires.push(card);
   }
-  return fires.map(({from, to}) => ({sound: 'card.burn', at: from * slower, lasts: (to - from - MOVE_MS.burn * (1 - BURNT_AT)) * slower}));
+  return fires.map(({from, to, ms}) => ({sound: 'card.burn', at: from * slower, lasts: (to - from - ms * (1 - BURNT_AT)) * slower}));
 }
 
 /** Cards that shatter while the pieces of one still fly are heard as that one breaks. */

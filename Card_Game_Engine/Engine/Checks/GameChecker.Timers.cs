@@ -76,13 +76,14 @@ public static partial class GameChecker
         }
         else
         {
-            CheckFormula(c, $"{name}, how long", timer.Time.Trim(), checks);
+            CheckFormula(c, $"{name}, how long", timer.Time.Trim(), checks, chance: true);
             if (Expression.TypeOf(timer.Time.Trim(), c.Schema, c.FormulaNames) is { Kind: not (FormulaKind.Number or FormulaKind.Unknown) } gives)
                 Say(CheckSeverityEnum.Error, $"how long it runs is a number of seconds, and {timer.Time.Trim()} gives {gives.Words}.", "time");
             if (timer.HostSets == true)
                 Say(CheckSeverityEnum.Warning, "a formula says how long it runs, so the host can't change it. Write a number for that.", "hostSets");
         }
 
+        CheckShortTimer(timer, steps, Say, checks);
         CheckTimerLooks(c, timer, Say);
 
         bool Uses((Action Step, Rule Rule, string Path) s, P setting) => timer.Is(Given(s.Step, setting));
@@ -163,7 +164,7 @@ public static partial class GameChecker
         {
             var triggers = rule.Triggers ?? new();
             if (path.Contains('.') || triggers.Any(t => t.Id < 0 || EngineRegistry.GetTrigger(t.Id)?.Definition.Kind == TriggerKindEnum.Event)) continue;
-            foreach (var trigger in triggers.Where(t => t.Id is (int)TriggerEnum.Condition or (int)TriggerEnum.Formula))
+            foreach (var trigger in triggers.Where(t => t.Id == (int)TriggerEnum.Condition))
             {
                 var condition = trigger.Parameters?.FirstOrDefault(p => p.Id == (int)TriggerParameterEnum.Condition)?.Value ?? "";
                 var isOver = Regex.IsMatch(condition, @"\bnot\b|=\s*(false|no)\b", RegexOptions.IgnoreCase); // ("running" alone: a step that starts it is seen)
@@ -235,7 +236,7 @@ public static partial class GameChecker
         var parts = PickCells.Parts(leftOut);
         if (on == VoteOnEnum.Player)
         {
-            CheckPlayers(c, path, box, leftOut, checks);
+            CheckPlayers(c, path, box, leftOut, checks, chance: true);
             var oneself = parts.Any(p => p.Equals("me", StringComparison.OrdinalIgnoreCase));
             var left = c.Game.Players.Count(p => !parts.Any(part => part == p.Id.ToString() || Names.OneName.SameWords(p.Role, part))) - (oneself ? 1 : 0);
             if (left < 1) checks.Add(new(CheckSeverityEnum.Error, $"{path}: Call a Vote leaves nobody to vote for (\"{box}\")."));
@@ -248,7 +249,7 @@ public static partial class GameChecker
         foreach (var part in parts)
         {
             if (variable.Options.FirstOrDefault(o => Names.OneName.SameWords(o.Name, part) || o.Id.ToString() == part) is { } option) gone.Add(option.Id);
-            else if (Expression.LooksLikeFormula(part)) CheckFormula(c, path, part, checks, listPlace: true);
+            else if (Expression.LooksLikeFormula(part)) CheckFormula(c, path, part, checks, listPlace: true, chance: true);
             else
                 checks.Add(new(CheckSeverityEnum.Error, $"{path}: Call a Vote's \"{box}\" has \"{part}\", which is no choice of {variable.Name.Trim()}." +
                                                         Names.CloseNames.DidYouMean(part, variable.Options.Select(o => o.Name))));

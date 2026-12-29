@@ -37,6 +37,18 @@ public class CardTransfer
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<Card_Game_Engine.Engine.CardShows.ShownValue>? Shows { get; set; }
 
+    /// <summary>v0.61: where the card lies in a cell whose last card lies anywhere, the same for everybody; null = the layout says it.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Card_Game_Engine.Engine.Cells.CardSpot? At { get; set; }
+
+    /// <summary>
+    /// v0.61: nothing of this card is on the table, though its face is up: nothing behind it, no picture, no name and no value
+    /// (the page's isEmptyFace says the same).
+    /// </summary>
+    public bool ShowsNothing(Card_Game_Engine.Engine.Appearance.GamePictures? pictures) =>
+        IsFaceUp && string.IsNullOrEmpty(Face) && !(ShowName ?? pictures?.ShowName ?? true) &&
+        (Behind ?? pictures?.Behind) == Card_Game_Engine.Engine.Appearance.BehindCard.Nothing && Shows?.Any(value => value.Text != "No") != true;
+
     /// <summary>A card the viewer sees face up.</summary>
     public static CardTransfer Of(Card card) =>
         new(card.Id, card.FaceValue, card.Suit, card.Name, true) { Face = card.Face, Behind = card.Behind, ShowName = card.ShowName, Info = card.Info, Shows = card.Shows };

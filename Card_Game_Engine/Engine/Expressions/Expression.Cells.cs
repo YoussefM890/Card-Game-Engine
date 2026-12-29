@@ -13,6 +13,9 @@ public sealed class FormulaCells
     /// <summary>Whether game.Name is a Cell variable, so game.Name = 12 names cell 12.</summary>
     public required Func<string, bool> HoldsACell { get; init; }
 
+    /// <summary>v0.61: whether a table found by cells has a column of this name, so .Up is that and leads to no cell.</summary>
+    public Func<string, bool> OwnColumn { get; init; } = _ => false;
+
     /// <summary>The cell's new number.</summary>
     public required Func<int, int> NewNumber { get; init; }
 
@@ -39,6 +42,7 @@ public static partial class Expression
         parser.ExpectEnd();
 
         var edits = new List<(int Start, int End, string Text)>();
+        var cellItems = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // (v0.61: c in until c => c = 12)
         Visit(root, isCell);
         if (edits.Count == 0) return text;
 
@@ -66,7 +70,21 @@ public static partial class Expression
                 : null;
 
         bool GivesACell(Node node) => node is Here || node is Call { Name: "from" } ||
-                                      node is Reference { Owner: null } r && game.HoldsACell(r.Name);
+                                      node is Reference { Owner: null } r && game.HoldsACell(r.Name) ||
+                                      // v0.61: a cell reached from another (here.up = 12), one of a way's, each of them
+                                      node is LocalRef item && cellItems.Contains(item.Name) ||
+                                      node is Member m && !game.OwnColumn(m.Name) && (m.LeadsToACell || m.KeepsItems(one: true) && GivesCells(m.On));
+
+        // v0.61: a way's cells, or some of them
+        bool GivesCells(Node node) => node is Member m && !game.OwnColumn(m.Name) && (m.IsAPath || m.KeepsItems(one: false) && GivesCells(m.On));
+
+        // The question about each cell of a way: its item is a cell inside
+        void Each(Lambda each)
+        {
+            var added = cellItems.Add(each.Item);
+            Visit(each.Body, false);
+            if (added) cellItems.Remove(each.Item);
+        }
 
         void Visit(Node node, bool cell)
         {
@@ -104,6 +122,15 @@ public static partial class Expression
 
                     Visit(left, leftIsNumber);
                     Visit(right, rightIsNumber);
+                    break;
+                case Stop stop:
+                    Each(stop.Each);
+                    break;
+                case Member member when GivesCells(member.On):
+                    Visit(member.On, false);
+                    foreach (var arg in member.Args)
+                        if (arg is Lambda each) Each(each);
+                        else Visit(arg, false);
                     break;
                 default:
                     foreach (var part in node.Parts) Visit(part, false);

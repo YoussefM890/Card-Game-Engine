@@ -16,12 +16,16 @@ namespace Card_Game_Engine.Engine.Actions;
 /// </summary>
 internal static class ChosenCards
 {
-    public static List<(Card Card, int Cell)> Of(string? at, string? which, ExpressionContext formulas, int? me, string label)
+    public static List<(Card Card, int Cell)> Of(string? at, string? which, ExpressionContext formulas, int? me, string label) =>
+        Of(PickCells.Mixed(at, formulas, label), at, which, formulas, me, label);
+
+    /// <param name="named">What the setting names, worked out already (once: it may ask chance).</param>
+    public static List<(Card Card, int Cell)> Of((List<int> Numbers, List<Card> Cards) named, string? at, string? which, ExpressionContext formulas, int? me, string label)
     {
         var room = formulas.Room;
         var grid = room.Grid;
         var cards = new List<(Card Card, int Cell)>();
-        var (numbers, given) = PickCells.Mixed(at, formulas, label);
+        var (numbers, given) = named;
         // v0.47: cards a formula answered with, wherever they lie now
         cards.AddRange(given.Select(c => (c, CardLists.CellOf(c.Id, grid))));
         foreach (var number in numbers)
@@ -52,7 +56,10 @@ internal static class ChosenCards
         }).ToList();
     }
 
-    /// <summary>Formulas about one card: this = the card, here = its cell, me = the player who acted.</summary>
+    /// <summary>
+    /// Formulas about one card: this = the card, here = its cell, me = the player who acted. A condition as it stands (Which
+    /// Cards); a value worked out once for the card may ask chance (<see cref="ExpressionContext.Drawing"/>).
+    /// </summary>
     public static ExpressionContext About(Card card, int cell, ExpressionContext formulas, int? me) =>
         new(formulas.Room, formulas.State, me, cell: cell, taking: card);
 
@@ -99,7 +106,7 @@ internal static class CardVariables
 
         var updates = ChosenCards.Of(at, which, formulas, me, $"{label}: On Cards").Select(x =>
         {
-            var value = Expression.ValueFor(def, raw, ChosenCards.About(x.Card, x.Cell, formulas, me));
+            var value = Expression.ValueFor(def, raw, ChosenCards.About(x.Card, x.Cell, formulas, me).Drawing());
             if (add)
             {
                 var current = int.TryParse(room.CardValues.Get(x.Card, def), out var n) ? n : 0;

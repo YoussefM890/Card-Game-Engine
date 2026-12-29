@@ -99,6 +99,15 @@ export function rotateGrid(
   return {grid: result, rows: currentRows, columns: currentCols};
 }
 
+/** v0.61: the spots of cards that lie anywhere in their cell, turned with the board (as rotateGrid turns it, 90° clockwise each time). */
+export function turnSpots(cells: { topCard?: any, cards?: any[] | null }[], times: number): void {
+  for (const cell of cells) {
+    for (const card of new Set([cell.topCard, ...cell.cards ?? []])) {
+      for (let r = 0; card?.at && r < times; r++) card.at = {x: +(1 - card.at.y).toFixed(3), y: card.at.x};
+    }
+  }
+}
+
 /**
  * Works out where each cell is drawn on the board as the viewer sees it (after rotating): its row and column, and
  * for a merged cell the rectangle it spans. A merged cell's rectangle is found from where its own square and the

@@ -78,13 +78,16 @@ export class PositionsSelectorModalComponent implements OnInit, OnDestroy {
   }
 
   addStyle(index: number) {
-    this.itemStyles[index] = [
-      new CssStyle(CssStyleEnum.BackgroundColor, ColorEnum.Blue),
-      new CssStyle(CssStyleEnum.BoxShadow, `0 0 10px ${ColorEnum.DarkBlue}`)
-    ]
+    this.itemStyles = {
+      ...this.itemStyles, [index]: [
+        new CssStyle(CssStyleEnum.BackgroundColor, ColorEnum.Blue),
+        new CssStyle(CssStyleEnum.BoxShadow, `0 0 10px ${ColorEnum.DarkBlue}`)
+      ]
+    }
   }
 
   removeStyle(index: number) {
-    delete this.itemStyles[index]
+    const {[index]: _, ...rest} = this.itemStyles
+    this.itemStyles = rest
   }
 }

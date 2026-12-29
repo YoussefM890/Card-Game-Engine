@@ -2,7 +2,11 @@
   @for (one of tabs; track one.id) {
     <button (click)="tab.set(one.id)" [attr.aria-selected]="tab() === one.id" [class.on]="tab() === one.id" role="tab" type="button">
       <mat-icon aria-hidden="true">{{ one.icon }}</mat-icon>
-      {{ one.name }}
+      @if (one.short) {
+        <span class="wide-only">{{ one.name }}</span><span class="narrow-only">{{ one.short }}</span>
+      } @else {
+        {{ one.name }}
+      }
     </button>
   }
 </div>
@@ -11,7 +15,7 @@
   @case ('table') {
     <div class="look">
       <section class="choices">
-        <app-appearance-picker (valueChange)="setLook($event)" [value]="look" defaultLabel="Theme's choice">
+        <app-appearance-picker (valueChange)="setLook($event)" [speed]="false" [value]="look" defaultLabel="Theme's choice">
           <ng-container ownTable>
             <label [class.picked]="tableColor" class="own-option">
               <span [style.background]="tableColor ?? 'conic-gradient(#b34a4a, #c79b45, #4f8f5b, #3e7fa8, #7a5aa6, #b34a4a)'" class="own-swatch"></span>
@@ -57,6 +61,11 @@
             </div>
           }
         </app-appearance-picker>
+        <h3 class="big-card">Big card</h3>
+        <mat-checkbox (change)="setLook({cardZoom: $event.checked})" [checked]="look.cardZoom !== false">
+          Show a card big when the mouse rests on it
+        </mat-checkbox>
+        <p class="hint">On a phone: when a finger holds it. Good for cards with words or values to read. Switch it off where it only hides the board: pieces on squares, a game of speed.</p>
       </section>
 
       <section class="preview">
@@ -83,95 +92,62 @@
 
   @case ('sounds') {
     @let list = sounds;
-    <section class="block">
-      <h3>What the app makes a sound for</h3>
-      @for (event of events; track event.id) {
-        @let name = chosen(event.id);
-        <div class="sound-row">
-          <span class="what">{{ event.name }}</span>
-          <select #sel (change)="choose(event.id, sel)" [attr.aria-label]="'Sound for: ' + event.name" [disabled]="maker.busy()">
-            <option [selected]="name === ''" value="">{{ sound.isSilent(event.id) ? 'The app has no sound yet' : "The app's sound" }}</option>
-            <option [selected]="name === none" [value]="none">No sound</option>
-            <optgroup label="Your own">
-              @for (file of list.own; track file.id) {
-                <option [selected]="name === file.id" [value]="file.id">{{ file.name }}</option>
-              }
-              @for (one of list.waiting; track one.name) {
-                <option [selected]="name === one.name" [value]="one.name">{{ one.title }} (no file yet)</option>
-              }
-              <option [value]="add">Add a sound…</option>
-            </optgroup>
-            @for (group of groups; track group.name) {
-              <optgroup [label]="group.name">
-                @for (one of group.sounds; track one.id) {
-                  @if (one.id !== event.id && !sound.isSilent(one.id)) {
-                    <option [selected]="name === one.id" [value]="one.id">{{ one.name }}</option>
-                  }
-                }
-              </optgroup>
-            }
-          </select>
-          <button (click)="listen(name || event.id)" [attr.aria-label]="'Play: ' + event.name" [disabled]="name === none || !name && sound.isSilent(event.id)" class="play" type="button">
-            <mat-icon>play_arrow</mat-icon>
-          </button>
-        </div>
-      }
-    </section>
-
-    <section class="block">
-      <h3>Your sounds</h3>
-      <p class="hint">Use them above, in a Play Sound step, or with a message, an effect or cards that move. A sound may last 15 seconds.</p>
-      @for (file of list.own; track file.id) {
-        <div class="file-row">
-          <button (click)="listen(file.id)" [attr.aria-label]="'Play ' + file.name" [disabled]="!maker.url(file)" class="play" type="button">
-            <mat-icon>play_arrow</mat-icon>
-          </button>
-          <div class="about">
-            <input #title (change)="rename(file.id, title)" [value]="file.name" aria-label="The sound's name" class="title" maxlength="60">
-            <small>{{ aboutSound(file.seconds, file.used) }}@if (!maker.url(file)) {. Its file isn't in this browser: add it again}</small>
-            @if (maker.url(file)) {
-              <button (click)="timed.set(timed() === file.id ? null : file.id)" [attr.aria-expanded]="timed() === file.id" class="link small" type="button">
-                {{ timed() === file.id ? 'Close' : 'On time with a card…' }}
-              </button>
-            }
-          </div>
-          <label class="slider">
-            <span class="wide-only">Volume</span>
-            <input #level (change)="listen(file.id)" (input)="volume(file.id, level)" [attr.aria-label]="'Volume of ' + file.name" [value]="file.volume ?? 100"
-                   max="100" min="5" step="5" type="range">
-          </label>
-          <button (click)="maker.add('sound', file.id)" [attr.aria-label]="'Another file for ' + file.name" [disabled]="maker.busy()" class="icon" title="Another file" type="button">
-            <mat-icon>upload_file</mat-icon>
-          </button>
-          <button (click)="maker.remove(file.id)" [attr.aria-label]="'Remove ' + file.name" class="icon" title="Remove" type="button">
-            <mat-icon>delete</mat-icon>
-          </button>
-        </div>
-        @if (timed() === file.id && maker.url(file)) {
-          <app-moment-pick [file]="file" [goesOn]="goesOn(file.id)" [takesOff]="takesOff(file.id)"/>
-        }
-      }
-      @if (list.waiting.length) {
-        <h4>Named in a rule, no file yet</h4>
-        @for (one of list.waiting; track one.name) {
-          <div class="file-row waiting">
-            <mat-icon aria-hidden="true">hourglass_empty</mat-icon>
+    <app-card-lines (changed)="setLook($event)" [look]="look" [own]="ownPlaces" [sounds]="names(list)">
+      <section class="block">
+        <h3>Your sounds</h3>
+        <p class="hint">Use them above, in a Play Sound step, or with a message, an effect or cards that move. A sound may last 15 seconds.</p>
+        @for (file of list.own; track file.id) {
+          <div class="file-row">
+            <button (click)="listen(file.id)" [attr.aria-label]="'Play ' + file.name" [disabled]="!maker.url(file)" class="play" type="button">
+              <mat-icon>play_arrow</mat-icon>
+            </button>
             <div class="about">
-              <strong>{{ one.title }}</strong>
-              <small>{{ one.used ? 'Used ' + one.used + '; until it has a file the app\'s usual sound is heard, if any' : 'Waits for its file' }}</small>
+              <input #title (change)="rename(file.id, title)" [value]="file.name" aria-label="The sound's name" class="title" maxlength="60">
+              <small>{{ aboutSound(file.seconds, file.used) }}@if (!maker.url(file)) {. Its file isn't in this browser: add it again}</small>
+              @if (maker.url(file)) {
+                <button (click)="timed.set(timed() === file.id ? null : file.id)" [attr.aria-expanded]="timed() === file.id" class="link small" type="button">
+                  {{ timed() === file.id ? 'Close' : 'On time with a card…' }}
+                </button>
+              }
             </div>
-            <button (click)="addFor(one.name)" [disabled]="maker.busy()" class="ghost" type="button">
-              <mat-icon>add</mat-icon>
-              Add the file
+            <label class="slider">
+              <span class="wide-only">Volume</span>
+              <input #level (change)="listen(file.id)" (input)="volume(file.id, level)" [attr.aria-label]="'Volume of ' + file.name" [value]="file.volume ?? 100"
+                     max="100" min="5" step="5" type="range">
+            </label>
+            <button (click)="maker.add('sound', file.id)" [attr.aria-label]="'Another file for ' + file.name" [disabled]="maker.busy()" class="icon" title="Another file" type="button">
+              <mat-icon>upload_file</mat-icon>
+            </button>
+            <button (click)="maker.remove(file.id)" [attr.aria-label]="'Remove ' + file.name" class="icon" title="Remove" type="button">
+              <mat-icon>delete</mat-icon>
             </button>
           </div>
+          @if (timed() === file.id && maker.url(file)) {
+            <app-moment-pick [file]="file" [goesOn]="goesOn(file.id)" [takesOff]="takesOff(file.id)"/>
+          }
         }
-      }
-      <button (click)="maker.add('sound')" [disabled]="maker.busy()" class="ghost" type="button">
-        <mat-icon>add</mat-icon>
-        {{ maker.busy() ? 'Reading the file…' : 'Add a sound' }}
-      </button>
-    </section>
+        @if (list.waiting.length) {
+          <h4>Named in a rule, no file yet</h4>
+          @for (one of list.waiting; track one.name) {
+            <div class="file-row waiting">
+              <mat-icon aria-hidden="true">hourglass_empty</mat-icon>
+              <div class="about">
+                <strong>{{ one.title }}</strong>
+                <small>{{ one.used ? 'Used ' + one.used + '; until it has a file the app\'s usual sound is heard, if any' : 'Waits for its file' }}</small>
+              </div>
+              <button (click)="addFor(one.name)" [disabled]="maker.busy()" class="ghost" type="button">
+                <mat-icon>add</mat-icon>
+                Add the file
+              </button>
+            </div>
+          }
+        }
+        <button (click)="maker.add('sound')" [disabled]="maker.busy()" class="ghost" type="button">
+          <mat-icon>add</mat-icon>
+          {{ maker.busy() ? 'Reading the file…' : 'Add a sound' }}
+        </button>
+      </section>
+    </app-card-lines>
   }
 
   @case ('music') {

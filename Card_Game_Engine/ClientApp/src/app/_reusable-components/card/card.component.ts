@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild, computed, effect, input, inject, untracked, viewChild} from '@angular/core';
+import {AfterViewInit, ChangeDetectorRef, Component, ElementRef, NgZone, OnDestroy, ViewChild, computed, effect, input, inject, untracked, viewChild} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {CardZoomService} from "../../shared/services/card-zoom.service";
 import {ResolvedAppearance, ThemeService} from "../../shared/services/theme.service";
@@ -39,6 +39,8 @@ export class CardComponent implements AfterViewInit, OnDestroy {
 
   /** v0.55: how the values on this card look. Left out: as the game in the room shows them. */
   readonly shows = input<ReadyShow[] | null>(null);
+  /** v0.61: the cards seen through it where it lies, from the top down: seen big they are there too. */
+  readonly under = input<Card[] | null>(null);
   /** A value that changes is seen changing at once (the builder's card; on the table a step says when). */
   readonly lively = input(false);
 
@@ -49,7 +51,11 @@ export class CardComponent implements AfterViewInit, OnDestroy {
     const themeService = inject(ThemeService);
 
     this.look = themeService.current;
-    this.sub = themeService.appearance$.subscribe(look => this.look = look);
+    const cdr = inject(ChangeDetectorRef);
+    this.sub = themeService.appearance$.subscribe(look => {
+      this.look = look;
+      cdr.markForCheck(); // (it may lie on a board that is only looked through when it changes)
+    });
     const zone = inject(NgZone);
     effect(() => {
       const svg = this.valuesSvg()?.nativeElement ?? null, card: Card | undefined = this.card(), shows = this.showsHere();
@@ -110,7 +116,7 @@ export class CardComponent implements AfterViewInit, OnDestroy {
   });
 
   ngAfterViewInit() {
-    this.zoom.add(this.cardElement.nativeElement, {card: this.zoomable});
+    this.zoom.add(this.cardElement.nativeElement, {card: this.zoomable, under: this.under});
   }
 
   ngOnDestroy(): void {
