@@ -1,0 +1,127 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--surface-0);
+  color: var(--text);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  font-size: 34px;
+  color: var(--accent);
+}
+
+h1 {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-display, inherit);
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-6);
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-6) var(--space-12);
+}
+
+.body + main, header + main {
+  padding: 0 var(--space-4);
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 14px;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .on {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+}
+
+.wait {
+  margin: 12vh auto 0;
+}
+
+@media (max-width: 959px) {
+  .body {
+    display: block;
+  }
+
+  nav {
+    flex-direction: row;
+    margin-bottom: var(--space-3);
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    a {
+      flex: none;
+      gap: var(--space-2);
+      padding: 0 12px;
+      white-space: nowrap;
+    }
+  }
+
+  header .hint {
+    display: none;
+  }
+}
+
+@media (max-width: 559px) {
+  header {
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .logo {
+    display: none;
+  }
+
+  h1 {
+    font-size: 1.1rem;
+  }
+
+  header .btn {
+    width: 44px;
+    justify-content: center;
+    padding: 0;
+
+    span {
+      display: none;
+    }
+  }
+
+  .body {
+    padding: var(--space-3) var(--space-3) var(--space-10);
+  }
+}

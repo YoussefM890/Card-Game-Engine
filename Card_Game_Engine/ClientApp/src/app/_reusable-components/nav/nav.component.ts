@@ -16,6 +16,7 @@ import {THEMES, ThemeService} from "../../shared/services/theme.service";
 import {SoundService} from "../../shared/services/sound.service";
 import {InstallService} from "../../shared/services/install.service";
 import {TablePanelsService} from "../../shared/services/table-panels.service";
+import {SendNoteService} from "../../shared/components/send-note/send-note.service";
 import {LeaveDialogComponent} from "./leave-dialog.component";
 import {AppearanceSettingsComponent} from "../../shared/components/appearance-settings/appearance-settings.component";
 
@@ -46,6 +47,8 @@ export class NavComponent implements OnInit, OnDestroy {
   tablePanels = inject(TablePanelsService);
   /** v0.51: the Formula words page, from the builder's bar */
   formulaWords = inject(FormulaWordsService);
+  /** v0.62: a note to the one who makes the app */
+  notes = inject(SendNoteService);
 
   userInfoSubscription: Subscription
   readonly parentComponent = input<string>(undefined);

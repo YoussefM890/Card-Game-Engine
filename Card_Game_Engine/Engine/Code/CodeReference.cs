@@ -44,8 +44,8 @@ public static class CodeReference
         Thing(text, "Team(\"name\", ...)", typeof(Models.Global.Classes.Team), Array.Empty<string>(), "id", "name");
         Thing(text, "Cell(row=, column=, ...)", typeof(Models.CreateGame.Classes.GridItem),
             new[] { "wide=", "tall=", "sees= everyone | nobody | [Player_1, Side_1]" }, "id", "visibility", "visibleTo", "visibleToTeams", "mergeTo", "name");
-        Thing(text, "PlayerAction(\"what it does\", ...)", typeof(Models.CreateGame.Classes.ManualTrigger), new[] { "shown_to=[Player_1, ...]" },
-            "id", "description", "visibleTo");
+        Thing(text, "PlayerAction(\"what it does\", ...)", typeof(Models.CreateGame.Classes.ManualTrigger), new[] { "shown_to=[Player_1, ...]", "keys= \"Space\" | [\"Space\", \"Enter\"] | {\"Up\": [cells it taps], ...}" },
+            "id", "description", "visibleTo", "keys");
         Thing(text, "Table(columns={...}, rows=[...], ...)", typeof(Tables.GameTable), Array.Empty<string>(), "id", "columns", "rows");
         text.AppendLine($"- Variables: game.X / player.X / team.X / card.X = {string.Join(", ", CodeWriter.TypeNames.Values.Select(v => v == "Choice" ? "Choice(\"a\", \"b\", start=\"a\")" : v + "(start)"))}; " +
                         "settings: " + string.Join(", ", Properties(typeof(VariableDefinition), "id", "name", "type", "scope", "initialValue", "options", "visibility", "exceptions")

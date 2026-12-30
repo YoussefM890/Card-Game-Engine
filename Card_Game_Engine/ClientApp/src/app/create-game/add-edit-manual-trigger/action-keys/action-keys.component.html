@@ -1,0 +1,79 @@
+@if (keys.length === 0) {
+  <button (click)="add()" mat-button type="button"
+          title="On a computer the player can press a key instead of clicking. A phone plays as before.">
+    <mat-icon>keyboard</mat-icon>
+    Add a key
+  </button>
+} @else {
+  <div class="keys">
+    <span class="keys-title">Keys</span>
+    @for (key of keys.controls; track key) {
+      <span class="key-set">
+        @if (writes(key)) {
+          <span class="key-field"><input appFormulaInk [formControl]="$any(key.get('key'))" aria-label="Key" inkTakes="text" placeholder="{row.Key}"
+                 title="The key, from the table's row, e.g. {row.Key}"></span>
+        } @else if (!keyboard) {
+          <span class="key-field">
+            <select [formControl]="$any(key.get('key'))" aria-label="Key">
+              <option disabled value="">Choose a key</option>
+              @for (name of choices(key); track name) {
+                <option [value]="name">{{ cap(name) === name ? name : cap(name) + ' ' + name }}</option>
+              }
+            </select>
+          </span>
+        } @else {
+          <button #box (blur)="left(key)" (click)="listen(key)" (keydown)="pressed($event, key)" (keyup)="released($event)"
+                  [attr.aria-label]="key.value.key ? 'Key ' + key.value.key + ', click to change it' : 'Press the key'"
+                  [class.waits]="waits === key" class="key-box" title="Click, then press the key you want" type="button">
+            @if (waits === key) {
+              Press a key…
+            } @else if (key.value.key) {
+              <app-key-cap [always]="true" [key]="key.value.key"></app-key-cap>
+            } @else {
+              Choose
+            }
+          </button>
+        }
+        @if (canWrite(key)) {
+          <button (click)="switchWriting(key)" [title]="writes(key) ? (keyboard ? 'Press a key instead' : 'Choose a key instead') : 'Take the key from the row, e.g. {row.Key}'"
+                  aria-label="Switch between a key and a formula" class="key-icon" type="button">
+            <mat-icon>{{ writes(key) ? 'keyboard' : 'functions' }}</mat-icon>
+          </button>
+        }
+        @if (!isButton) {
+          <span class="key-taps">taps</span>
+          <span class="key-field">
+            <input appFormulaInk [formControl]="$any(key.get('taps'))" aria-label="Cells it taps" inkTakes="cells" placeholder="any it can"
+                   title="The cells this key taps: the first card there that the action takes. Numbers, or a formula (me.Hand). Empty: the first card the action takes anywhere.">
+            <button (click)="pickCells.emit({box: key.get('taps')!, event: $event})" aria-label="Choose on the board" class="key-icon" title="Choose on the board" type="button">
+              <mat-icon>grid_on</mat-icon>
+            </button>
+          </span>
+        }
+        <button (click)="remove($index)" aria-label="Remove this key" class="key-icon" title="Remove this key" type="button">
+          <mat-icon>close</mat-icon>
+        </button>
+      </span>
+    }
+    <button (click)="add()" class="key-add" mat-button type="button">
+      <mat-icon>add</mat-icon>
+      Another key
+    </button>
+    @if (!isButton) {
+      <mat-checkbox [formControl]="$any(action().get('showKeys'))" class="key-shown"
+                    title="A player on a computer sees each key in the first cell it taps. Turn it off when the table says it already. Phones never show it.">
+        Show the key on the table
+      </mat-checkbox>
+    }
+    @if (refused) {
+      <p class="keys-refused" role="alert">{{ refused }}</p>
+    }
+    <p class="keys-note">{{ note }}</p>
+    @for (line of shared; track line) {
+      <p class="keys-note">{{ line }}</p>
+    }
+    @for (finding of findings(); track finding) {
+      <p class="keys-finding" role="status">{{ finding }}</p>
+    }
+  </div>
+}

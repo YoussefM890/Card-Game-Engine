@@ -94,6 +94,7 @@ public class ClaudeProvider : IAiProvider
                 var root = doc.RootElement;
 
                 if (!root.TryGetProperty("type", out var typeProp)) continue;
+                if (UsageIn(root, typeProp.GetString()) is { } usage) yield return AiChunk.Took(usage);
                 if (typeProp.GetString() != "content_block_delta") continue;
 
                 if (!root.TryGetProperty("delta", out var delta)) continue;
@@ -106,5 +107,24 @@ public class ClaudeProvider : IAiProvider
                     yield return AiChunk.FromText(text);
             }
         }
+    }
+
+    /// <summary>
+    /// v0.62: the tokens of the answer: "message_start" tells what was read (and the model), each "message_delta" what was written so
+    /// far (its counts are totals, not steps). Any of them may be missing.
+    /// </summary>
+    private static AiUsage? UsageIn(JsonElement root, string? type)
+    {
+        var holder = type switch
+        {
+            "message_start" => root.TryGetProperty("message", out var message) && message.ValueKind == JsonValueKind.Object ? message : default,
+            "message_delta" => root,
+            _ => default,
+        };
+        if (holder.ValueKind != JsonValueKind.Object) return null;
+        var model = holder.TryGetProperty("model", out var named) && named.ValueKind == JsonValueKind.String ? named.GetString() : null;
+        if (!holder.TryGetProperty("usage", out var usage) || usage.ValueKind != JsonValueKind.Object) return model == null ? null : new AiUsage(model);
+        long? Count(string name) => usage.TryGetProperty(name, out var count) && count.ValueKind == JsonValueKind.Number && count.TryGetInt64(out var tokens) ? tokens : null;
+        return new AiUsage(model, Count("input_tokens"), Count("output_tokens"), Count("cache_creation_input_tokens"), Count("cache_read_input_tokens"));
     }
 }

@@ -284,6 +284,13 @@ public abstract class GameWalker
                 Visit(button, at, "readyWhen", $"{name}: Ready when", Formula);
                 Visit(button, at, "visibleTo", $"{name}: Who has it", Players);
                 Visit(button, at, "each", $"{name}: for each row of", Each);
+                foreach (var (key, index) in Indexed(button["keys"]))
+                {
+                    var keyAt = $"{at}/keys/{index}";
+                    Visit(key, keyAt, "key", $"{name}: key {index + 1}", Message);
+                    Visit(key, keyAt, "taps", $"{name}: key {index + 1}, Taps", Numbers);
+                }
+
                 foreach (var (pick, index) in Indexed(button["picks"]))
                 {
                     var pickAt = $"{at}/picks/{index}";

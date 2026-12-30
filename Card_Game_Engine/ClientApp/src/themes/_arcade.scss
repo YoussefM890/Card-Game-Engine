@@ -19,6 +19,9 @@ body.theme-arcade {
   --warning: #ffd23f;
   --warning-soft: #3a3214;
   --success: #2ad4c0;
+  // The lines and bars of a chart, in this order (checked against the surface, also for the color-blind)
+  --chart-1: #14a897;
+  --chart-2: #9277ff;
   --header-bg: #19123f;
   --cat-trigger: #ffd23f;
   --cat-condition: #2ad4c0;

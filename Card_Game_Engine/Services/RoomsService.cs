@@ -43,6 +43,7 @@ public class RoomsService
             var room = new Room(roomId);
             room.AddUser(new User(userId, true, CleanName(name, 1)));
             _rooms[roomId] = room;
+            Opened?.Invoke(room);
             return roomId;
         }
     }
@@ -60,6 +61,9 @@ public class RoomsService
             room.AddUser(new User(userId, false, CleanName(name, room.Users.Count + 1)));
         }
     }
+
+    /// <summary>v0.62: whether this person has a page open.</summary>
+    public bool IsConnected(string userId) => _connections.GetValueOrDefault(userId) > 0;
 
     public Room? GetRoomById(string roomId) => _rooms.GetValueOrDefault(roomId);
 
@@ -162,6 +166,42 @@ public class RoomsService
         var room = GetRoomByUserId(userId);
         return room == null ? new List<User>() : room.Users.Where(user => user.Id != userId).ToList();
     }
+
+    /// <summary>v0.62: closes a room whoever is in it. Returns the people who were, or null when it isn't there.</summary>
+    public List<string>? Close(string roomId)
+    {
+        lock (_sync)
+        {
+            if (!_rooms.TryRemove(roomId, out var room)) return null;
+            Closed?.Invoke(room);
+            return room.Users.Select(u => u.Id).ToList();
+        }
+    }
+
+    /// <summary>v0.62: who is in this room, and how many of them have a page open.</summary>
+    public (string[] Ids, int Here) PeopleOf(Room room)
+    {
+        lock (_sync) return (room.Users.Select(u => u.Id).ToArray(), room.Users.Count(u => u.DisconnectedAt == null));
+    }
+
+    /// <summary>v0.62: what the people in this room are called.</summary>
+    public string[] NamesIn(Room room)
+    {
+        lock (_sync) return room.Users.Select(u => u.Name).ToArray();
+    }
+
+    /// <summary>v0.62: something the server did by itself for a room failed (a bot, a timer).</summary>
+    public event Action<string, Exception, Room?>? Failed;
+
+    /// <summary>Says it in the log, and to whoever collects such things.</summary>
+    public void Report(string what, Exception e, Room? room = null)
+    {
+        Console.WriteLine($"{what}{(room == null ? "" : $" in room {room.Id}")}: {e}");
+        Failed?.Invoke(what, e, room);
+    }
+
+    /// <summary>v0.62: a room was made, with its host in it. (Heard while the rooms are held: only for something quick.)</summary>
+    public event Action<Room>? Opened;
 
     /// <summary>v0.60: a room was closed (its host left, or nobody was left).</summary>
     public event Action<Room>? Closed;

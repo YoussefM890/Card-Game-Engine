@@ -1,7 +1,8 @@
-import {ApplicationConfig, provideZoneChangeDetection} from "@angular/core";
+import {ApplicationConfig, ErrorHandler, provideBrowserGlobalErrorListeners, provideZoneChangeDetection} from "@angular/core";
 import {provideRouter, withInMemoryScrolling} from '@angular/router';
 
 import {routes} from './app.routes';
+import {PageErrors} from './shared/services/page-errors';
 import {provideAnimationsAsync} from '@angular/platform-browser/animations/async';
 import {provideMarkdown} from "ngx-markdown";
 import {provideHttpClient} from "@angular/common/http";
@@ -22,6 +23,9 @@ export const appConfig: ApplicationConfig = {
   providers: [
     // Still on zone.js (Angular 21 apps are zoneless by default); going zoneless is a later step.
     provideZoneChangeDetection(),
+    // v0.62: what breaks in a page is told to the server (also what breaks outside of Angular)
+    provideBrowserGlobalErrorListeners(),
+    {provide: ErrorHandler, useClass: PageErrors},
     {provide: MAT_TOOLTIP_DEFAULT_OPTIONS, useValue: tooltipDefaults},    provideRouter(routes, withInMemoryScrolling({scrollPositionRestoration: 'top'})),
     provideAnimationsAsync(),
     provideHttpClient(),

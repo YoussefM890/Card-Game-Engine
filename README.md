@@ -77,8 +77,10 @@ Build your own card games: set the table, write the rules (or ask the AI), then 
 ![Builder: Board](screenshots/v0.61/board-gaps.png)
 ## Builder: How to play, the rules in your words for the players (from v0.54)
 ![Builder: How to play](screenshots/v0.54/how-to-play-page.png)
-## Builder: Player actions (from v0.38)
-![Builder: Player actions](screenshots/v0.38/builder-player-actions.png)
+## Builder: Player actions, each with the keys that do it on a computer; here four arrows steer with one action (from v0.62)
+![Builder: Player actions](screenshots/v0.62/action-keys.png)
+## Play table: a game with keys, each shown in the cell it taps (from v0.62)
+![Play table: keys](screenshots/v0.62/play-keys.png)
 ## Play table: values on the cards change as each step plays (from v0.55)
 ![Play table: values on the cards](screenshots/v0.55/values-change.png)
 ## Play table: a card held or pointed at, shown big with its values (from v0.55)
@@ -141,6 +143,10 @@ Build your own card games: set the table, write the rules (or ask the AI), then 
 ![Play table: picking](screenshots/v0.38/play-picking.png)
 ## Your own look: cards, table, motion & sound (from v0.37)
 ![Your own look](screenshots/v0.37/look-and-feel.png)
+## The owner's page: the Library, changed while the app runs (from v0.62)
+![The owner's page: Library](screenshots/v0.62/manage-library.png)
+## The owner's page: how many people play what, over time; the numbers here are made up (from v0.62)
+![The owner's page: Over time](screenshots/v0.62/manage-over-time.png)
 ## Debugger (from v0.31)
 ![Debugger](screenshots/v0.31/play-debugger.png)
 ## Bot panel (from v0.29)
@@ -166,6 +172,8 @@ Welcome to the **Card Game Engine (CGE)**! This guide will help you navigate the
 - **My games**: every game you `Save & play` is kept in this browser: the last 20, plus any you pin. Each has `Play` and `Edit`, and the `⋮` menu has `Pin (keep for good)`, `Rename`, `Download` and `Delete`. A downloaded game can be read back with `Import / export`.
 - **Game pictures**: when you play a game from My games, the table is pictured after the first deal, twice more during the game and at the end. The game's card shows these pictures and flips through them when you hover it. A game never played shows a drawing of its board.
 - **Install app**: an `Install app` button shows at the top of this page and, in a room on a phone, in the `⋮` menu, wherever the browser can install (Chrome, Edge) and on an iPhone or iPad. It puts CGE on the device with its own icon and opens it without the browser's bars. On an iPhone the button shows the steps: `Share`, then `Add to Home Screen`. Now and then the card at the end of a game offers it too; `Not now` puts that away. The app still needs the internet: games are played on the server.
+- **Send a note**: when the person who runs this app has it switched on, you find it here, in the builder and at the table: write what is broken, missing or good. It doesn't say who you are unless you write it.
+- **What we keep**: the link at the bottom of this page. It says what the server saves while the app is being tested (chats with the AI, the rules and look of games you make and play, counts and errors), for how long, and what stays in your browser.
 
 ### Inviting Friends
 
@@ -623,6 +631,7 @@ Click the check pill in the top bar (`All good`, or how many errors and warnings
     - Set Variable changing a pick of the very action that starts the rule
     - a Cards or Cell variable that is not one for the whole game
     - a button's Shown when / Available when reading a pick (it is always empty there)
+    - a key a game can't have (`F`, `Esc`, `Shift`...), or one that taps a cell outside the board
 - **Warnings**: things that are probably wrong:
     - a player with no cell only they can see, a hand hidden from its own owner, a board that isn't symmetric
     - a button with no rule, or a button that resets or decides the game but anyone can press at any time
@@ -632,6 +641,7 @@ Click the check pill in the top bar (`All good`, or how many errors and warnings
     - an action missing what it needs (e.g. Move Cards with no target cell), or several cells in a one-cell setting
     - card variable mistakes
     - Ready when or Always ask to confirm on an action that asks for no cards
+    - a key that never does its action, because an action before it has the same key and can always be done, or because it taps cells the action never takes from
     - a rule that reads a pick but isn't started by that pick's action (the pick is empty there; fine if a rule also stores into that variable)
     - an action that starts with a click on cards the same player may also move by hand: one click then means two things and the player gets a small menu each time; deny taking from those cells in Move Permissions unless both are wanted
     - a rule for each row of a table whose "when" never uses `row` (a Condition, a Variable trigger or a count of cards): when it comes true it is true for every row at once, so every row's steps run. Set the Variable trigger's For players to `row.Player`, or name the row in the condition. A start of the game or a card moved is left alone: there every row reacting together is the meaning
@@ -734,6 +744,12 @@ A player action is something a player does during the game: a button they press,
     - **Move up**, **Move down** and **Remove** change the order or drop the pick.
 - **Ready when**: a formula over the picks, e.g. `game.Taken.sum(c => c.Rank) = game.Played.first.Rank`. The action can only be done while it is true. Empty means ready as soon as every pick has its minimum.
 - **Always ask to confirm**: on, the player always presses the confirm button (named after the action).
+- **Add a key**: a key that does the action on a computer. Press the button, then the key you want: `Space`, `Enter`, an arrow, a letter or a digit (on a phone you choose it from a list). `F` and `Esc` are the play screen's own. A key does exactly what the player could do by hand at that moment, nothing more, and only while the action can be done.
+    - On a button, the key presses it. When the button asked for cards, the key presses its confirm button too.
+    - On an action that starts with a click or double click, the key taps the first card the action takes. **taps** says in which cells it looks, in that order: type numbers or a formula (`me.Hand`), or use the board button. So one action can have four arrows, each with its own cell, or four keys for four lanes.
+    - Two actions may have the same key: a press does the first one on the page that can be done at that moment. The box names the other action. In In Sync, `Space` can press **Ready** first and play your cards after.
+    - Players see the key on the button, or in the first cell it taps. Turn **Show the key on the table** off when the table already says it (arrow cards, letters you wrote yourself). A phone never shows keys, so everything must also work by tapping.
+    - An action for each row of a table can take its key from the row: press the `fx` button beside the key and write `{row.Key}`.
 
 How an action finishes:
 
@@ -1454,6 +1470,7 @@ Some actions ask you to pick cards first (see "Player Actions" in the builder pa
 - **Which one?**: when a card can start several things (two actions, or an action and a hand move), a small menu at the card asks which.
 - **Double click**: two quick clicks or taps on the same card start a double-click action. While exactly one card is picked, the double-click actions of that card also show as buttons in the dock.
 - **Done**: the action finishes by itself when its last pick is full (and every pick has its minimum), or when its Ready when holds. Otherwise a confirm button (named after the action) shows as soon as every pick has its minimum, and you press it. If the action always asks to confirm, you always press it.
+- **Keys**: on a computer, some games have keys. You see each one on its button or in the cell it taps, dimmed while it does nothing. Holding a key down counts as one press. Keys do nothing while you type or while a window is open.
 - **In the Library**: in Chkobba you click a card of your hand, then the table cards it takes; when they add up the capture happens by itself. Double click a hand card to throw it on the table. In Hearts, to pass, click 3 cards of your hand and press **Pass 3 cards**.
 
 ### Your Own Look

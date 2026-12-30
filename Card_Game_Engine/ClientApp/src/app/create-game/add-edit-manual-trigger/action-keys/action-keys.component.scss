@@ -1,0 +1,179 @@
+:host {
+  display: block;
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 8px;
+  padding: 10px 8px;
+  border-left: 3px solid var(--accent, currentColor);
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+.keys-title {
+  min-width: 52px;
+  font-weight: 600;
+}
+
+.key-set {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 6px 5px 8px;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 3%, transparent);
+}
+
+.key-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: 600 13px var(--font-body);
+  cursor: pointer;
+
+  app-key-cap {
+    font-size: 15px;
+  }
+
+  &:focus-visible,
+  &.waits {
+    outline: 2px solid var(--accent, currentColor);
+  }
+
+  &.waits {
+    padding: 0 12px;
+  }
+}
+
+.key-taps {
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.key-field {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 4px 0 8px;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 8px;
+
+  &:focus-within {
+    border-color: var(--accent, currentColor);
+  }
+
+  select {
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: inherit;
+    font: 600 14px var(--font-body);
+  }
+
+  option {
+    background: var(--surface-1);
+    color: var(--text);
+  }
+
+  input {
+    width: 90px;
+    min-width: 44px;
+    max-width: min(260px, 50vw);
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: inherit;
+    font: 500 14px var(--font-body);
+
+    // As wide as what is in it, where the browser can
+    @supports (field-sizing: content) {
+      width: auto;
+      field-sizing: content;
+    }
+  }
+}
+
+.key-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  opacity: 0.75;
+  cursor: pointer;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+}
+
+.key-shown {
+  margin-left: auto;
+}
+
+// A finger needs more room than a mouse
+@media (pointer: coarse) {
+  .key-field {
+    height: 42px;
+  }
+
+  .key-icon {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+.keys-note,
+.keys-refused,
+.keys-finding {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+}
+
+.keys-note {
+  opacity: 0.75;
+}
+
+.keys-refused {
+  color: var(--danger, #e57373);
+}
+
+.keys-finding {
+  padding: 6px 10px;
+  border-left: 3px solid var(--warning, #d9a441);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  line-height: 1.45;
+}

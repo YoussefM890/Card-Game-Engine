@@ -176,6 +176,19 @@ export interface OfferedCard {
   card: Card;
 }
 
+/** v0.62 (the backend KeyView): a key of this player's actions, and what it does as the game stands (none: nothing). */
+export interface KeyView {
+  key: string;
+  now?: { actionId: number, cell?: number | null, index?: number | null, twice: boolean, confirms: boolean } | null;
+}
+
+/** Keys written on a cell of the table; `off`: their action can't be done now. */
+export interface KeySign {
+  cell: number;
+  keys: string[];
+  off: boolean;
+}
+
 export class Game {
   grid: GridItem[];
   width?: number
@@ -208,6 +221,8 @@ export class Game {
   gameNumber?: number // v0.58: which game of this room it is: another number, a new game began (also by Restart)
   update?: number // v0.56: which update this is (EarlyMoves belong to one)
   refusals?: Refusal[] // v0.56: why some cards can't be played now
+  keys?: KeyView[] // v0.62: every key this player's actions have, also of those that can't be used now
+  keySigns?: KeySign[] // v0.62: the keys that stand on cells of the table
   picking?: PickingView | null // v0.38: what this player can pick now (null: the game has no action with picks)
   options?: AskField[] // v0.41: the game's options (asked at the start) with their chosen values
   variants?: { id: string; name: string; description?: string | null }[] // v0.43: the ways to play (the game itself first, id ""); empty: none

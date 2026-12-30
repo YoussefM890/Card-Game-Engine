@@ -1,0 +1,68 @@
+// What the owner's page and its parts share
+.btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--surface-3);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &.small {
+    height: 34px;
+    padding: 0 13px;
+    font-size: 13px;
+  }
+
+  &.bare {
+    border-color: transparent;
+    background: none;
+    padding: 0 8px;
+
+    &:hover:not(:disabled) {
+      background: var(--surface-2);
+    }
+  }
+
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+}
+
+@media (pointer: coarse) {
+  .btn, .btn.small {
+    min-width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.space {
+  flex: 1;
+}

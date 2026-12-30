@@ -442,6 +442,14 @@
 </mat-dialog-content>
 
 <mat-dialog-actions class="composer">
+  @if (aiOff()) {
+    <p class="ai-off" role="status"><mat-icon aria-hidden="true">pause_circle</mat-icon>
+      <span>Create with AI is switched off for now. "Use your own AI (copy &amp; paste)" still works: pick it below.</span></p>
+  }
+  @if (chat.isSaved) {
+    <!-- v0.62: before the first message and for as long as the chat goes on -->
+    <p class="saved-note"><mat-icon aria-hidden="true">info</mat-icon><span>{{ saved }} <a href="what-we-keep" target="_blank">What we keep</a></span></p>
+  }
   <div class="composer-row">
     <textarea #input (input)="autoGrow()" (keydown)="onKeydown($event)" [(ngModel)]="draft" [disabled]="chat.busy || !!toDescribe"
               aria-label="Describe your game, or answer the AI's questions. Enter sends, Shift+Enter starts a new line."
@@ -453,7 +461,7 @@
         <mat-icon>stop</mat-icon>
       </button>
     } @else {
-      <button (click)="send()" [disabled]="!draft.trim()" class="send-btn" color="accent" mat-mini-fab matTooltip="Send">
+      <button (click)="send()" [disabled]="!draft.trim() || aiOff() && !whatIf" class="send-btn" color="accent" mat-mini-fab matTooltip="Send">
         <mat-icon>send</mat-icon>
       </button>
     }

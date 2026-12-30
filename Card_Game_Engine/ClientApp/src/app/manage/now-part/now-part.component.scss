@@ -1,0 +1,31 @@
+.said {
+  margin: 4px 0 2px;
+  overflow-wrap: anywhere;
+}
+
+.say {
+  display: flex;
+  flex: 1 1 320px;
+  gap: var(--space-2);
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: var(--surface-0);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+  }
+}
+
+@media (pointer: coarse) {
+  // (16 px: an iPhone zooms into anything smaller)
+  .say input {
+    height: 44px;
+    font-size: 16px;
+  }
+}

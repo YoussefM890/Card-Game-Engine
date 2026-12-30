@@ -56,6 +56,70 @@ public class PlayerActionCheckTests
         Assert.False(Wrong(checks), string.Join("\n", checks.Select(c => c.Message)));
     }
 
+    // What the check says about the keys (v0.62) of the last action, after the action's name
+    private static string Keys(string keys, string start = "\"startsWith\": 1, \"picks\": [{\"variable\": 1, \"from\": [0, 1]}]", string before = "")
+    {
+        var checks = Check(before + $$"""{"id": -9, "name": "Last", "visibleTo": [-1], {{start}}, "keys": {{keys}}}""", Move("0", "2"));
+        const string name = "Player action \"Last\", key ";
+        Assert.All(checks.Where(c => c.Message.StartsWith(name)), c => Assert.StartsWith($"/manualTriggers/{(before == "" ? 0 : 1)}/keys", c.At));
+        return string.Join("; ", checks.Where(c => c.Message.StartsWith(name)).Select(c => $"{c.Severity} {c.Message[name.Length..]}"));
+    }
+
+    [Theory]
+    [InlineData("""[{"key": "Space"}, {"key": "Up", "taps": [1]}, {"key": "a", "taps": ["me.Hand"]}]""", "", "me.Hand")]
+    [InlineData("""[{"key": "Shift"}]""", "Error \"Shift\": a game can't have this key", null)]
+    [InlineData("""[{"key": "{row.Key}"}]""", "Error \"{row.Key}\": a game can't have this key", null)]
+    [InlineData("""[{"key": "f"}]""", "Error F: the play screen has this key for itself (full screen)", null)]
+    [InlineData("""[{"key": "K"}, {"key": "k"}]""", "Warning K: it is there twice", null)]
+    [InlineData("""[{"key": "Up", "taps": [7]}]""", "Error Up: it taps cell 7, outside the board", null)]
+    [InlineData("""[{"key": "Up", "taps": [2]}]""", "Warning Up: it taps cell 2, but the action only takes from cells 0, 1", null)]
+    [InlineData("""[{"key": "Up", "taps": [2, 1]}]""", "", null)]
+    public void A_key_must_be_one_and_tap_what_the_action_takes(string keys, string says, string? alsoAbout)
+    {
+        var found = Keys(keys);
+        if (alsoAbout != null) Assert.Contains(alsoAbout, found); // (this game has no variable Hand: a formula in "taps" is checked as every other)
+        else if (says == "") Assert.Equal("", found);
+        else Assert.StartsWith(says, found);
+    }
+
+    [Theory]
+    [InlineData("\"startsWith\": 0", true)] // a button that can always be pressed
+    [InlineData("\"availableWhen\": \"game.Round = 1\"", false)]
+    [InlineData("\"startsWith\": 1, \"picks\": [{\"variable\": 1}]", true)] // takes any card anywhere
+    [InlineData("\"startsWith\": 1, \"picks\": [{\"variable\": 1, \"from\": [0]}]", false)] // (a card in cell 1 is still this one's)
+    [InlineData("\"startsWith\": 1, \"picks\": [{\"variable\": 1, \"which\": \"this.Rank = 1\"}]", false)]
+    [InlineData("\"startsWith\": 1, \"picks\": [{\"variable\": 3}]", false)] // (a cell, where this one takes a card)
+    public void A_key_that_another_action_always_answers_is_told(string other, bool never)
+    {
+        var said = Keys("""[{"key": "Space"}]""", before: $$"""{"id": -1, "name": "Take", "visibleTo": [-1], {{other}}, "keys": [{"key": "Space"}]},""");
+        Assert.Equal(never, said.StartsWith("Warning Space: it never does this action. \"Take\" stands before it"));
+        Assert.Equal(never, said != "");
+    }
+
+    [Fact]
+    public void An_action_for_each_row_is_told_once_and_where_it_is_written()
+    {
+        var game = JsonSerializer.Deserialize<global::CreateGame>("""
+            {
+              "width": 2, "height": 1, "startingPosition": 0, "players": [{"id": -1, "role": "South"}],
+              "variables": [{"id": 1, "name": "Played", "type": 5, "scope": 0}],
+              "tables": [{"id": 1, "name": "Lanes", "columns": [{"name": "Key", "type": "text"}],
+                          "rows": [{"Key": "S"}, {"Key": "F"}, {"Key": "Shift"}]}],
+              "manualTriggers": [{"id": -1, "name": "First", "visibleTo": [-1]},
+                {"id": -2, "name": "Play", "visibleTo": [-1], "each": "Lanes", "startsWith": 1, "picks": [{"variable": 1, "from": [0]}],
+                 "keys": [{"key": "{row.Key}", "taps": [5]}]},
+                {"id": -3, "name": "Last", "visibleTo": [-1], "keys": [{"key": "Esc"}]}]
+            }
+            """, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+        var found = GameChecker.Check(game).Where(c => c.At?.EndsWith("/keys") == true).Select(c => $"{c.At} {c.Message.Split(": ")[0]}");
+        Assert.Equal(new[] { "1 Play S", "1 Play F", "1 Play F", "1 Play Shift", "1 Play Shift", "2 Last Esc" },
+            found.Select(f => f.Replace("/manualTriggers/", "").Replace("/keys Player action", "").Replace(", key", "").Replace("\"", "")));
+    }
+
+    [Fact]
+    public void The_cells_of_a_buttons_key_do_nothing() =>
+        Assert.StartsWith("Tip Up: it presses the button", Keys("""[{"key": "Up", "taps": [1]}]""", "\"startsWith\": 0"));
+
     [Fact]
     public void A_pick_needs_a_cards_or_cell_variable_of_its_own()
     {

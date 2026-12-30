@@ -1,0 +1,241 @@
+// What the parts with numbers share
+.head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+
+  // (upright on a phone the chips take a line of their own, and what stood after them stays beside the title)
+  @media (max-width: 559px) {
+    .chips {
+      order: 1;
+    }
+  }
+}
+
+h2, h3 {
+  margin: 0;
+  font-family: var(--font-display, inherit);
+}
+
+h2 {
+  font-size: 1.4rem;
+}
+
+h3 {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+section {
+  margin-top: var(--space-6);
+
+  > h3 {
+    margin-bottom: var(--space-2);
+  }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: var(--space-3) 0 0;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: var(--surface-1);
+  }
+
+  dt {
+    order: 2;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  dd {
+    order: 1;
+    margin: 0;
+    font-family: var(--font-display, inherit);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  small {
+    order: 3;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: 14px;
+  background: var(--warning-soft);
+  font-size: 14px;
+
+  > span:not(.space) {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: calc(100% - 40px);
+    overflow-wrap: anywhere;
+  }
+
+  > mat-icon {
+    flex: none;
+    color: var(--warning);
+  }
+}
+
+// (not "row": Bootstrap has one)
+.entry {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--surface-1);
+
+  > .text {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.tag {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  font-size: 12.5px;
+  font-weight: 600;
+
+  &.on {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+}
+
+.none {
+  margin: var(--space-2) 0 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 25px;
+  background: var(--surface-1);
+
+  button {
+    height: 34px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &.on {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+  }
+}
+
+@media (pointer: coarse) {
+  .chips button {
+    height: 44px;
+  }
+}
+
+.wide {
+  overflow-x: auto;
+  border-radius: 18px;
+  background: var(--surface-1);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+
+  th, td {
+    padding: 9px 14px;
+    border-top: 1px solid var(--border);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  th {
+    border: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  th:first-child, td:first-child {
+    text-align: left;
+  }
+
+  .title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 340px;
+
+    > :first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+mat-spinner {
+  margin: 10vh auto 0;
+}
+
+@media (max-width: 559px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    dd {
+      font-size: 1.6rem;
+    }
+  }
+
+  table th, table td {
+    padding: 9px 10px;
+  }
+
+  table .title {
+    max-width: 48vw;
+  }
+}

@@ -1,6 +1,6 @@
 <app-dialog-header title="Player actions"></app-dialog-header>
 
-<div [formGroup]="form">
+<div #room [formGroup]="form">
   <table [dataSource]="dataSource" class="mat-elevation-z8" formArrayName="manualTriggers" mat-table multiTemplateDataRows>
     <ng-container matColumnDef="name">
       <th *matHeaderCellDef mat-header-cell> Name</th>
@@ -124,7 +124,8 @@
 
     <!-- Under each action, the full width: the cards it asks for before its rules run -->
     <ng-container matColumnDef="picks">
-      <td *matCellDef="let element" [attr.colspan]="displayedColumns.length" class="picks-cell" mat-cell>
+      <td *matCellDef="let element; let r = dataIndex" [attr.colspan]="displayedColumns.length" class="picks-cell" mat-cell>
+        <div class="under">
         @if (picksOf(element).length === 0) {
           <div class="picks-empty">
             <button (click)="addPick(element)" mat-button type="button"
@@ -197,7 +198,7 @@
                   <!-- v0.50 (PO finding 23): a formula field like every other cells box (row.Hand, me.Hand, 8, 9) -->
                   <input appFormulaInk formControlName="from" inkTakes="cells" matInput placeholder="Any cell"
                          title="Cell numbers, Cell or Cards variables, or a formula (row.Hand, me.Hand), separated by commas. Empty = any cell.">
-                  <button (click)="openPickCells(pick, $event)" mat-icon-button matSuffix title="Choose on the board"
+                  <button (click)="openCells(pick.get('from'), $event)" mat-icon-button matSuffix title="Choose on the board"
                           type="button">
                     <mat-icon>grid_on</mat-icon>
                   </button>
@@ -275,6 +276,11 @@
             </div>
           </div>
         }
+        <!-- v0.62: the keys that do it on a computer -->
+        <app-action-keys (pickCells)="openCells($event.box, $event.event)" [action]="element" [actions]="manualTriggersArray"
+                         [attr.data-focus]="'/manualTriggers/' + r + '/keys'" [class.quiet]="element.get('keys').length === 0"
+                         [findings]="keyFindings()[r] ?? []"></app-action-keys>
+        </div>
       </td>
     </ng-container>
 

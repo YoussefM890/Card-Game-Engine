@@ -35,17 +35,18 @@
         <mat-icon>collections_bookmark</mat-icon>
         <span class="hide-mobile">Library</span>
       </button>
-      @if (library.canAdd()) {
-        <button (click)="addToLibrary()" aria-label="Add this game to the library" class="bar-btn dev-only" matTooltip="Add this game to the library (development server only)">
+      @if (owner.signedIn()) {
+        <button (click)="addToLibrary()" aria-label="Put this game in the Library" class="bar-btn owner-only" matTooltip="Put this game in the Library: update one, or add it (only you see this)">
           <mat-icon>library_add</mat-icon>
         </button>
       }
       <button (click)="onSubmit()" class="bar-btn primary" matTooltip="Send this game to the table and play it">
         <mat-icon>save</mat-icon>
-        <span>Save &amp; play</span>
+        <span class="save-text"><span class="save-word">Save &amp; </span>play</span>
       </button>
     </div>
   </app-nav>
+  <app-games-note/>
 
   <div class="builder-body">
     <nav aria-label="Game sections" class="sections">

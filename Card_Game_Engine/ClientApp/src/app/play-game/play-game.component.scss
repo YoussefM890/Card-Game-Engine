@@ -179,6 +179,17 @@
   gap: 8px;
 }
 
+// v0.62: keys on the table; dimmed while they do nothing (not for the blink between two steps of a timer)
+.key-sign {
+  gap: 4px;
+  transition: opacity 0.25s;
+
+  &.off {
+    opacity: 0.4;
+    transition-delay: 0.25s;
+  }
+}
+
 .dock-btn {
   height: 42px;
   display: inline-flex;
@@ -197,6 +208,12 @@
     font-size: 18px;
     width: 18px;
     height: 18px;
+  }
+
+  // v0.62: the key that presses it
+  app-key-cap {
+    margin-right: -6px;
+    font-size: 11px;
   }
 
   &:hover:not(:disabled) {

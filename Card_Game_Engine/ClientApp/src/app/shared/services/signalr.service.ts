@@ -29,7 +29,8 @@ import {emptyPermissions} from "../../create-game/namespace/classes/move-permiss
 import {EarlyMoves} from "../../play-game/namespace/classes/early-move";
 import {BotModeEnum, BotPanel} from "../../play-game/namespace/classes/moves";
 import {DebugModeEnum, DebugView} from "../../play-game/namespace/classes/debug";
-import {MyGamesService, MyGameSource} from "./my-games.service";
+import {LibraryLink, MyGamesService, MyGameSource} from "./my-games.service";
+import {AppState, AppStateService} from "./app-state.service";
 import {applyGameToForm, parseGameJson} from "../../create-game/import-rules/game-json";
 import {apart, keptParts, rememberedInTab, rememberForTab} from "../files/kept-parts";
 import {filterDictBySize} from "../functions/global";
@@ -47,6 +48,8 @@ export interface RoomGame {
   /** The My games entry it is (Play/Edit there), or where a new entry would come from. */
   entryId?: string;
   source?: MyGameSource;
+  /** v0.62: the Library game it is, so its owner can put it back changed. */
+  library?: LibraryLink;
   /** Save & play keeps it in My games (not when just playing a library game). */
   remember?: boolean;
 }
@@ -76,6 +79,7 @@ export class SignalRService {
   private router = inject(Router);
   private snackbar = inject(MatSnackBar);
   private sound = inject(SoundService);
+  private app = inject(AppStateService);
   private gameFiles = inject(GameFilesService);
   private myGames = inject(MyGamesService);
   private variants = inject(GameVariantsService);
@@ -188,6 +192,11 @@ export class SignalRService {
     return await this.hubConnection.invoke('HowToPlay') ?? null;
   }
 
+  /** v0.62: a key of the game was pressed; the server says what it does now (nothing, when it can't be used). */
+  public pressKey(key: string): Promise<void> {
+    return this.hubConnection.invoke('PressKey', key);
+  }
+
   public confirmPicks(): Promise<void> {
     return this.hubConnection.invoke('ConfirmPicks');
   }
@@ -265,6 +274,7 @@ export class SignalRService {
     this.receiveAlertListener();
     this.receiveUsersListener();
     this.receiveRoomStateListener();
+    this.hubConnection.on('ReceiveAppState', (state: AppState) => this.app.state.set(state));
     this.hubConnection.on('ReceiveBotPanel', (panel: BotPanel) => this.botPanelSubject.next(panel));
     this.hubConnection.on('ReceiveGameNotes', (notes: GameNote[]) => this.gameNotes.set(notes ?? []));
     this.hubConnection.on('ReceiveDebug', (view: DebugView) =>
@@ -383,7 +393,13 @@ export class SignalRService {
   }
 
   // Emitters
+  /** v0.62: the owner stopped new rooms for a moment (the server refuses them too). */
+  private checkRooms() {
+    if (!this.app.state().rooms) throw new Error('no new rooms can be made for a moment. Try again in a few minutes.');
+  }
+
   public createRoom = async () => {
+    this.checkRooms();
     rememberForTab({});
     this.pendingGame = null;
     this.myGames.startNew('built');
@@ -402,6 +418,7 @@ export class SignalRService {
 
   /** Creates a room with a game already in it: to the lobby (Play) or into the builder (Edit, Start from). */
   public createRoomWith = async (roomGame: RoomGame) => {
+    this.checkRooms();
     rememberForTab({});
     this.pendingGame = roomGame;
     await this.whenConnected();
@@ -423,7 +440,7 @@ export class SignalRService {
    */
   public openGameInRoom(pending: RoomGame) {
     applyGameToForm(this.createGameForm, this.fb, parseGameJson(JSON.stringify(pending.game)));
-    if (pending.entryId) this.myGames.continueEntry(pending.entryId); else this.myGames.startNew(pending.source ?? 'import');
+    if (pending.entryId) this.myGames.continueEntry(pending.entryId); else this.myGames.startNew(pending.source ?? 'import', pending.library);
     this.rememberGame = pending.remember !== false;
     if (pending.play) {
       this.saveAndPlay();
@@ -451,6 +468,8 @@ export class SignalRService {
     // v0.49: the server may refuse the game (a name written alone where a variable and a column share the name): then the
     // builder opens (from Home too), its alert says why and Checks lists every place
     // (the table has no use for what this version doesn't know of the file: it stays in this browser)
+    const origin = await this.myGames.origin(!this.rememberGame).catch(() => null);
+    if (origin) void this.tell('GameFrom', origin);
     if (await this.createGame(apart(this.createGameForm, form).game)) {
       if (!this.router.url.startsWith('/create')) this.router.navigate(['/create']);
       return;
@@ -579,6 +598,12 @@ export class SignalRService {
     this.hubConnection.invoke('UnassignPlayerFromUser', userId);
   }
 
+  /** Tells the server something nobody waits for (v0.62, the owner's numbers): without a connection it is simply not told. */
+  public tell(method: string, ...what: unknown[]): Promise<boolean> {
+    if (this.hubConnection?.state !== signalR.HubConnectionState.Connected) return Promise.resolve(false);
+    return this.hubConnection.invoke(method, ...what).then(() => true, () => false);
+  }
+
   private resetRoom() {
     rememberForTab({});
     this.router.navigate(['/home']);
@@ -610,6 +635,8 @@ export class SignalRService {
         this.resetRoom()
       } else if (userInfo.isRoomOwner && this.placePendingGame()) {
         // A room made for a library or My games game: placePendingGame went to the builder or the lobby.
+      } else if (/^\/(manage|what-we-keep)\b/.test(location.pathname)) {
+        // The owner's page, or what the server keeps, beside a room that stays open. (Not router.url: right after a reload the page is still on its way.)
       } else if (!this.router.url.startsWith('/create') && !this.router.url.startsWith('/play')) {
         // Entering a room (or coming back to it after a reload); someone already in it stays where they are.
         userInfo.isRoomOwner && !userInfo.hasGame ? this.router.navigate(['/create']) : this.router.navigate(['/play']);

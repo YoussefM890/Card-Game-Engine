@@ -13,11 +13,13 @@ import {MarkdownModule} from "ngx-markdown";
 import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/dialog-header.component";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {MyGamesService} from "../../shared/services/my-games.service";
+import {AppStateService} from "../../shared/services/app-state.service";
 import {AiChatService, AiMessage, AiProvider, OWN_AI} from "./ai-chat.service";
 import {RequestParts, changesOnly, extractBrief, gameWordsIn, GameWords, hasPersonBlock, holdsGame, newestGameWords, sameFindings, variantNameIn, wasCut, withoutBrief, wordsForPerson} from "./ai-context";
 import {AiWayService} from "./ai-way.service";
 import {BOARD_STAYS, CHANGE_FIX_ENDING, WAY_FIX_ENDING, WAY_FIX_LEAD, WAY_LEAD, WayWork, withIds, MAX_FIXES, endsAsking, boardHow} from "./ai-way";
 import {LibraryService} from "../../shared/services/library.service";
+import {OwnerService} from "../../shared/services/owner.service";
 import {AiGameService, GameProof} from "./ai-game.service";
 import {applyGameToForm, extractJsonBlock, parseGameJson, withoutEmptySteps} from "../import-rules/game-json";
 import {apart} from "../../shared/files/kept-parts";
@@ -29,6 +31,7 @@ import {GameVariantsService} from "../../shared/services/game-variants.service";
 import {CatalogService, dropDefaultParameters} from "../../shared/services/catalog.service";
 import {CheckSeverityEnum, checksForAi, GameCheck, GameCheckService} from "../../shared/services/game-check.service";
 import {GameChecksComponent} from "../../shared/components/game-checks/game-checks.component";
+import {CHAT_IS_SAVED} from "../../shared/keep-words";
 import {aiFormat, codeGames, codeOf, isCodeReply, markCode, unmarkCode} from "./ai-code";
 import {CODE_ENDING_CHANGE, CODE_ENDING_WAY, CODE_WAY_LEAD, codeFor, jsonInstead} from "./ai-way";
 import {settledForm} from "./ai-way";
@@ -118,6 +121,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
   private variants = inject(GameVariantsService);
   private ways = inject(AiWayService);
   private library = inject(LibraryService);
+  private owner = inject(OwnerService);
 
   /** The ready-made decks are read: games in the chat can be read (one may name a deck). */
   ready = false;
@@ -149,7 +153,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
 
   /** The app runs from its source (the owner's own server): a few choices show that players never see. */
   get devServer(): boolean {
-    return this.library.canAdd();
+    return this.owner.local();
   }
 
   /**
@@ -168,6 +172,10 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
   pasteDrafts = new Map<AiMessage, string>();
   copied: AiMessage | null = null;
   readonly OWN_AI = OWN_AI;
+  private app = inject(AppStateService);
+  /** v0.62: the owner switched the AIs off for a while. */
+  aiOff = () => !this.app.state().ai && !this.chat.usingOwnAi;
+  readonly saved = CHAT_IS_SAVED;
   openJson = new Set<AiMessage>();
   loadErrors = new Map<AiMessage, string>();
 
@@ -237,7 +245,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
   /** @param app v0.54: the app writes this turn itself (never drawn); the line its answer shows while the AI works. */
   async send(text = this.draft, phase: 'gathering' | 'generating' = 'gathering', parts: RequestParts = {}, described = false,
              app?: string, settled = false) {
-    if (!text.trim() || this.chat.busy || this.preparing) return;
+    if (!text.trim() || this.chat.busy || this.preparing || this.aiOff() && !this.whatIf) return;
     // v0.46: the AI asked about the game's facts or its "what if" cases: this is the answer
     if (this.whatIf && !settled) {
       this.draft = '';
@@ -634,7 +642,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
   private openOnPage(how: 'board' | 'board-changed') {
     const choice = this.whatIf!.choice!;
     applyGameToForm(this.signalr.createGameForm, this.fb, this.aiGame.read(JSON.stringify(boardOnly(choice.boards[choice.at]))));
-    this.myGames.startNew('ai');
+    this.startNew();
     choice.editing = true;
     this.dialogRef.close(how);
   }
@@ -961,7 +969,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
         baseName: '',
       };
       applyGameToForm(this.signalr.createGameForm, this.fb, file);
-      if (!from.fromBuilder) this.myGames.startNew('ai');
+      if (!from.fromBuilder) this.startNew(); else this.myGames.comesFrom(this.chat.number.saved);
       this.chat.loadedReply = this.newestGameMessage();
       this.chat.about = 'this';
       this.added.add(message);
@@ -1457,13 +1465,19 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
       if (same && !base?.variantOpen && made?.kind === 'change' && work?.format === 'code' && Array.isArray(made.file?.variants)
         && (work.start?.width !== made.full?.width || work.start?.height !== made.full?.height || JSON.stringify(work.start?.grid) !== JSON.stringify(made.full?.grid)))
         this.signalr.createGameForm.get('variants')?.setValue(made.file.variants);
-      if (!same) this.myGames.startNew('ai'); // a new AI game is a new entry in My games
+      if (!same) this.startNew(); else this.myGames.comesFrom(this.chat.number.saved);
       this.chat.loadedReply = message;
       this.chat.about = 'this';
       this.dialogRef.close('loaded');
     } catch (e: any) {
       this.loadErrors.set(message, e?.message ?? String(e));
     }
+  }
+
+  /** A new AI game is a new entry in My games. */
+  private startNew() {
+    this.myGames.startNew('ai');
+    this.myGames.comesFrom(this.chat.number.saved);
   }
 
   /**

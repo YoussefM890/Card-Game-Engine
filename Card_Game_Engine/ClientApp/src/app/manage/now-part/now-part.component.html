@@ -1,0 +1,95 @@
+<div class="head">
+  <h2>Now</h2>
+  @if (all(); as it) { <span class="hint">{{ counted(it.file.since) }}</span> }
+</div>
+
+@if (failed(); as why) {
+  <p class="note"><mat-icon aria-hidden="true">warning_amber</mat-icon><span>{{ why }}</span></p>
+}
+@if (all(); as it) {
+  <app-stats-file [file]="it.file"/>
+  <dl class="tiles">
+    <div><dd>{{ it.now.people }}</dd><dt>{{ it.now.people === 1 ? 'person' : 'people' }} here</dt></div>
+    <div><dd>{{ it.now.rooms }}</dd><dt>open {{ it.now.rooms === 1 ? 'room' : 'rooms' }}</dt></div>
+    <div><dd>{{ it.now.playing }}</dd><dt>{{ it.now.playing === 1 ? 'game' : 'games' }} being played</dt></div>
+    <div><dd>{{ it.now.building }}</dd><dt>in the builder</dt></div>
+    <div><dd>{{ it.now.chats }}</dd><dt>{{ it.now.chats === 1 ? 'AI is' : 'AIs are' }} answering</dt></div>
+  </dl>
+  @if (it.today.people; as today) {
+    <p class="none">Today: {{ count(today.people, 'person', 'people') }} ({{ today.new }} new) in {{ count(today.visits, 'visit') }},
+      {{ count(it.today.rooms, 'room') }} made, {{ count(it.today.games, 'game') }} started. You on this page aren't counted.</p>
+  }
+
+  @if (it.problems) {
+    <p class="note"><mat-icon aria-hidden="true">bug_report</mat-icon><span>{{ count(it.problems, 'error') }} to look at.</span><span class="space"></span>
+      <a class="btn small" routerLink="/manage/errors">Show</a></p>
+  }
+  @if (it.notes) {
+    <p class="note"><mat-icon aria-hidden="true">rate_review</mat-icon><span>{{ count(it.notes, 'new note') }} to read.</span><span class="space"></span>
+      <a class="btn small" routerLink="/manage/notes">Show</a></p>
+  }
+
+  <section>
+    <h3>Switches</h3>
+    <div class="entry">
+      <div class="text">
+        <h3>Message to everyone</h3>
+        @if (it.state.message; as message) {
+          <p class="said">“{{ message }}”</p>
+          <span class="hint">On every screen until you take it away or the server starts again.</span>
+        } @else {
+          <span class="hint">Shown on every screen, for example before a new version.</span>
+        }
+      </div>
+      @if (it.state.message) {
+        <button (click)="say('')" [disabled]="busy()" class="btn small" type="button">Take it away</button>
+      } @else {
+        <form (ngSubmit)="say(message())" class="say">
+          <input [ngModel]="message()" (ngModelChange)="message.set($event)" aria-label="Message to everyone" autocomplete="off" maxlength="300" name="message"
+                 placeholder="A new version comes in 5 minutes." type="text">
+          <button [disabled]="busy() || !message().trim()" class="btn small" type="submit">Show it</button>
+        </form>
+      }
+    </div>
+    <div class="entry">
+      <div class="text"><h3>Create with AI</h3><span class="hint">Off: Claude and Gemini don't answer here. “Use your own AI” (copy and paste) still works. It stays off until you switch it on.</span></div>
+      <mat-slide-toggle (change)="turn('ai', $event.checked)" [checked]="it.state.ai" [disabled]="busy()" aria-label="Create with AI"></mat-slide-toggle>
+    </div>
+    <div class="entry">
+      <div class="text"><h3>Save AI chats</h3><span class="hint">The chat tells people so before they write. Off: nothing of a chat is kept from then on. It stays as you leave it.</span></div>
+      <mat-slide-toggle (change)="turn('save-chats', $event.checked)" [checked]="it.state.savesChats" [disabled]="busy()" aria-label="Save AI chats"></mat-slide-toggle>
+    </div>
+    <div class="entry">
+      <div class="text"><h3>Send a note</h3><span class="hint">On: everybody has a button to write to you, on the first page, in the builder and at the table. It stays as you leave it.</span></div>
+      <mat-slide-toggle (change)="turn('take-notes', $event.checked)" [checked]="it.state.notes" [disabled]="busy()" aria-label="Send a note"></mat-slide-toggle>
+    </div>
+    <div class="entry">
+      <div class="text"><h3>New rooms</h3><span class="hint">Off: nobody can open a room, open ones go on. On again by itself when the server starts again.</span></div>
+      <mat-slide-toggle (change)="turn('new-rooms', $event.checked)" [checked]="it.state.rooms" [disabled]="busy()" aria-label="New rooms"></mat-slide-toggle>
+    </div>
+  </section>
+
+  <section>
+    <h3>Open rooms</h3>
+    @for (room of it.rooms; track room.number) {
+      <article class="entry">
+        <div class="text">
+          <h3>{{ room.title ?? 'No game yet' }}</h3>
+          <div class="meta">
+            @if (room.way) { <span>{{ room.way }}</span> }
+            <span>{{ count(room.people, 'person', 'people') }}</span>
+            @if (room.bots) { <span>{{ count(room.bots, 'bot') }}</span> }
+            <span>{{ since(room) }}</span>
+            @if (room.games > 1) { <span>{{ room.games }} games so far</span> }
+          </div>
+        </div>
+        <span [class.on]="room.playing" class="tag">{{ state(room) }}</span>
+        <button (click)="close(room)" [disabled]="busy()" class="btn small" type="button">Close</button>
+      </article>
+    } @empty {
+      <p class="none">No room is open.</p>
+    }
+  </section>
+} @else if (!failed()) {
+  <mat-spinner diameter="36"></mat-spinner>
+}

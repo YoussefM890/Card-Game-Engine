@@ -822,7 +822,8 @@ public sealed partial class CodeWriter
             if (!GameNames.Derivable(name, identifier)) args.Add($"name={_values.Code.GetValueOrDefault($"{at}/name") ?? Str(name)}");
             if (id != -(b + 1) || _options.AllIds) args.Add($"id={id}");
             if (button["visibleTo"] is JsonArray { Count: > 0 }) args.Add($"shown_to={_values.Code.GetValueOrDefault($"{at}/visibleTo") ?? Literal(button["visibleTo"])}");
-            args.AddRange(Keywords(button, typeof(ManualTrigger), at, "id", "name", "description", "visibleTo", "picks", "available"));
+            args.AddRange(Keywords(button, typeof(ManualTrigger), at, "id", "name", "description", "visibleTo", "keys", "picks", "available"));
+            if (button["keys"] is JsonArray { Count: > 0 } keys) args.Add($"keys={KeysCode(keys, $"{at}/keys")}");
             if (button["picks"] is JsonArray { Count: > 0 } picks)
             {
                 var lines = Indexed(picks).Select(p => "        " + PickCode(p.Item, $"{at}/picks/{p.Index}") + ",");
@@ -831,6 +832,16 @@ public sealed partial class CodeWriter
 
             Line($"{identifier} = PlayerAction({string.Join(",\n    ", args)})");
         }
+    }
+
+    /// <summary>v0.62: "Space", ["Space", "Enter"], or with the cells each key taps {"Up": Up_arrow, "Left": Left_arrow}.</summary>
+    private string KeysCode(JsonArray keys, string at)
+    {
+        var all = Indexed(keys).Select(k => (
+            Key: _values.Code.GetValueOrDefault($"{at}/{k.Index}/key") ?? Str(Text(k.Item["key"]) ?? ""),
+            Taps: k.Item["taps"] is JsonArray { Count: > 0 } taps ? _values.Code.GetValueOrDefault($"{at}/{k.Index}/taps") ?? Literal(taps) : null)).ToList();
+        if (all.Any(k => k.Taps != null)) return "{" + string.Join(", ", all.Select(k => $"{k.Key}: {k.Taps ?? "None"}")) + "}";
+        return all.Count == 1 ? all[0].Key : $"[{string.Join(", ", all.Select(k => k.Key))}]";
     }
 
     private string PickCode(JsonObject pick, string at)

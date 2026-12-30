@@ -1,0 +1,104 @@
+.switch {
+  margin: var(--space-3) 0 var(--space-5);
+}
+
+.entry h3 a {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.facts {
+  margin: var(--space-3) 0;
+  font-size: 14px;
+}
+
+.talk {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    max-width: min(760px, 92%);
+    padding: 10px 14px;
+    border-radius: 18px;
+  }
+
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+}
+
+.person {
+  align-self: flex-end;
+  border-bottom-right-radius: 6px !important;
+  background: var(--accent-soft);
+}
+
+.ai {
+  align-self: flex-start;
+  border-bottom-left-radius: 6px !important;
+  background: var(--surface-1);
+
+  .meta {
+    align-items: center;
+    margin-top: 6px;
+  }
+}
+
+.talk .made, .talk .broke {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+  font-weight: 600;
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.broke {
+  color: var(--danger);
+}
+
+.link {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .link {
+    min-height: 44px;
+  }
+}
+
+pre {
+  max-height: 380px;
+  margin: 8px 0 0;
+  padding: var(--space-3);
+  border-radius: 12px;
+  overflow: auto;
+  background: var(--surface-0);
+  font-size: 12.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.more {
+  margin-top: var(--space-4);
+}

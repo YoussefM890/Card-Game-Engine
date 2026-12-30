@@ -2,7 +2,10 @@ import {EachRowComponent} from '../../_reusable-components/each-row/each-row.com
 import {SelectSearchDirective} from '../../shared/directives/select-search.directive';
 import {rowTableMark} from '../../shared/functions/row-table';
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
-import {Component, OnInit, inject, DestroyRef} from '@angular/core';
+import {Component, ElementRef, OnInit, afterNextRender, inject, DestroyRef, signal, viewChild} from '@angular/core';
+import {debounceTime, startWith} from "rxjs";
+import {GameCheckService} from "../../shared/services/game-check.service";
+import {MissingNameService} from "../../shared/services/missing-name.service";
 import {
   ActionStartEnum,
   ButtonBotsPressEnum,
@@ -47,6 +50,7 @@ import {compactActionFields} from "../import-rules/game-json";
 import {DraftPage, indexOfThing, unchangedSince} from "../namespace/classes/draft-page";
 import {blankButton, NAME_CREATORS} from "../namespace/classes/name-creators";
 import {MadeForYouComponent} from "../../shared/components/made-for-you/made-for-you.component";
+import {ActionKeysComponent, keyGroup} from "./action-keys/action-keys.component";
 
 export interface Data {
   manualTriggers: ManualTrigger[];
@@ -73,7 +77,7 @@ import {NamedThing} from "../../shared/services/game-variants.service";
 import {VariableNameComponent} from "../../shared/components/variable-name/variable-name.component";
 @Component({
   selector: 'app-add-edit-button',
-  imports: [SelectSearchDirective, UsedInComponent, VariableNameComponent, FormulaInkDirective, FormulaSwitchComponent, GoToNameDirective, MatTooltip, EachRowComponent, MadeForYouComponent,
+  imports: [SelectSearchDirective, UsedInComponent, VariableNameComponent, FormulaInkDirective, FormulaSwitchComponent, GoToNameDirective, MatTooltip, EachRowComponent, MadeForYouComponent, ActionKeysComponent,
     MatTable,
     ReactiveFormsModule,
     MatFormField,
@@ -139,6 +143,21 @@ export class AddEditManualTriggerComponent implements OnInit, DraftPage {
     this.uses.goToDefinition(thing);
   }
 
+  /**
+   * v0.62: how wide the page is without the table, which can be wider than the window: what stands under an action (picks, keys)
+   * keeps to it, so a narrow window shows it whole.
+   */
+  private readonly room = viewChild.required<ElementRef<HTMLElement>>('room');
+
+  constructor() {
+    afterNextRender(() => {
+      const page = this.room().nativeElement;
+      const watch = new ResizeObserver(() => page.style.setProperty('--room', page.clientWidth + 'px'));
+      watch.observe(page);
+      this.destroyRef.onDestroy(() => watch.disconnect());
+    });
+  }
+
   form: FormGroup;
   readonly maxTriggers = MAX_MANUAL_TRIGGERS;
   readonly whenUnavailable = ButtonWhenUnavailableEnum;
@@ -170,6 +189,26 @@ export class AddEditManualTriggerComponent implements OnInit, DraftPage {
     this.variables = [...(this.data.variables ?? [])];
     this.listenToPlayers()
     this.createForm();
+    this.form.valueChanges.pipe(startWith(null), debounceTime(500), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.checkKeys());
+  }
+
+  // ---- v0.62: what the engine's checks say about the keys, in place
+
+  private checker = inject(GameCheckService);
+  private names = inject(MissingNameService);
+  /** By the action's place on the page, asked again a moment after each change. */
+  readonly keyFindings = signal<string[][]>([]);
+  private asked = 0;
+
+  private async checkKeys() {
+    const now = ++this.asked, found: string[][] = [];
+    const game = this.manualTriggersArray.controls.some(action => action.get('keys')!.value.length > 0) && this.names.host?.game();
+    for (const {at, message, safe} of game ? await this.checker.check(game) : []) {
+      const action = /^\/manualTriggers\/(\d+)\/keys/.exec(at ?? '');
+      // (which action it is needn't be said here)
+      if (action && !safe) (found[Number(action[1])] ??= []).push(message.replace(/^Player action ".*?", key /, 'Key '));
+    }
+    if (now === this.asked) this.keyFindings.set(found); // (else changed again meanwhile: a newer answer is on its way)
   }
 
   listenToPlayers() {
@@ -194,7 +233,7 @@ export class AddEditManualTriggerComponent implements OnInit, DraftPage {
    * New and duplicated actions need an id and a name (loaded ones are taken as they come, as before).
    */
   private createActionGroup(t: any, required = false): FormGroup {
-    const {startsWith, picks, readyWhen, alwaysConfirm, ...rest} = t ?? {};
+    const {startsWith, picks, readyWhen, alwaysConfirm, keys, hideKeys, ...rest} = t ?? {};
     const group: Record<string, any> = {};
     Object.keys(rest).forEach(key => group[key] = [rest[key]]);
     Object.assign(group, {
@@ -210,6 +249,8 @@ export class AddEditManualTriggerComponent implements OnInit, DraftPage {
       picks: this.fb.array((Array.isArray(picks) ? picks : []).map(p => this.createPickGroup(p))),
       readyWhen: [readyWhen ?? ''],
       alwaysConfirm: [alwaysConfirm === true],
+      keys: this.fb.array((Array.isArray(keys) ? keys : []).map(key => keyGroup(this.fb, key))),
+      showKeys: [hideKeys !== true],
     });
     return this.fb.group(group);
   }
@@ -503,11 +544,10 @@ export class AddEditManualTriggerComponent implements OnInit, DraftPage {
     return null;
   }
 
-  /** Opens the board to choose a pick's cells; choosing replaces the text. */
-  openPickCells(pick: AbstractControl, event: Event) {
+  /** Opens the board to choose the cells of a box (where a pick is from, what a key taps); choosing replaces the text. */
+  openCells(from: AbstractControl, event: Event) {
     event.preventDefault();
     event.stopPropagation();
-    const from = pick.get('from');
     this.dialog.open(PositionsSelectorModalComponent, {
       data: {positions: CsvToIntSet(String(from.value ?? ''))}
     }).afterClosed().subscribe((cells?: string) => {
@@ -523,9 +563,12 @@ export class AddEditManualTriggerComponent implements OnInit, DraftPage {
    * something (see compactActionFields), and a pick's cells as numbers.
    */
   private actionValue(value: any): any {
-    const {startsWith, picks, readyWhen, alwaysConfirm, ...rest} = value;
+    const {startsWith, picks, readyWhen, alwaysConfirm, keys, showKeys, ...rest} = value;
+    const button = Number(startsWith) === ActionStartEnum.Button;
     const action = {
-      startsWith, readyWhen, alwaysConfirm,
+      startsWith, readyWhen, alwaysConfirm, hideKeys: !showKeys && !button,
+      // (a button is pressed: its key taps nothing)
+      keys: (keys ?? []).map((k: any) => ({key: k.key, taps: button ? [] : listParts(k.taps)})),
       picks: (picks ?? []).map((p: any) => ({...p, from: this.parseFrom(String(p.from ?? ''))})),
     };
     return {...rest, ...compactActionFields(action, this.variables)};

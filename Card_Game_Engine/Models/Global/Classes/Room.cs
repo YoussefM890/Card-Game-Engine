@@ -1411,7 +1411,7 @@ public class Room
                 Id = t.Id, Name = t.Name, Description = t.Description, VisibleTo = WorkedOut(t, playerId),
                 AvailableWhen = t.AvailableWhen, ShownWhen = t.ShownWhen, WhenUnavailable = t.WhenUnavailable,
                 BotsPress = t.BotsPress, StartsWith = t.StartsWith, Picks = WorkedOutPicks(t, playerId), ReadyWhen = t.ReadyWhen,
-                AlwaysConfirm = t.AlwaysConfirm,
+                AlwaysConfirm = t.AlwaysConfirm, Keys = Card_Game_Engine.Engine.Picks.KeyNames.Usable(t.Keys), HideKeys = t.HideKeys,
                 Available = IsManualTriggerAvailable(t, playerId),
             })
             .Where(t => t.Available == true || t.WhenUnavailable != ButtonWhenUnavailableEnum.Hide)

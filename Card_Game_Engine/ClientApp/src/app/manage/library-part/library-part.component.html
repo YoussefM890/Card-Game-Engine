@@ -1,0 +1,115 @@
+<div class="head">
+  <h2>Library</h2>
+  @if (!owned.loading() && !owned.loadError()) {
+    <span class="hint">{{ owned.games().length }} games, {{ forEveryone }} for everyone</span>
+  }
+  <span class="space"></span>
+  <button (click)="downloadEverything()" [disabled]="downloading() || owned.loading()" class="btn" type="button">
+    <mat-icon aria-hidden="true">archive</mat-icon>{{ downloading() ? 'One moment…' : 'Download everything' }}
+  </button>
+  <button (click)="file.click()" [disabled]="!!owned.closed()" class="btn" type="button"><mat-icon aria-hidden="true">upload_file</mat-icon>Add from a file</button>
+  <input #file (change)="addFiles($event)" accept=".json,.zip,application/json,application/zip" hidden multiple type="file">
+</div>
+<p class="hint about">
+  A change is there for everyone at once. A room that is already open keeps its game. To add a game you make in the builder, press
+  <mat-icon aria-label="Put this game in the Library">library_add</mat-icon> at its top.
+  @if (owned.lastCopy(); as copy) { Last copy on the server: {{ whenText(copy) }}. }
+  @if (owned.downloads().last; as last) { Last download of everything: {{ whenText(last) }}. }
+  @if (owned.wrongTries(); as wrong) { <b>{{ wrong }} wrong {{ wrong === 1 ? 'password' : 'passwords' }} since the app was started.</b> }
+</p>
+
+@if (owned.closed(); as why) {
+  <p class="note"><mat-icon aria-hidden="true">lock</mat-icon><span>Nothing can be changed here now. {{ why }}</span></p>
+}
+@if (owned.notice(); as text) {
+  <p class="note">
+    <mat-icon aria-hidden="true">info</mat-icon><span>{{ text }}</span><span class="space"></span>
+    <button (click)="owned.noticeRead()" class="btn small" type="button">OK</button>
+  </p>
+}
+@if (owned.downloads().remind) {
+  <p class="note">
+    <mat-icon aria-hidden="true">archive</mat-icon>
+    <span>{{ remind }} With such a file you can bring the Library back if the server ever loses it.</span><span class="space"></span>
+    <button (click)="downloadEverything()" [disabled]="downloading()" class="btn small" type="button">Download everything</button>
+  </p>
+}
+@if (inRoom) {
+  <p class="note plain"><mat-icon aria-hidden="true">meeting_room</mat-icon><span>You have a room open. Play and Change open the game in that room.</span></p>
+}
+
+@if (owned.loadError(); as why) {
+  <p class="note"><mat-icon aria-hidden="true">warning_amber</mat-icon><span>{{ why }}</span><span class="space"></span>
+    <button (click)="owned.load()" class="btn small" type="button">Try again</button></p>
+} @else if (owned.loading()) {
+  <mat-spinner class="wait" diameter="36"></mat-spinner>
+}
+
+@for (game of owned.games(); track game.id) {
+  @let now = currentOf(game);
+  @let problem = owned.problems()?.[game.id];
+  <article [class.open]="open() === game.id" class="game">
+    <div class="line">
+      <app-game-thumb [class.off]="problem" [pictures]="pictures(now)"></app-game-thumb>
+      <div class="text">
+        <h3>{{ now.title }}</h3>
+        <div class="meta">
+          <span>{{ players(now) }}</span>
+          @if (problem) {
+            <span class="broken"><mat-icon aria-hidden="true">warning_amber</mat-icon>May not work any more</span>
+          } @else {
+            <span class="made">v{{ now.app }}@if (owned.problems()) {<mat-icon aria-label="works with this version">check</mat-icon>}</span>
+          }
+          <span>{{ origin(game) }}</span>
+          @if (problem) { <span class="why">{{ problem }}</span> }
+        </div>
+      </div>
+      <app-who-sees (picked)="show(game, $event)" [disabled]="!!busy() || !!owned.closed()" [everyone]="game.everyone"></app-who-sees>
+      <div class="acts">
+        <button (click)="openGame(game, now, true)" [disabled]="!!busy()" class="btn small" type="button"><mat-icon aria-hidden="true">play_arrow</mat-icon>Play</button>
+        <button (click)="openGame(game, now, false)" [disabled]="!!busy()" class="btn small" type="button"><mat-icon aria-hidden="true">edit</mat-icon>Change</button>
+        <button (click)="open.set(open() === game.id ? null : game.id)" [attr.aria-expanded]="open() === game.id" [attr.aria-label]="'Versions of ' + now.title"
+                class="btn small bare" title="Its versions" type="button">
+          <mat-icon aria-hidden="true">{{ open() === game.id ? 'expand_less' : 'history' }}</mat-icon>
+        </button>
+        <button [attr.aria-label]="'More for ' + now.title" [matMenuTriggerFor]="more" class="btn small bare" title="More" type="button"><mat-icon aria-hidden="true">more_vert</mat-icon></button>
+        <mat-menu #more="matMenu" xPosition="before">
+          <button (click)="words(game)" [disabled]="!!owned.closed()" mat-menu-item><mat-icon>title</mat-icon>Title and description</button>
+          <button (click)="download(game)" mat-menu-item><mat-icon>download</mat-icon>Download as a file</button>
+          <button (click)="remove(game)" [disabled]="game.everyone || !!owned.closed()" mat-menu-item>
+            <mat-icon>delete_forever</mat-icon>{{ game.everyone ? 'Delete for good (first set it to Only me)' : 'Delete for good' }}
+          </button>
+        </mat-menu>
+      </div>
+    </div>
+
+    @if (game.offered) {
+      <div class="note inside">
+        <mat-icon aria-hidden="true">new_releases</mat-icon>
+        <span>The app brought a newer {{ now.title }} with v{{ offeredApp(game) }}. Yours stays until you choose.</span>
+        <span class="space"></span>
+        <button (click)="useNew(game)" [disabled]="!!busy() || !!owned.closed()" class="btn small" type="button">Use the new one</button>
+        <button (click)="keepMine(game)" [disabled]="!!busy() || !!owned.closed()" class="btn small bare" type="button">Keep mine</button>
+      </div>
+    }
+
+    @if (open() === game.id) {
+      <ol class="versions">
+        @for (version of game.versions; track version.number) {
+          <li>
+            <span>{{ whenLine(version.at) }}</span>
+            <span class="what">{{ versionText(version) }}</span>
+            @if (version.number === game.current) {
+              <span class="now"><mat-icon aria-hidden="true">check_circle</mat-icon>In the Library now</span>
+            } @else {
+              <span class="acts">
+                <button (click)="openGame(game, version, true)" [disabled]="!!busy()" class="btn small bare" type="button">Play</button>
+                <button (click)="putBack(game, version)" [disabled]="!!busy() || !!owned.closed()" class="btn small" type="button"><mat-icon aria-hidden="true">undo</mat-icon>Put back</button>
+              </span>
+            }
+          </li>
+        }
+      </ol>
+    }
+  </article>
+}

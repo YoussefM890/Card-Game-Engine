@@ -1,4 +1,4 @@
-import {takeFileData} from '../../shared/files/file-data';
+import {saysMoreThanTheGame, takeFileData} from '../../shared/files/file-data';
 import {partsLostText} from '../../shared/files/kept-parts';
 import {GameFilesService} from '../../shared/files/game-files.service';
 import {MatSnackBar} from '@angular/material/snack-bar';
@@ -99,7 +99,7 @@ export class ImportRulesComponent implements OnInit {
    * shows the game without them (it would hold millions of letters).
    */
   private async withoutBytes(text: string): Promise<string> {
-    if (!text.includes('"fileData"')) return text;
+    if (!saysMoreThanTheGame(text)) return text;
     try {
       const {game, problem} = await takeFileData(readGameJson(text));
       this.gameFiles.lookAgain();

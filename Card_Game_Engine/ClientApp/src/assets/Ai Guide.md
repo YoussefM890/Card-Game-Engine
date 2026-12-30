@@ -526,6 +526,15 @@ Its rule: Move Cards from `game.Chosen` to the pass cell.
   Otherwise the player presses a confirm button once every pick has its minimum (so a last pick with `max` 0
   and no `readyWhen` always ends with confirm). `"alwaysConfirm": true`: always the confirm button. Clicking a
   picked card takes it back.
+- `keys` (optional, buttons and player actions): keys that do it on a computer, for games of speed or direction or when
+  the user asks: `"keys": [{"key": "Space"}]`. A key is Space, Enter, Up, Down, Left, Right, a letter or a digit; F and Esc
+  are the play screen's. On a button it presses the button. On a click or double-click action it taps the first card the
+  action takes, and `taps` says in which cells it looks, in that order (numbers, or text such as `"me.Hand"`):
+  `"keys": [{"key": "Up", "taps": [8]}, {"key": "Left", "taps": [12]}]` steers with **one** action, never one action per key.
+  Two actions may have the same key: a press does the first in the list that can be done now (Space = Ready, then Space = play).
+  A key does only what a click could do, and a phone has none: the game must play fully without them. Players see each key on
+  the button or in the first cell it taps; `"hideKeys": true` leaves the ones in cells out when the table shows them already.
+  With `each`, a key can come from the row: `{"key": "{row.Key}"}`.
 - **One action with `"each": "Seats"`** when the cells differ (each seat picks from its own hand):
   `"visibleTo": ["row.Player"]`, `"from": ["row.Hand"]`. The seats' actions share the same variables, safely: each
   player picks on their own (several may be picking at once, nobody sees or disturbs another's picks) and an

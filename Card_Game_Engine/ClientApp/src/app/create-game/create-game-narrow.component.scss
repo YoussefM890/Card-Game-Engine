@@ -224,9 +224,16 @@
     gap: 6px;
   }
 
-  // (development server only)
-  .bar-btn.dev-only {
-    display: none;
+  // The app's owner has one button more: "Save & play" is only "Play" then, so they all fit
+  .builder-bar:has(.owner-only) {
+    .save-text {
+      display: inline-block;
+      text-transform: capitalize;
+    }
+
+    .save-word {
+      display: none;
+    }
   }
 }
 

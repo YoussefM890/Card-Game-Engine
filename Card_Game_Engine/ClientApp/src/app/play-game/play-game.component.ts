@@ -45,7 +45,10 @@ import {cardsOnTable} from "../shared/card-moves/pile";
 import {CardMotionPlayer, EarlyCard, nameBacks} from "./namespace/card-motion-player";
 import {speedFactor} from "../shared/card-moves/timing";
 import {DropTarget, TableDrag} from "./namespace/table-drag";
+import {EarlyInput} from "./namespace/early-input";
 import {MovingTaps, PressedCard} from "./namespace/moving-taps";
+import {GameKeys} from "./namespace/game-keys";
+import {KeyCapComponent} from "../shared/components/key-cap/key-cap.component";
 import {CardWay, EarlyMoves} from "./namespace/classes/early-move";
 import {SoundService} from "../shared/services/sound.service";
 import {GamePicturesService} from "../shared/services/game-pictures.service";
@@ -133,8 +136,6 @@ interface DragAct {
 const DOUBLE_TAP_MS = 450;
 /** A second tap this near the first (px) is on the same card, whatever lies there by now. */
 const SAME_SPOT = 14;
-/** A tap this short before the cards stop moving still counts, as soon as they do. */
-const EARLY_TAP_MS = 800;
 
 @Component({
   selector: 'app-play-game',
@@ -144,6 +145,7 @@ const EARLY_TAP_MS = 800;
     GameMessagesComponent,
     InstallOfferComponent,
     SeatPlatesComponent,
+    KeyCapComponent,
     LobbySeatsComponent,
     SeatSettingsComponent,
     WaitingForComponent,
@@ -284,9 +286,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
    * card could start when it was clicked (the answer to the first click may not have come back yet).
    */
   private lastTap: (BoardTap & { doubleAction: number | null, hand?: boolean }) | null = null;
-  /** The last tap that did its thing, and the ones made while cards were still moving. */
+  /** The last tap that did its thing, and the taps and keys made while cards were still moving. */
   private answered: BoardTap | null = null;
-  private earlyTaps: BoardTap[] = [];
+  private early = new EarlyInput<BoardTap>();
   /** When the press of the coming click began. */
   private pressedAt: number | null = null;
 
@@ -373,6 +375,12 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     cardAt: at => this.cardUnder(at),
     dragging: () => this.drag.holding,
     tap: (card, spot) => this.zone.run(() => this.take({cell: card.cell, index: card.index, cardId: card.cardId, starts: card.actionId, ...spot})),
+  }));
+  /** v0.62: the game's own keys, on a computer. */
+  private readonly gameKeys = this.zone.runOutsideAngular(() => new GameKeys({
+    keys: () => this.game?.keys?.map(key => key.key) ?? [],
+    shut: () => !this.game?.started || this.game.ended || !!this.game.paused || !!this.game.question || !!document.querySelector('mat-dialog-container, .mat-mdc-menu-panel'),
+    press: key => this.zone.run(() => this.pressKey(key)),
   }));
   /** The card being dragged: where it lay, and which it is (null: this player can't see it). */
   protected dragged: { cell: number, index: number, cardId: number | null } | null = null;
@@ -464,6 +472,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.clocks.whenAnswerIsDue = null;
     this.drag.destroy();
     this.movingTaps.destroy();
+    this.gameKeys.destroy();
     this.motionPlayer.finish();
     this.sound.table(false);
     this.resizeObserver?.disconnect();
@@ -1076,17 +1085,44 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       return;
     }
     // The second tap of a double tap whose first one set these cards moving has nothing more to say
-    const before = this.earlyTaps[this.earlyTaps.length - 1] ?? this.answered;
-    if (!this.earlyTaps.length && before?.cell === tap.cell && tap.down - before.up <= DOUBLE_TAP_MS) return;
-    this.earlyTaps.push(tap);
+    const before = this.answered;
+    if (!this.early.hasTap && before?.cell === tap.cell && tap.down - before.up <= DOUBLE_TAP_MS) return;
+    this.early.add({at: tap.up, tap});
   }
 
-  /** The cards have stopped: the taps made just before count now, on the same cards, wherever they lie by now. */
-  private catchUpTaps() {
-    const taps = this.earlyTaps.filter(tap => performance.now() - tap.up <= EARLY_TAP_MS);
-    this.earlyTaps = [];
-    for (const tap of taps) {
-      const item = this.grid.find(cell => cell.id === tap.cell);
+  /** v0.62: a key of the game. The server alone says what it does, in the game as it is when the press arrives. */
+  private pressKey(key: string) {
+    if (this.animating) {
+      this.early.add({at: performance.now(), key});
+      return;
+    }
+    this.pickMenu = null;
+    this.clearHint();
+    const now = this.game?.keys?.find(k => k.key === key)?.now, send = () => this.signalrService.pressKey(key);
+    if (!now) return void send();
+    // What it is here, it sounds like and moves like: a press on the button, a tap on the card
+    if (now.cell == null) this.sound.play('button');
+    this.leaveEarly(this.earlyCards(now.cell ?? null, now.index ?? null, now.confirms ? null : now.actionId, now.twice), send);
+  }
+
+  /** How big a key is written on its cell (px): readable, and never most of the cell. */
+  keySize(room: { w: number, h: number }): number {
+    return Math.max(9, Math.min(15, room.w * 0.28, room.h * 0.26));
+  }
+
+  /** The keys that confirm what is picked: they stand on the confirm button. */
+  get confirmKeys(): string[] {
+    return (this.game?.keys ?? []).filter(key => key.now?.confirms).map(key => key.key);
+  }
+
+  /** The cards have stopped: what was done just before counts now, a tap on the same card, wherever it lies by now. */
+  private catchUp() {
+    for (const thing of this.early.take(performance.now())) {
+      if ('key' in thing) {
+        this.pressKey(thing.key);
+        continue;
+      }
+      const tap = thing.tap, item = this.grid.find(cell => cell.id === tap.cell);
       if (item?.cards && tap.cardId && tap.starts === undefined) tap.index = item.cards.findIndex(card => card.id === tap.cardId);
       if (item && tap.index !== -1) this.tapCard(tap);
     }
@@ -1641,7 +1677,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       this.animating = false;
       this.tellMoving();
       if (!waits) this.clock.set(ALL_STEPS);
-      this.zone.run(() => this.catchUpTaps());
+      this.zone.run(() => this.catchUp());
       // (an update without moves plays nothing: a card that left on a tap still has to go home)
       void this.motionPlayer.home().then(() => this.tellMoving());
     } else {

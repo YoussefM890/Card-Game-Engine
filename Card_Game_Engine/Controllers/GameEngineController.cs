@@ -7,6 +7,7 @@ using Card_Game_Engine.Exceptions;
 using Card_Game_Engine.Models.Global.Classes;
 using Card_Game_Engine.Models.Global.Enums;
 using Card_Game_Engine.Services;
+using Card_Game_Engine.Services.Stats;
 using Microsoft.AspNetCore.SignalR;
 using Action = Card_Game_Engine.Models.Global.Classes.Action;
 
@@ -17,9 +18,13 @@ public class GameEngineController : Hub
     private readonly RoomsService _roomsService;
     private readonly GameBroadcaster _broadcast;
     private readonly BotService _bots;
+    private readonly AppCounts? _counts;
+    private readonly AppSwitches? _switches;
+    private readonly MadeGames? _made;
 
-    public GameEngineController(RoomsService roomService, GameBroadcaster broadcast, BotService bots)
+    public GameEngineController(RoomsService roomService, GameBroadcaster broadcast, BotService bots, AppCounts? counts = null, AppSwitches? switches = null, MadeGames? made = null)
     {
+        (_counts, _switches, _made) = (counts, switches, made);
         _roomsService = roomService;
         _broadcast = broadcast;
         _bots = bots;
@@ -35,6 +40,7 @@ public class GameEngineController : Hub
     public override async Task OnConnectedAsync()
     {
         await base.OnConnectedAsync();
+        if (_switches != null) await Clients.Caller.SendAsync("ReceiveAppState", _switches.Now);
         var room = _roomsService.Connected(Me);
         if (room == null)
         {
@@ -79,12 +85,39 @@ public class GameEngineController : Hub
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         var room = _roomsService.Disconnected(Me);
+        if (!_roomsService.IsConnected(Me)) _counts?.Gone(Me);
         if (room != null) await BroadcastRoomState(room);
         await base.OnDisconnectedAsync(exception);
     }
 
+    // ---- What is counted (v0.62; numbers for the owner's page, never who) ----
+
+    /// <summary>The page says where it is, once it is connected.</summary>
+    public void Here(Arrival arrival)
+    {
+        if (Address is { } address) _counts?.Here(Me, address, arrival);
+    }
+
+    /// <summary>Only to hold back who sends too much; never written down.</summary>
+    private string? Address => Context.GetHttpContext() is { } call ? call.RequestServices.GetRequiredService<CallerAddress>().Of(call) : null;
+
+    /// <summary>Another page of the app was opened.</summary>
+    public void At(string? page) => _counts?.At(Me, page);
+
+    /// <summary>Where the game comes from that is sent next (<see cref="CreateGame"/>).</summary>
+    public void GameFrom(GameOrigin origin)
+    {
+        if (_roomsService.GetRoomByUserId(Me) is { } room && room.GetUser(Me)?.IsRoomOwner == true) _counts?.ComesFrom(room, origin);
+    }
+
     public async Task CreateRoom(string? name)
     {
+        if (_switches is { Now.Rooms: false })
+        {
+            await Clients.Caller.SendAsync("ReceiveAlert", new Alert(AppSwitches.NoRooms, AlertTypeEnum.Warning));
+            return;
+        }
+
         try
         {
             if (_roomsService.GetRoomByUserId(Me) != null) _roomsService.RemoveUserIfInRoom(Me);
@@ -194,11 +227,14 @@ public class GameEngineController : Hub
         var room = _roomsService.GetRoomByUserId(Me);
         if (room == null) return null; // as before: the play screen finds no room
 
+        // (v0.62: as it was sent: the room works on it from now on)
+        var text = _made != null && _counts?.IsMade(room) == true ? MadeGames.TextOf(createGame) : null;
         var cardValueProblems = new List<string>();
         await room.Gate.WaitAsync();
         try
         {
             cardValueProblems = room.LoadGame(createGame);
+            if (_counts?.Loaded(room) is { } from && text != null) _made!.Arrived(from, text, Address ?? Me);
             // v0.57: the files the last game had and this one (with its ways to play) hasn't
             var named = Engine.Files.GameFiles.HashesOf(room.GameFile ?? room.SavedGame);
             named.UnionWith(Engine.Files.GameFiles.HashesOf(room.SavedGame));
@@ -323,18 +359,46 @@ public class GameEngineController : Hub
                 }
             }
 
-            // A button that asks for cards starts its picking; a click or double-click action can't be pressed.
-            if (room.ManualTriggers.FirstOrDefault(t => t.Id == triggerId) is { Picks.Count: > 0 } asks)
-            {
-                if (room.GetPlayerIdForUser(Me) is { } picker && PickEngine.StartByButton(room, picker, asks))
-                    await _broadcast.GameObjectTo(room, Me);
-                return;
-            }
+            await Pressed(room, triggerId);
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+    }
 
-            room.RuleService.FireTriggerIfFound(triggerId, Me);
-            BotService.PersonActed(room);
-            if (triggerId == (int)TriggerEnum.GameStart) await _broadcast.RoomState(room);
-            await PublishGame(room);
+    /// <summary>The caller pressed a button they may press now. The room's gate is held.</summary>
+    private async Task Pressed(Room room, int triggerId)
+    {
+        // A button that asks for cards starts its picking; a click or double-click action can't be pressed.
+        if (room.ManualTriggers.FirstOrDefault(t => t.Id == triggerId) is { Picks.Count: > 0 } asks)
+        {
+            if (room.GetPlayerIdForUser(Me) is { } picker && PickEngine.StartByButton(room, picker, asks))
+                await _broadcast.GameObjectTo(room, Me);
+            return;
+        }
+
+        room.RuleService.FireTriggerIfFound(triggerId, Me);
+        BotService.PersonActed(room);
+        if (triggerId == (int)TriggerEnum.GameStart) await _broadcast.RoomState(room);
+        await PublishGame(room);
+    }
+
+    /// <summary>
+    /// v0.62: a key of the game was pressed. The server says what it means in the game as it is now (a tile may just have moved, a
+    /// second press may come before the first one's answer); one that can't be used does nothing and says nothing.
+    /// </summary>
+    public async Task PressKey(string? key)
+    {
+        var room = _roomsService.GetRoomByUserId(Me);
+        if (room == null) return;
+
+        await room.Gate.WaitAsync();
+        try
+        {
+            if (!room.Started || room.IsPaused || room.GetPlayerIdForUser(Me) is not { } player || KeyPress.Of(room, player, key) is not { } press) return;
+            if (press.Action.IsButton && !press.Confirms) await Pressed(room, press.Action.Id);
+            else await Picked(room, press.Do(room, player));
         }
         finally
         {
@@ -410,22 +474,27 @@ public class GameEngineController : Hub
         {
             if (await RefusedWhilePaused(room)) return;
             if (room.GetPlayerIdForUser(Me) is not { } player) return;
-            var result = step(room, player);
-            if (result.Outcome != PickOutcomeEnum.Done)
-            {
-                // Only the picker's board changes (or it was out of date: it gets the board again)
-                await _broadcast.GameObjectTo(room, Me);
-                return;
-            }
-
-            room.RuleService.FireAction(result.Action!, Me, result.Picks!);
-            BotService.PersonActed(room);
-            await PublishGame(room);
+            await Picked(room, step(room, player));
         }
         finally
         {
             room.Gate.Release();
         }
+    }
+
+    /// <summary>What the caller's tap on the table came to: the rules run when it finished an action. The room's gate is held.</summary>
+    private async Task Picked(Room room, PickResult result)
+    {
+        if (result.Outcome != PickOutcomeEnum.Done)
+        {
+            // Only the picker's board changes (or it was out of date: it gets the board again)
+            await _broadcast.GameObjectTo(room, Me);
+            return;
+        }
+
+        room.RuleService.FireAction(result.Action!, Me, result.Picks!);
+        BotService.PersonActed(room);
+        await PublishGame(room);
     }
 
     /// <summary>

@@ -19,6 +19,9 @@ body.theme-paper {
   --warning: #8a5a00;
   --warning-soft: #fbf0cf;
   --success: #1f7442;
+  // The lines and bars of a chart, in this order (checked against the surface, also for the color-blind)
+  --chart-1: #1f7442;
+  --chart-2: #2f5f9a;
   --header-bg: #fbf9f5;
   --cat-trigger: #2f5f9a;
   --cat-condition: #1f7442;

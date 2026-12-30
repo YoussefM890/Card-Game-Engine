@@ -5,6 +5,21 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.62</b>: Keys, a Library That Changes Live and the Owner's Page</summary>
+
+
+## Builder: Player actions, the keys that do an action on a computer
+![Builder: Player actions](screenshots/v0.62/action-keys.png)
+## Play table: each key is shown in the cell it taps
+![Play table: keys](screenshots/v0.62/play-keys.png)
+## The owner's page: the ready-made games, changed, added or hidden while the app runs
+![The owner's page: Library](screenshots/v0.62/manage-library.png)
+## The owner's page: how many people play what, over time (made-up numbers)
+![The owner's page: Over time](screenshots/v0.62/manage-over-time.png)
+
+</details>
+
+<details>
 <summary><b>v0.61</b>: Board Games, Moving Cards and Five New Games</summary>
 
 

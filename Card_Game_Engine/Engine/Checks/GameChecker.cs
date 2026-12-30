@@ -150,6 +150,7 @@ public static partial class GameChecker
         CheckStepsBetween(context, checks);
         CheckSameMoment(context, checks);
         CheckButtons(context, checks);
+        CheckKeys(context, checks); // v0.62
         CheckPrivateCells(context, checks);
         CheckPermissions(context, checks);
         CheckUnusedCells(context, checks);

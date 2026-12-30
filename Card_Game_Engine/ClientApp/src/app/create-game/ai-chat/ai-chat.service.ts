@@ -1,6 +1,8 @@
 import {AiQuestion, PersonWords, QUESTIONS_AGAIN, SettledQuestion, brokenQuestions, plainQuestions, questionsIn, questionsText, reviewRequest, reviewedQuestions, withoutQuestions} from "./ai-questions";
-import {Injectable, NgZone, inject} from '@angular/core';
+import {Injectable, NgZone, effect, inject} from '@angular/core';
+import {AppStateService} from "../../shared/services/app-state.service";
 import {ConfigService} from "../../shared/services/config.service";
+import {ChatNumber} from "./chat-number";
 import {RequestParts, requestFor} from "./ai-context";
 import {lastJsonBlock, questionsOf} from "./what-if";
 import {AcceptedBoard, BoardChoice, BoardsMade, boardsIn} from "./ai-board";
@@ -96,6 +98,7 @@ const PROVIDERS_STORAGE = 'cge.aiProviders';
 export class AiChatService {
   private config = inject(ConfigService);
   private zone = inject(NgZone);
+  private app = inject(AppStateService);
 
   messages: AiMessage[] = [];
   providers: AiProvider[] = [];
@@ -140,9 +143,13 @@ export class AiChatService {
   /** "Use your own AI" has sent its instructions in this conversation (later steps only carry new text). */
   private ownStarted = false;
   private abort?: AbortController;
+  /** v0.62: what this chat is saved under for the owner of the app, and the person's message that was told last. */
+  readonly number = new ChatNumber();
+  private told: AiMessage | null = null;
   private providersLoaded?: Promise<void>;
 
   constructor() {
+    effect(() => this.number.sees(this.app.state().savesChats));
     // The last list the server gave and the last pick are kept, so the chip is right at once on the next visit
     // (the server takes seconds to list its models); the fresh list replaces it when it arrives.
     try {
@@ -244,9 +251,16 @@ export class AiChatService {
     this.choice = model ? `${first.id}::${model.id}` : first.id;
   }
 
+  /** v0.62: this chat is saved (or will be with its first message), so the page says it. */
+  get isSaved(): boolean {
+    return !this.usingOwnAi && this.number.saves(this.app.state().savesChats);
+  }
+
   reset() {
     this.stop();
     this.messages = [];
+    this.number.anew();
+    this.told = null;
     this.ownStarted = false;
     this.whatIfRun = null;
     this.failedStep = null;
@@ -568,6 +582,7 @@ export class AiChatService {
       const choice = this.selected;
       if (!choice) throw new Error('No AI provider is available.');
       if (choice.provider === OWN_AI) {
+        this.number.begins(false); // (what is written now never reaches us, and nothing of it may come in later)
         const handoff = await this.handoffText(text, history, parts);
         this.zone.run(() => reply.handoff = handoff);
         return;
@@ -576,6 +591,9 @@ export class AiChatService {
       if (note && sent.length) sent = sent.map((m, i) => i === sent.length - 1 ? {...m, content: `${m.content}\n\n${note}`} : m);
       this.lastSent = sent.map(m => m.content).join('\n');
       this.lastSentList = sent;
+      // v0.62: the person's own words go beside what the AI is sent, once: a hidden round says nothing
+      const theirs = this.messages.filter(m => m.role === 'user' && !m.app).pop() ?? null;
+      const chat = {...this.number.begins(this.app.state().savesChats), said: theirs !== this.told ? theirs?.content : undefined};
       const response = await fetch(`${this.apiBase}/chat`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -584,12 +602,14 @@ export class AiChatService {
           guideSections: [...this.guideSections],
           format: aiFormat(),
           apiKey: this.keyFor(choice.provider) || undefined,
+          chat,
         }),
         signal: this.abort.signal,
       });
       if (!response.ok || !response.body) {
         throw new Error(`Server returned ${response.status} ${response.statusText}`);
       }
+      this.told = theirs;
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();

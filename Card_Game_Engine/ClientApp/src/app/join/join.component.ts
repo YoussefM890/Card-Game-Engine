@@ -5,6 +5,7 @@ import {MatButton} from "@angular/material/button";
 import {MatFormField, MatLabel, MatPrefix} from "@angular/material/form-field";
 import {MatInput} from "@angular/material/input";
 import {MatIcon} from "@angular/material/icon";
+import {SendNoteService} from "../shared/components/send-note/send-note.service";
 import {SignalRService} from "../shared/services/signalr.service";
 
 /**
@@ -26,6 +27,7 @@ import {SignalRService} from "../shared/services/signalr.service";
             See the games
           </button>
           <button (click)="join()" class="wide" mat-stroked-button>Try again</button>
+          @if (notes.offered()) { <button (click)="notes.open()" class="wide" mat-button>Send a note about it</button> }
         } @else {
         <h1>You're invited to a card game</h1>
         @if (joining()) {
@@ -65,6 +67,7 @@ export class JoinComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   readonly service = inject(SignalRService);
+  readonly notes = inject(SendNoteService);
 
   name = this.service.playerName;
   joining = signal(false);

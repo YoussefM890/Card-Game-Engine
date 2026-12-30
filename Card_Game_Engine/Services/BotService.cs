@@ -44,8 +44,12 @@ public class BotService
 
     private readonly object _sync = new();
 
-    public BotService(RoomsService rooms, GameBroadcaster broadcast)
+    /// <summary>v0.62: what is counted of the games (null: nothing, in a test).</summary>
+    private readonly Stats.AppCounts? _counts;
+
+    public BotService(RoomsService rooms, GameBroadcaster broadcast, Stats.AppCounts? counts = null)
     {
+        _counts = counts;
         _rooms = rooms;
         _broadcast = broadcast;
         _clocks = new RoomClocks(rooms, Publish, room => Publish(room, onlyUnknown: true));
@@ -71,6 +75,7 @@ public class BotService
         room.RuleService.AnswerBots();
         room.RuleService.TellSeatChanges();
         room.RuleService.TellTimerEnds(); // v0.60: a time that was over while the rules waited
+        _counts?.Seen(room);
         var keepsGoing = onlyUnknown && KeepGoing(room);
         foreach (var bot in room.Bots.Where(b => !keepsGoing || !BotLevels.Get(b.Level).TakesTime))
         {
@@ -172,7 +177,7 @@ public class BotService
         }
         catch (Exception e)
         {
-            Console.WriteLine($"Bot {bot.PlayerId} in room {room.Id} couldn't think: {e}");
+            _rooms.Report("A bot couldn't think", e, room);
         }
 
         // The host's panel shows what it means to do (unless the game went on meanwhile)
@@ -489,7 +494,7 @@ public class BotService
         }
         catch (Exception e)
         {
-            Console.WriteLine($"Bot {playerId} in room {room.Id} failed: {e}");
+            _rooms.Report("A bot's turn failed", e, room);
         }
         finally
         {
@@ -541,7 +546,7 @@ public class BotService
         }
         catch (Exception e)
         {
-            Console.WriteLine($"Bots in room {room.Id} couldn't answer: {e}");
+            _rooms.Report("The bots couldn't answer", e, room);
         }
         finally
         {

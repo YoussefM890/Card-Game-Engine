@@ -2,6 +2,7 @@ using System.Text.Json;
 using Card_Game_Engine.Models.Ai;
 using Card_Game_Engine.Services;
 using Card_Game_Engine.Services.Providers;
+using Card_Game_Engine.Services.Stats;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Card_Game_Engine.Controllers;
@@ -20,9 +21,15 @@ namespace Card_Game_Engine.Controllers;
 public class AiController : ControllerBase
 {
     private readonly AiProxyService _aiProxy;
+    private readonly AppCounts _counts;
+    private readonly AppSwitches _switches;
+    private readonly AppProblems _problems;
+    private readonly SavedChats _chats;
+    private readonly CallerAddress _caller;
 
-    public AiController(AiProxyService aiProxy)
+    public AiController(AiProxyService aiProxy, AppCounts counts, AppSwitches switches, AppProblems problems, SavedChats chats, CallerAddress caller)
     {
+        (_counts, _switches, _problems, _chats, _caller) = (counts, switches, problems, chats, caller);
         _aiProxy = aiProxy;
     }
 
@@ -66,25 +73,35 @@ public class AiController : ControllerBase
         Response.Headers.Append("Cache-Control", "no-cache");
         Response.Headers.Append("Connection", "keep-alive");
 
+        using var running = _counts.ChatRuns();
+        // (what the switch turned away was never a chat)
+        using var saved = _switches.Now.Ai ? _chats.Begin(request, _aiProxy.Providers.FirstOrDefault(p => p.Id == request.Provider), _caller.Of(HttpContext)) : null;
         try
         {
+            if (!_switches.Now.Ai) throw new ArgumentException(AppSwitches.NoAi);
             await foreach (var chunk in _aiProxy.StreamAsync(request, cancellationToken))
             {
                 if (cancellationToken.IsCancellationRequested) break;
+                saved?.Hears(chunk);
 
                 if (chunk.Text != null)
                     await WriteEventAsync(new { text = chunk.Text }, cancellationToken);
                 else if (chunk.Status != null)
                     await WriteEventAsync(new { status = chunk.Status }, cancellationToken);
             }
+
+            if (cancellationToken.IsCancellationRequested) saved?.Stopped(); else saved?.Ended();
         }
         catch (OperationCanceledException)
         {
             // Client disconnected — expected, not an error
+            saved?.Stopped();
         }
         catch (Exception ex) when (ex is HttpRequestException or ArgumentException)
         {
             // Provider error or unknown provider — forward to client as an SSE error event
+            if (_switches.Now.Ai) _problems.Add(AppProblems.Ai, $"{request.Provider} {request.Model}: {ex.Message}");
+            saved?.Failed(ex.Message);
             await WriteEventAsync(new { error = ex.Message }, cancellationToken);
         }
 

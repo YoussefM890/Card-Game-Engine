@@ -503,6 +503,15 @@ Its rule: `move_cards(game.Chosen, row.Give)` under `@for_each(Seats)` and `@whe
 - **When it finishes**: by itself when its last pick is full, or when `ready_when` holds. Otherwise the player
   presses a confirm button once every pick has its minimum. `always_confirm=True`: always the confirm button.
   Clicking a picked card takes it back.
+- `keys` (optional, buttons and player actions): keys that do it on a computer, for games of speed or direction or when
+  the user asks: `keys="Space"` or `keys=["Space", "Enter"]`. A key is Space, Enter, Up, Down, Left, Right, a letter or a
+  digit; F and Esc are the play screen's. On a button it presses the button. On a click or double-click action it taps the
+  first card the action takes; written with cells it looks there, in that order:
+  `keys={"Up": Up_arrow, "Left": Left_arrow, "Space": [me.Hand]}` steers with **one** action, never one action per key.
+  Two actions may have the same key: a press does the first in the file that can be done now (Space = Ready, then Space =
+  play). A key does only what a click could do, and a phone has none: the game must play fully without them. Players see each
+  key on the button or in the first cell it taps; `hide_keys=True` leaves the ones in cells out when the table shows them
+  already. With `each`, a key can come from the row: `keys=f"{row.Key}"`.
 - **One action with `each=Seats`** when the cells differ: `shown_to=[row.Player]`, `from_cells=[row.Hand]`. The
   seats share the same variables, safely: each player picks on their own and an action's variables are filled only
   when it finishes. `available_when` cannot read picks (they are empty there); `which`, `prompt`, `ready_when` and

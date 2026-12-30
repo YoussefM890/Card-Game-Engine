@@ -1,0 +1,107 @@
+<app-dialog-header [title]="given?.wordsOf ? 'Title and description' : 'Put it in the Library'" icon="library_add"></app-dialog-header>
+<mat-dialog-content class="content">
+  @if (!ready()) {
+    <p class="hint">One moment…</p>
+  }
+  @if (ready() && game()) {
+    @if (match() && !given?.wordsOf) {
+      <div class="picks" role="radiogroup" aria-label="Where it goes">
+        <button (click)="choose(true)" [attr.aria-checked]="updates()" [class.on]="updates()" class="pick" role="radio" type="button">
+          <mat-icon aria-hidden="true">{{ updates() ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+          <span><b>Update {{ current()?.title }}</b><small>The one in the Library now stays under its earlier versions.</small></span>
+        </button>
+        <button (click)="choose(false)" [attr.aria-checked]="!updates()" [class.on]="!updates()" class="pick" role="radio" type="button">
+          <mat-icon aria-hidden="true">{{ updates() ? 'radio_button_unchecked' : 'radio_button_checked' }}</mat-icon>
+          <span><b>Add it as a new game</b><small>With a title of its own. {{ current()?.title }} stays as it is.</small></span>
+        </button>
+      </div>
+    }
+    @if (older() && updates()) {
+      <p class="box careful"><mat-icon aria-hidden="true">history</mat-icon><span>{{ older() }}</span></p>
+    }
+
+    @if (!updates() || given?.wordsOf) {
+      <ng-container [ngTemplateOutlet]="words"></ng-container>
+    }
+
+    @if (!given?.wordsOf) {
+      @if (updates()) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>What did you change?</mat-label>
+          <input [formControl]="note" matInput maxlength="200">
+          <mat-hint>Only you see this</mat-hint>
+        </mat-form-field>
+      }
+      <div class="line">
+        <span>Who sees it</span>
+        <app-who-sees (picked)="everyone.set($event)" [everyone]="everyone()"></app-who-sees>
+      </div>
+      <div class="line pictures">
+        @if (pictures().length) {
+          <app-game-thumb [pictures]="pictures()"></app-game-thumb>
+        } @else {
+          <app-game-thumb [game]="game()"></app-game-thumb>
+        }
+        <p class="hint">
+          @if (usesFresh()) {
+            {{ pictures().length }} {{ pictures().length === 1 ? 'picture' : 'pictures' }} {{ given ? 'from the file' : 'from the last time you played it' }}.
+            @if (hasOld()) {
+              <button (click)="keepOld.set(true)" class="link" type="button">Keep the ones in the Library</button>
+            }
+          } @else if (pictures().length) {
+            Its pictures stay as they are.
+            @if (hasFresh()) {
+              <button (click)="keepOld.set(false)" class="link" type="button">Use the new ones</button>
+            }
+          } @else {
+            No pictures, so its card shows a drawing of the board. Play the game once and it takes some by itself.
+          }
+          @if (!wordsOpen()) {
+            <br>Title, description and kinds of game: as before. <button (click)="wordsOpen.set(true)" class="link" type="button">Change</button>
+          }
+        </p>
+      </div>
+      @if (updates() && wordsOpen()) {
+        <ng-container [ngTemplateOutlet]="words"></ng-container>
+      }
+    }
+  }
+  @if (error(); as why) {
+    <div class="box wrong" role="alert">
+      <mat-icon aria-hidden="true">block</mat-icon>
+      <span>{{ why }}<small>Nothing was changed.</small></span>
+    </div>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (!given) {
+    <a class="link all" mat-dialog-close routerLink="/manage">All games of the Library</a>
+  }
+  <button [disabled]="saving()" mat-button mat-dialog-close>{{ game() ? 'Cancel' : 'Close' }}</button>
+  @if (game()) {
+    <button (click)="save()" [disabled]="!title.value.trim() || !!taken() || saving()" color="accent" mat-raised-button>
+      <mat-icon>library_add</mat-icon>
+      {{ saving() ? 'One moment…' : given?.wordsOf ? 'Save' : updates() ? 'Update ' + current()?.title : 'Add to the Library' }}
+    </button>
+  }
+</mat-dialog-actions>
+
+<ng-template #words>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Title</mat-label>
+    <input [formControl]="title" matInput maxlength="60">
+    @if (taken()) {
+      <mat-hint class="bad">There is a game called {{ takenTitle() }} already.</mat-hint>
+    }
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Description</mat-label>
+    <textarea [formControl]="description" matInput maxlength="1500" placeholder="How it plays, in two or three sentences" rows="3"></textarea>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Kinds of game</mat-label>
+    <input [formControl]="kinds" matInput placeholder="e.g. trick-taking, teams">
+    <mat-hint>With commas between them</mat-hint>
+  </mat-form-field>
+  <p class="hint">Kinds in use: {{ knownKinds() || 'none yet' }}</p>
+</ng-template>

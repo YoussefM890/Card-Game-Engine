@@ -35,6 +35,12 @@ public class GameObject
     /// <summary>Picking for player actions (v0.38), for this viewer only. Null: the game has no such actions.</summary>
     public Card_Game_Engine.Engine.Picks.PickingView? Picking { get; set; }
 
+    /// <summary>v0.62: every key one of this player's actions has, also of those that can't be used now: the browser listens for them.</summary>
+    public List<Card_Game_Engine.Engine.Picks.KeyView> Keys { get; set; } = new();
+
+    /// <summary>v0.62: the keys that stand on cells of the table (a browser draws them on a computer only).</summary>
+    public List<Card_Game_Engine.Engine.Picks.KeySign> KeySigns { get; set; } = new();
+
     /// <summary>
     /// v0.56: the cards this viewer sees and can't play now for which the maker wrote why ("Follow suit"), so a tap answers
     /// at once. A card without a reason isn't in it (it shakes all the same).

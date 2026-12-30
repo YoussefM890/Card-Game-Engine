@@ -1,0 +1,57 @@
+<div class="head">
+  <h2>Made games</h2>
+  @if (games()) { <span class="hint">{{ count(all(), 'game') }}</span> }
+  <span class="space"></span>
+  <div aria-label="How they were made" class="chips" role="group">
+    @for (one of sources; track one.source) {
+      <button (click)="show(one.source)" [attr.aria-pressed]="source() === one.source" [class.on]="source() === one.source" type="button">{{ one.name }}</button>
+    }
+  </div>
+</div>
+<p class="hint about">Every game somebody made and put at a table, as it was the last time. Who made it isn't kept. A look from here isn't counted.</p>
+
+@if (failed(); as why) {
+  <p class="note"><mat-icon aria-hidden="true">warning_amber</mat-icon><span>{{ why }}</span></p>
+}
+<app-stats-file [file]="file()"/>
+@if (games(); as list) {
+  @for (game of list; track game.hash) {
+    @let says = checked(game);
+    <article class="entry">
+      <div class="text">
+        <h3>{{ game.title }}</h3>
+        <div class="meta">
+          <span>{{ madeFrom(game) }}</span>
+          <span>{{ when(game.at) }}</span>
+          <span>{{ count(game.players, 'player') }}, {{ count(game.cards, 'card') }}, {{ count(game.rules, 'rule') }}@if (game.ways) {, {{ count(game.ways, 'variant') }}}</span>
+          @if (leftOut(game); as left) { <span>{{ left }}</span> }
+          @if (game.chat; as chat) { <a [queryParams]="{chat}" routerLink="/manage/chats">Read its chat</a> }
+        </div>
+      </div>
+      @if (says) {
+        <button (click)="open.set(open() === game.hash ? null : game.hash)" [attr.aria-expanded]="open() === game.hash" [class.wrong]="game.errors" class="btn small bare" type="button">
+          {{ says }}<mat-icon aria-hidden="true">{{ open() === game.hash ? 'expand_less' : 'expand_more' }}</mat-icon>
+        </button>
+      }
+      <span [class.on]="game.played" class="tag">{{ game.played ? 'Played ' + (game.played === 1 ? 'once' : game.played + ' times') : 'Not played' }}</span>
+      <div class="acts">
+        <button (click)="play(game, true)" [disabled]="busy() || !game.kept" class="btn small" type="button"><mat-icon aria-hidden="true">play_arrow</mat-icon>Play</button>
+        <button (click)="play(game, false)" [disabled]="busy() || !game.kept" class="btn small" type="button"><mat-icon aria-hidden="true">edit</mat-icon>Open in builder</button>
+        <button (click)="remove(game)" [attr.aria-label]="'Delete the copy of ' + game.title" [disabled]="busy()" class="btn small bare" title="Delete this copy" type="button">
+          <mat-icon aria-hidden="true">delete</mat-icon></button>
+      </div>
+      @if (!game.kept) { <p class="none whole">It was too big to keep, so it can't be opened here.</p> }
+      @if (open() === game.hash) {
+        <ul class="findings whole">
+          @for (finding of game.findings; track $index) { <li>{{ finding }}</li> }
+          @if ((game.errors ?? 0) + (game.warnings ?? 0) > game.findings.length) { <li class="none">and {{ (game.errors ?? 0) + (game.warnings ?? 0) - game.findings.length }} more</li> }
+        </ul>
+      }
+    </article>
+  } @empty {
+    <p class="none">{{ source() ? 'None yet.' : 'Nobody has made a game yet.' }}</p>
+  }
+  @if (more()) { <button (click)="showMore()" class="btn more" type="button">Show more</button> }
+} @else if (!failed()) {
+  <mat-spinner diameter="36"></mat-spinner>
+}

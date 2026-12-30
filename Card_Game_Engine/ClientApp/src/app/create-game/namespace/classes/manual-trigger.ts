@@ -46,6 +46,12 @@ export class CardPick {
   glow?: boolean;
 }
 
+/** v0.62 (the backend ActionKey): a key that does the action on a computer; `taps`: the cells it taps (none: wherever the pick is from). */
+export interface ActionKey {
+  key: string;
+  taps?: (number | string)[];
+}
+
 export class ManualTrigger {
   id: number;
   name: string;
@@ -68,6 +74,10 @@ export class ManualTrigger {
   available?: boolean | null;
   /** v0.38: a button (default), or an action started by clicking / double clicking a card. */
   startsWith?: ActionStartEnum;
+  /** v0.62: the keys that do it on a computer. */
+  keys?: ActionKey[];
+  /** v0.62: the keys don't stand on the table (a button always shows its key). */
+  hideKeys?: boolean;
   /** v0.38: what the action asks for before its rules run. Empty = a plain button. */
   picks?: CardPick[];
   /** v0.38: a formula over the picks; empty = every pick has its minimum. */

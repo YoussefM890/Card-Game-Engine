@@ -18,7 +18,7 @@ namespace Card_Game_Engine.Engine.Tables;
 ///   (row.Spot.top.rank, row.Player.Score); a cell to work out (a variable, a formula), text and choices are read
 ///   from the row (tables.Seats.at(1).Power).
 /// - row.next.Hand, row.previous(2).Hand: the cell of the row that many further, going round.
-/// - in a rule's description or a button's name, {row.Player} is put in as people read it (South).
+/// - in a rule's description, a button's name or its key, {row.Player} is put in as people read it (South).
 /// - tables.Seats.Hand stays every row's.
 /// A part whose row leaves a cell it names empty is not made for that row (in a list of cells or players an
 /// empty cell only adds nothing, unless the list is then left empty). A nested part for each row of the same
@@ -414,7 +414,7 @@ public static class TableOpening
                         if (key is "each" or "as") continue;
                         if (value is JsonValue text && text.TryGetValue<string>(out var written))
                         {
-                            var filled = Text(written, scope, display: key is "description" or "name");
+                            var filled = Text(written, scope, display: key is "description" or "name" or "key");
                             if (filled != written) part[key] = filled;
                         }
                         else if (!StartsAgain(value, scope))

@@ -1,0 +1,77 @@
+<div class="head">
+  <h2>Over time</h2>
+  <span class="space"></span>
+  <div aria-label="Which time" class="chips" role="group">
+    @for (time of times; track time.days) {
+      <button (click)="show(time.days)" [attr.aria-pressed]="days() === time.days" [class.on]="days() === time.days" type="button">{{ time.name }}</button>
+    }
+  </div>
+</div>
+
+@if (failed(); as why) {
+  <p class="note"><mat-icon aria-hidden="true">warning_amber</mat-icon><span>{{ why }}</span><span class="space"></span>
+    <button (click)="show(days())" class="btn small" type="button">Try again</button></p>
+}
+@if (all(); as it) {
+  <app-stats-file [file]="it.file"/>
+  @if (it.people; as people) {
+    <dl class="tiles">
+      <div><dd>{{ number(people.people) }}</dd><dt>{{ people.people === 1 ? 'person' : 'people' }}</dt><small>{{ before }}</small></div>
+      <div><dd>{{ number(people.new) }}</dd><dt>here for the first time</dt><small>{{ people.people - people.new }} came back</small></div>
+      <div><dd>{{ number(it.rooms) }}</dd><dt>{{ it.rooms === 1 ? 'room' : 'rooms' }} made</dt></div>
+      <div><dd>{{ number(games().started) }}</dd><dt>{{ games().started === 1 ? 'game' : 'games' }} started</dt>
+        <small>@if (games().started) { {{ games().finished }} finished, {{ games().left }} left }</small></div>
+      <div><dd>{{ share(people.phones, people.visits) || '–' }}</dd><dt>on a phone</dt><small>of {{ count(people.visits, 'visit') }}</small></div>
+    </dl>
+  }
+
+  <section>
+    <h3>At the same time</h3>
+    <app-curve [from]="it.from" [lines]="lines()" [step]="it.step" [to]="it.to"/>
+  </section>
+
+  <section>
+    <h3>Where people stop</h3>
+    @if (it.people?.visits) {
+      <ol class="steps">
+        @for (step of steps(); track step.name) {
+          <li>
+            <span class="name">{{ step.name }}</span>
+            <span class="bar"><i [style.width.%]="step.part * 100"></i></span>
+            <span class="number">{{ number(step.visits) }}<small>{{ share(step.visits, it.people!.visits) }}</small></span>
+          </li>
+        }
+      </ol>
+      <p class="none">Each bar is a number of visits. {{ count(it.people!.built, 'visit') }} opened the builder.</p>
+    } @else {
+      <p class="none">Nobody was here in this time.</p>
+    }
+  </section>
+
+  <section>
+    <h3>Games played</h3>
+    @if (it.games.length) {
+      <div class="wide" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Game</th><th scope="col">Started</th><th scope="col">Finished</th><th scope="col">Left</th><th scope="col">Takes about</th>
+              <th scope="col">With friends</th><th scope="col">With bots</th></tr>
+          </thead>
+          <tbody>
+            @for (game of it.games; track $index) {
+              <tr>
+                <td><div [title]="game.title" class="title"><span>{{ game.title }}</span>@if (!game.library) { <span class="tag">own</span> }</div></td>
+                <td>{{ game.started }}</td><td>{{ game.finished }}</td><td>{{ game.left }}</td>
+                <td>{{ game.seconds === null ? '–' : lasting(game.seconds) }}</td><td>{{ game.friends }}</td><td>{{ game.bots }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="none">No game was started in this time.</p>
+    }
+  </section>
+} @else if (!failed()) {
+  <mat-spinner diameter="36"></mat-spinner>
+}

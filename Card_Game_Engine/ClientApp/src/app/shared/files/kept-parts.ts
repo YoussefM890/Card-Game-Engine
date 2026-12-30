@@ -9,7 +9,7 @@ export const KEPT_MOST = 2_000_000;
 
 /** What a game file may say that is no field of the builder's form, or not always. */
 const READ_ELSEWHERE = ['tables', 'functions', 'timers', 'variants', 'variantsLabel', 'baseName', 'howToPlay', 'files', 'effects', 'cardShows',
-  'fileData', 'deck', 'cgeDeck', 'variantName', 'variantDescription', 'otherWaysToPlay'];
+  'fileData', 'madeWith', 'inLibrary', 'deck', 'cgeDeck', 'variantName', 'variantDescription', 'otherWaysToPlay'];
 
 /** The builder's form, as far as this needs it. */
 interface GameForm {

@@ -1,0 +1,122 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: min(74vh, calc(var(--vh100, 100vh) - 150px)); // (a phone on its side: the buttons stay on the screen)
+}
+
+.picks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pick {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  mat-icon {
+    flex: none;
+    color: var(--text-muted);
+  }
+
+  &.on {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+
+    mat-icon {
+      color: var(--accent);
+    }
+  }
+}
+
+b, small {
+  display: block;
+}
+
+small, .hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.box {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+
+  > span {
+    min-width: 0;
+  }
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.careful {
+  background: var(--warning-soft);
+
+  mat-icon {
+    color: var(--warning);
+  }
+}
+
+.wrong {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+
+  mat-icon {
+    color: var(--danger);
+  }
+}
+
+.bad {
+  color: var(--danger);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.pictures {
+  flex-wrap: nowrap;
+
+  app-game-thumb {
+    flex: none;
+    width: 140px;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+}
+
+.all {
+  margin-right: auto;
+  padding: var(--space-2) var(--space-4) !important;
+  font-size: 14px;
+}
+
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

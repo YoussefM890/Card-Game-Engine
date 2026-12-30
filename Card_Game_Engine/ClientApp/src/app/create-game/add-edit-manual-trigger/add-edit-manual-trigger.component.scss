@@ -26,6 +26,26 @@ td.picks-cell {
   padding: 0 16px 12px;
 }
 
+// As wide as the page, not as the table (see room)
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  max-width: calc(var(--room, 100%) - 32px);
+}
+
+.picks,
+app-action-keys {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+app-action-keys.quiet {
+  flex: none;
+  opacity: 0.8;
+}
+
 .picks-empty {
   display: flex;
   align-items: center;

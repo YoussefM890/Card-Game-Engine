@@ -3,7 +3,7 @@
     <div class="brand">
       <mat-icon class="logo-icon">style</mat-icon>
       <div>
-        <h1 class="app-title">Card Game Engine</h1>
+        <h1 class="app-title">Card Game Engine<app-server-mark/></h1>
         <p class="app-subtitle">Play ready-made card games with friends, or make your own</p>
       </div>
     </div>
@@ -13,6 +13,18 @@
         <mat-icon>install_mobile</mat-icon>
         <span>Install app</span>
       </button>
+    }
+    @if (notes.offered()) {
+      <button (click)="notes.open()" aria-label="Send a note" class="install-btn" title="What is broken, missing or good? Tell the one who makes this." type="button">
+        <mat-icon>rate_review</mat-icon>
+        <span>Send a note</span>
+      </button>
+    }
+    @if (owner.signedIn()) {
+      <a class="install-btn manage-btn" routerLink="/manage" title="Add, change or hide the ready-made games. Only you see this.">
+        <mat-icon>settings</mat-icon>
+        <span>Manage</span>
+      </a>
     }
     <button [matMenuTriggerFor]="looks" aria-label="Choose the look" class="theme-toggle-btn" mat-mini-fab>
       <mat-icon>palette</mat-icon>
@@ -31,6 +43,10 @@
     </mat-menu>
   </header>
 
+  @if (!app.state().rooms) {
+    <p class="closed" role="status"><mat-icon aria-hidden="true">schedule</mat-icon>
+      <span>No new rooms can be made for a moment. Rooms that are open go on, and you can still join one.</span></p>
+  }
   <section class="start-row">
     <mat-form-field appearance="outline" class="name-field" subscriptSizing="dynamic">
       <mat-label>Your name</mat-label>
@@ -152,6 +168,9 @@
               <div class="card-body">
                 <h3 [title]="game.title">{{ game.title }}</h3>
                 <div class="meta">
+                  @if (game.onlyMe) {
+                    <span class="only-me" title="Nobody else sees this game (Manage)"><mat-icon aria-hidden="true">lock</mat-icon>Only you</span>
+                  }
                   <span>{{ playersText(game.players, game.teams, game.playersMax) }}</span>
                   @for (tag of game.tags; track tag) {
                     <span class="tag">{{ tag }}</span>
@@ -200,6 +219,8 @@
       </button>
       <p>Building works best on a bigger screen</p>
     </section>
+
+    <footer><a routerLink="/what-we-keep">What we keep</a></footer>
   </div>
 </div>
 
@@ -211,10 +232,11 @@
       <span class="count">{{ savedCountText() }}</span>
       @if (myGames.games().length > 0) {
         <span class="section-hint">
-          Kept in this browser only. The last {{ kept }} are kept; pin a game to keep it for good. Download a game to keep it elsewhere.
+          Kept in this browser. The last {{ kept }} are kept; pin a game to keep it for good. Download a game to keep it elsewhere.
         </span>
       }
     </div>
+    <p class="section-hint saved-too">{{ gameIsSaved }}</p>
 
     @if (myGames.games().length === 0) {
       <p class="empty">Games you make or change are saved in this browser each time you press Save &amp; play.</p>

@@ -1,7 +1,3 @@
-using Card_Game_Engine.Controllers;
-using Card_Game_Engine.Models.Global.Classes;
-using Card_Game_Engine.Models.Global.Enums;
-using Microsoft.AspNetCore.SignalR;
 
 namespace Card_Game_Engine.Services;
 
@@ -16,15 +12,12 @@ public class DroppedPlayersSweep : BackgroundService
     private readonly RoomsService _rooms;
     private readonly GameBroadcaster _broadcast;
     private readonly BotService _bots;
-    private readonly IHubContext<GameEngineController> _hub;
 
-    public DroppedPlayersSweep(RoomsService rooms, GameBroadcaster broadcast, BotService bots,
-        IHubContext<GameEngineController> hub)
+    public DroppedPlayersSweep(RoomsService rooms, GameBroadcaster broadcast, BotService bots)
     {
         _rooms = rooms;
         _broadcast = broadcast;
         _bots = bots;
-        _hub = hub;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -38,7 +31,7 @@ public class DroppedPlayersSweep : BackgroundService
             }
             catch (Exception e)
             {
-                Console.WriteLine("Dropped-players sweep failed: " + e);
+                _rooms.Report("Taking out people who are gone failed", e);
             }
         }
     }
@@ -50,11 +43,7 @@ public class DroppedPlayersSweep : BackgroundService
             if (closed)
             {
                 var why = removed.Any(u => u.IsRoomOwner) ? "The host left, so the room closed." : "The room closed.";
-                foreach (var user in room.Users)
-                {
-                    await _hub.Clients.User(user.Id).SendAsync("ReceiveAlert", new Alert(why, AlertTypeEnum.Warning));
-                    await _hub.Clients.User(user.Id).SendAsync("ReceiveUserInfo", null);
-                }
+                await _broadcast.RoomClosed(room.Users.Select(u => u.Id).ToList(), why);
                 continue;
             }
 

@@ -26,6 +26,9 @@ public record AiChatRequest
     /// </summary>
     public string? ApiKey { get; init; }
 
+    /// <summary>v0.62: the chat this belongs to. Null: nothing of it is saved.</summary>
+    public AiChatPart? Chat { get; init; }
+
     /// <summary>Without the key, so logging a request never shows it.</summary>
     public override string ToString() =>
         $"AiChatRequest {{ Provider = {Provider}, Model = {Model}, Phase = {Phase}, " +

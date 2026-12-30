@@ -1,8 +1,14 @@
 // The Library on a phone (up to 559 px wide): one slim row per game. Picture left; title, players and one line of
 // description in the middle; Play and Start from this stacked at the right as finger-sized buttons.
 @media (max-width: 559px) {
+  // (with many buttons the name keeps its line, and they go under it)
   .home-header {
+    flex-wrap: wrap;
+    justify-content: flex-end;
     margin-bottom: var(--space-3);
+  }
+  .brand {
+    flex: 1 1 200px;
   }
   .app-subtitle {
     display: none;
@@ -115,6 +121,10 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+
+  & + & {
+    margin-left: 0;
+  }
 
   mat-icon {
     width: 20px;

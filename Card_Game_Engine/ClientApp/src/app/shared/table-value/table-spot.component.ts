@@ -4,6 +4,8 @@ import {Component, DestroyRef, ElementRef, afterNextRender, computed, effect, in
 const LEAST = 30, MIDDLE = {w: 0.34, h: 0.3, most: 150};
 /** How much of the board all that stands there may take, and the space between two (px). */
 const ALL = 0.94, GAP = 10;
+/** The space under what stands at a cell's foot (a part of the cell's height). */
+const FOOT = 0.07;
 
 const near = (a: number, b: number) => Math.abs(a - b) <= 0.5;
 
@@ -33,6 +35,8 @@ const near = (a: number, b: number) => Math.abs(a - b) <= 0.5;
 export class TableSpotComponent {
   /** The cell it stands on; null: the middle of the board. */
   readonly cell = input<number | null>(null);
+  /** Where in the cell: its middle, or at its foot (a key, which leaves the card readable). */
+  readonly stands = input<'middle' | 'foot'>('middle');
   /** Changes when the board's size may have changed. */
   readonly layoutKey = input<unknown>(null);
 
@@ -81,7 +85,7 @@ export class TableSpotComponent {
       size >= room ? start + room / 2 : Math.min(Math.max(middle, start + size / 2), start + room - size / 2);
     const at = {
       x: inside(box.left + box.width / 2, board.left, board.width, offsetWidth) - from.left,
-      y: inside(box.top + box.height / 2, board.top, board.height, offsetHeight) - from.top,
+      y: inside(this.stands() === 'foot' ? box.bottom - offsetHeight / 2 - box.height * FOOT : box.top + box.height / 2, board.top, board.height, offsetHeight) - from.top,
     };
     const room = cell === null ? {w: Math.min(box.width * MIDDLE.w, MIDDLE.most), h: Math.min(box.height * MIDDLE.h, MIDDLE.most)} : {w: box.width * 0.9, h: box.height * 0.9};
     const was = this.at(), had = this.room(), whole = this.board();

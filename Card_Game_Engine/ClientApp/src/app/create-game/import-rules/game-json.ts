@@ -16,6 +16,7 @@ import {Subject} from "rxjs";
 import {gridEntriesInOrder, overlayCell} from "../ai-chat/ai-deck";
 import {itemKind, upgradeRule, withoutRuleIds} from "../../_reusable-components/rule/namespace/rule-items";
 import {normalizeAnimations} from "../../shared/card-moves/animations";
+import {writtenKey} from "../../shared/functions/keys";
 
 /**
  * Shared by the Import dialog and the AI chat: turns game-setup JSON text into the
@@ -477,11 +478,30 @@ export function compactActionFields(trigger: any, variables: any[] = []): any {
   const out: any = {};
   const startsWith = Number(trigger?.startsWith) || 0;
   if (startsWith) out.startsWith = startsWith;
+  const keys = compactKeys(trigger?.keys);
+  if (keys.length) out.keys = keys;
+  if (keys.length && trigger?.hideKeys === true) out.hideKeys = true;
   const picks = (Array.isArray(trigger?.picks) ? trigger.picks : []).map((p: any) => compactPick(p, variables));
   if (picks.length) out.picks = picks;
   const readyWhen = String(trigger?.readyWhen ?? '').trim();
   if (readyWhen) out.readyWhen = readyWhen;
   if (trigger?.alwaysConfirm === true) out.alwaysConfirm = true;
+  return out;
+}
+
+/**
+ * v0.62: an action's keys, each once, with the cells it taps only when it names some (numbers, or text such as "me.Hand"). A key
+ * alone, without its {"key": ...}, is one too.
+ */
+export function compactKeys(keys: any): any[] {
+  const out: any[] = [];
+  for (const entry of [keys ?? []].flat()) {
+    const key = writtenKey(typeof entry === 'object' ? entry?.key : entry);
+    if (!key || out.some(k => k.key === key)) continue;
+    const taps = [entry?.taps ?? []].flat().map((cell: any) => typeof cell === 'string' && /^\s*\d+\s*$/.test(cell) ? Number(cell) : cell)
+      .filter((cell: any, i: number, all: any[]) => (Number.isInteger(cell) || (typeof cell === 'string' && cell.trim())) && all.indexOf(cell) === i);
+    out.push({key, ...(taps.length ? {taps} : {})});
+  }
   return out;
 }
 

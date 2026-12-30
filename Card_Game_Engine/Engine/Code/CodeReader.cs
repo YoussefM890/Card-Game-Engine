@@ -1210,6 +1210,26 @@ public sealed partial class CodeReader
 
     // ---------------------------------------------------------------- buttons
 
+    /// <summary>v0.62: keys="Space", keys=["Space", "Enter"], or each key with the cells it taps: keys={"Up": Up_arrow, "Left": Left_arrow}.</summary>
+    private JsonArray Keys(PyNode node)
+    {
+        var keys = new JsonArray();
+        void Add(PyNode key, PyNode? taps)
+        {
+            if (key is not (PyConst { Kind: PyConstKind.Str } or PyFString)) throw Refuse(key, "a key is its name in quotes: \"Space\", \"Enter\", \"Up\", \"A\", \"1\"");
+            var made = new JsonObject();
+            Later(made, "key", key, asText: true);
+            if (taps != null && taps is not PyConst { Kind: PyConstKind.None }) Later(made, "taps", taps, asText: false);
+            keys.Add(made);
+        }
+
+        if (node is PyDict dict)
+            foreach (var (key, taps) in dict.Pairs) Add(key, taps);
+        else
+            foreach (var key in node is PyList or PyTuple ? Items(node) : new List<PyNode> { node }) Add(key, null);
+        return keys;
+    }
+
     private void ReadButton(string identifier, PyCall call)
     {
         var button = new JsonObject();
@@ -1232,6 +1252,9 @@ public sealed partial class CodeReader
                     break;
                 case "shown_to" or "visible_to":
                     Later(button, "visibleTo", v, asText: false);
+                    break;
+                case "keys":
+                    button["keys"] = Keys(v);
                     break;
                 case "picks":
                     var picks = new JsonArray();

@@ -7,16 +7,22 @@ import {MatButton, MatIconButton, MatMiniFabButton} from "@angular/material/butt
 import {MatFormField, MatLabel, MatPrefix, MatSuffix} from "@angular/material/form-field";
 import {MatInput} from "@angular/material/input";
 import {FormsModule} from "@angular/forms";
+import {AppStateService} from '../shared/services/app-state.service';
 import {SignalRService} from "../shared/services/signalr.service";
 import {MatIcon} from "@angular/material/icon";
+import {RouterLink} from "@angular/router";
 import {THEMES, ThemeService} from "../shared/services/theme.service";
 import {MatTooltip} from "@angular/material/tooltip";
 import {MatMenu, MatMenuItem, MatMenuTrigger} from "@angular/material/menu";
 import {MatSnackBar} from "@angular/material/snack-bar";
 import {LibraryGame, LibraryService} from "../shared/services/library.service";
+import {OwnerService} from "../shared/services/owner.service";
+import {ServerMarkComponent} from "../shared/components/server-mark.component";
 import {MY_GAMES_KEPT, MyGameEntry, MyGamesService} from "../shared/services/my-games.service";
 import {EntryDialogComponent} from "./entry-dialog.component";
 import {GameThumbComponent} from "../shared/components/game-thumb/game-thumb.component";
+import {SendNoteService} from "../shared/components/send-note/send-note.service";
+import {GAME_IS_SAVED} from "../shared/keep-words";
 import {LibraryStateComponent} from "../shared/components/library-state/library-state.component";
 import {findInLibrary, findInSaved, GameFilter, listsShown, playerChoices, searchWords} from "../shared/functions/game-search";
 
@@ -27,6 +33,7 @@ import {findInLibrary, findInSaved, GameFilter, listsShown, playerChoices, searc
 @Component({
   selector: 'app-home',
   imports: [
+    ServerMarkComponent,
     MatButton,
     MatIconButton,
     MatFormField,
@@ -45,6 +52,7 @@ import {findInLibrary, findInSaved, GameFilter, listsShown, playerChoices, searc
     NgTemplateOutlet,
     GameThumbComponent,
     LibraryStateComponent,
+    RouterLink,
   ],
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.scss', './home-search.scss', './home-phone.scss']
@@ -56,11 +64,15 @@ export class HomeComponent implements OnInit {
   private openingTimer?: ReturnType<typeof setTimeout>;
   themeService = inject(ThemeService);
   library = inject(LibraryService);
+  readonly app = inject(AppStateService);
+  owner = inject(OwnerService);
   /** The browser's offer to install CGE as an app (the button shows only while it stands). */
   installer = inject(InstallService);
   myGames = inject(MyGamesService);
 
   readonly kept = MY_GAMES_KEPT;
+  readonly gameIsSaved = GAME_IS_SAVED;
+  readonly notes = inject(SendNoteService);
   roomId = '';
   name = this.service.playerName;
   /** What is being opened: a game's id, 'new' (Create) or 'join'. Its button shows "Opening…", all wait. */
@@ -108,7 +120,7 @@ export class HomeComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.library.load();
+    this.library.reload(); // (its owner may have changed it since)
     this.myGames.refresh();
     // The table's code is only downloaded when it is first opened: fetch it while the home page is idle.
     setTimeout(() => import('../play-game/play-game.component').catch(() => {}), 1500);
@@ -164,8 +176,9 @@ export class HomeComponent implements OnInit {
     this.startOpening('new');
     try {
       await this.service.createRoom();
-    } catch {
+    } catch (e: any) {
       this.stopOpening();
+      this.snackbar.open(`Could not open a room: ${e?.message ?? e}`, '', {duration: 4000});
     }
   }
 
@@ -190,9 +203,9 @@ export class HomeComponent implements OnInit {
   async playLibraryGame(game: LibraryGame, play: boolean) {
     this.startOpening(game.id);
     try {
-      const json = await this.library.gameJson(game);
+      const json = await this.library.gameJson(game, play);
       this.saveName();
-      await this.service.createRoomWith({game: json, play, source: 'library', remember: !play});
+      await this.service.createRoomWith({game: json, play, source: 'library', remember: !play, library: {id: game.id, version: game.version}});
     } catch (e: any) {
       this.stopOpening();
       this.snackbar.open(`Could not open ${game.title}: ${e?.message ?? e}`, '', {duration: 4000});
@@ -218,7 +231,7 @@ export class HomeComponent implements OnInit {
   }
 
   sourceText(entry: MyGameEntry): string {
-    return {ai: 'Made with AI', import: 'Imported', library: 'From the library', built: 'Built by hand'}[entry.source] ?? '';
+    return {ai: 'Made with AI', import: 'Imported', library: 'From the library', built: 'Built by hand', look: 'From somebody'}[entry.source] ?? '';
   }
 
   savedText(entry: MyGameEntry): string {

@@ -102,6 +102,11 @@
       <button (click)="openGuide()" aria-label="Open the guide" class="icon-btn" matTooltip="Guide">
         <mat-icon>help_outline</mat-icon>
       </button>
+      @if (notes.offered()) {
+        <button (click)="notes.open()" aria-label="Send a note" class="icon-btn" matTooltip="Send a note: what is broken, missing or good">
+          <mat-icon>rate_review</mat-icon>
+        </button>
+      }
       <button [matMenuTriggerFor]="lookMenu" aria-label="Look and feel" class="icon-btn" matTooltip="Look &amp; feel">
         <mat-icon>palette</mat-icon>
       </button>
@@ -171,6 +176,12 @@
         <mat-icon>help_outline</mat-icon>
         <span>Guide</span>
       </button>
+      @if (notes.offered()) {
+        <button (click)="notes.open()" mat-menu-item>
+          <mat-icon>rate_review</mat-icon>
+          <span>Send a note</span>
+        </button>
+      }
       @if (parentComponent() === 'create-game') {
         <button (click)="formulaWords.open()" mat-menu-item>
           <mat-icon>functions</mat-icon>

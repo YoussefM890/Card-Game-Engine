@@ -621,6 +621,30 @@ button.active {
 
 .way-text { margin: 0 0 var(--space-2); font-size: 13px; }
 .way-line { font-size: 13px; opacity: 0.85; }
+.ai-off {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--warning-soft);
+  font-size: 13.5px;
+  mat-icon { flex: none; color: var(--warning); }
+}
+.saved-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0 0 var(--space-2);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  mat-icon { flex: none; width: 18px; height: 18px; font-size: 18px; color: var(--accent); }
+  a { color: inherit; font-weight: 600; white-space: nowrap; }
+}
 .way-note { margin-top: var(--space-2); font-size: 12px; opacity: 0.8; }
 .way-chip {
   gap: 4px;

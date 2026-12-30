@@ -84,6 +84,21 @@ public class CardPick
     public int Least => IsCell ? 1 : Math.Max(Min, 0);
 }
 
+/// <summary>
+/// v0.62: a key that does an action on a computer, as the player's own press or tap would (see Engine/Picks/KeyPress).
+/// </summary>
+public class ActionKey
+{
+    /// <summary>The key: Space, Enter, Up, Down, Left, Right, a letter or a digit (Engine/Picks/KeyNames).</summary>
+    public string Key { get; set; } = "";
+
+    /// <summary>
+    /// For an action that starts with a click: the cells this key taps, the first one there that the action takes. Empty = wherever
+    /// its pick is from. So one action can have four keys, an arrow each.
+    /// </summary>
+    public Card_Game_Engine.Engine.Tables.RefList Taps { get; set; } = new();
+}
+
 public class ManualTrigger
 {
     public int Id { get; set; }
@@ -128,6 +143,15 @@ public class ManualTrigger
 
     /// <summary>How the action starts: a button (default, today's buttons), a click or a double click on a card.</summary>
     public ActionStartEnum StartsWith { get; set; } = ActionStartEnum.Button;
+
+    /// <summary>v0.62: the keys that do it on a computer. Empty = none.</summary>
+    public List<ActionKey> Keys { get; set; } = new();
+
+    /// <summary>
+    /// v0.62: a player on a computer sees each key on the table, in the cell it taps. True: not, since the table says it already
+    /// (arrow cards). A button always shows its key.
+    /// </summary>
+    public bool HideKeys { get; set; }
 
     /// <summary>
     /// What the player picks before the rules run, in order (v0.38). Empty = a plain button. Picking is a draft

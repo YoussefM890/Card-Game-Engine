@@ -1,0 +1,101 @@
+@if (at(); as id) {
+  <div class="head">
+    <a class="btn small" routerLink="/manage/chats"><mat-icon aria-hidden="true">arrow_back</mat-icon>All chats</a>
+    <span class="space"></span>
+    <button (click)="remove(id)" [disabled]="busy()" class="btn small" type="button"><mat-icon aria-hidden="true">delete</mat-icon>Delete this chat</button>
+  </div>
+} @else {
+  <div class="head">
+    <h2>AI chats</h2>
+    @if (chats()) { <span class="hint">{{ count(all(), 'chat') }}</span> }
+    <span class="space"></span>
+    <div aria-label="How they ended" class="chips" role="group">
+      @for (one of ends; track one.end) {
+        <button (click)="show(one.end)" [attr.aria-pressed]="end() === one.end" [class.on]="end() === one.end" type="button">{{ one.name }}</button>
+      }
+    </div>
+    <button (click)="look()" aria-label="Look again" class="btn small" title="Look again" type="button"><mat-icon aria-hidden="true">refresh</mat-icon></button>
+  </div>
+}
+
+@if (failed(); as why) {
+  <p class="note"><mat-icon aria-hidden="true">warning_amber</mat-icon><span>{{ why }}</span></p>
+}
+<app-stats-file [file]="file()"/>
+
+@if (at(); as id) {
+  @if (answers(); as list) {
+    @if (chat(); as it) {
+      <div class="meta facts">
+        <span>{{ whenLine(it.at) }}</span>
+        <span>{{ aiName(it.provider, it.model) }}</span>
+        <span>{{ count(it.said, 'message') }} in {{ took(it) }}</span>
+        @if (it.payer) { <span>{{ it.payer === 'own' ? 'Their own key' : 'Our key' }}</span> }
+        @if (tokens(it); as all) { <span>{{ all }}</span> }
+      </div>
+      @if (it.hash; as hash) {
+        <div class="entry">
+          <div class="text"><h3>{{ it.title }}</h3><span class="hint">The game that came out of it</span></div>
+          <span [class.on]="it.played" class="tag">{{ it.played ? 'Played ' + (it.played === 1 ? 'once' : it.played + ' times') : 'Not played' }}</span>
+          <button (click)="play(hash)" [disabled]="busy()" class="btn small" type="button"><mat-icon aria-hidden="true">play_arrow</mat-icon>Play</button>
+        </div>
+      }
+    }
+    <ol class="talk">
+      @for (answer of list; track answer.id) {
+        @if (answer.said; as said) {
+          <li class="person"><p>{{ said }}</p></li>
+        }
+        <li class="ai">
+          @if (!answer.said) { <span class="hint">By itself: {{ steps[answer.phase] ?? answer.phase }}</span> }
+          @if (answer.read.words) { <p>{{ answer.read.words }}</p> }
+          @if (answer.read.game; as game) { <p class="made"><mat-icon aria-hidden="true">style</mat-icon>It wrote a game ({{ game.length.toLocaleString('en') }} letters).</p> }
+          @if (broke(answer); as why) { <p class="broke"><mat-icon aria-hidden="true">error_outline</mat-icon><span>{{ why }}</span></p> }
+          <div class="meta">
+            <span>{{ whenLine(answer.at) }}, {{ seconds(answer) }}</span>
+            @if (tokens(answer.usage); as used) { <span>{{ used }}</span> }
+            @if (answer.reply) {
+              <button (click)="see(answer, 'reply')" [attr.aria-expanded]="whole()?.answer === answer.id && whole()?.what === 'reply'" class="link" type="button">All it wrote</button>
+            }
+            <button (click)="see(answer, 'sent')" [attr.aria-expanded]="whole()?.answer === answer.id && whole()?.what === 'sent'" class="link" type="button">What it was sent</button>
+          </div>
+          @if (whole(); as more) {
+            @if (more.answer === answer.id) { <pre tabindex="0">{{ more.text }}</pre> }
+          }
+        </li>
+      }
+    </ol>
+  } @else if (!failed()) {
+    <mat-spinner diameter="36"></mat-spinner>
+  }
+} @else if (chats()) {
+  <div class="entry switch">
+    <div class="text"><h3>Save AI chats</h3>
+      <span class="hint">{{ saves() ? 'The chat tells people so before they write. No name, no key. Each is deleted after ' + days() + ' days.'
+        : 'Nothing of a chat is kept now, and the chat doesn\'t say so any more. The ones below stay until you delete them or their ' + days() + ' days are over.' }}</span></div>
+    <mat-slide-toggle (change)="turn($event.checked)" [checked]="saves()" [disabled]="busy()" aria-label="Save AI chats"></mat-slide-toggle>
+  </div>
+  @for (chat of chats(); track chat.id) {
+    <article class="entry">
+      <div class="text">
+        <h3><a [queryParams]="{chat: chat.id}" routerLink="/manage/chats">{{ name(chat) }}</a></h3>
+        <div class="meta">
+          <span>{{ whenLine(chat.at) }}</span>
+          <span>{{ aiName(chat.provider, chat.model) }}</span>
+          <span>{{ count(chat.said, 'message') }} in {{ took(chat) }}</span>
+          @if (chat.failures) { <span>{{ count(chat.failures, 'answer') }} failed</span> }
+          @if (chat.title) { <span>“{{ chat.title }}”, {{ chat.played ? 'played ' + (chat.played === 1 ? 'once' : chat.played + ' times') : 'not played' }}</span> }
+        </div>
+      </div>
+      <span [class.on]="chat.game" class="tag">{{ ended(chat) }}</span>
+      <a [queryParams]="{chat: chat.id}" class="btn small" routerLink="/manage/chats">Read</a>
+      <button (click)="remove(chat.id)" [attr.aria-label]="'Delete the chat ' + name(chat)" [disabled]="busy()" class="btn small bare" title="Delete this chat" type="button">
+        <mat-icon aria-hidden="true">delete</mat-icon></button>
+    </article>
+  } @empty {
+    <p class="none">{{ end() ? 'None.' : saves() ? 'Nobody has written to the AI yet.' : 'No chat is kept.' }}</p>
+  }
+  @if (more()) { <button (click)="showMore()" class="btn more" type="button">Show more</button> }
+} @else if (!failed()) {
+  <mat-spinner diameter="36"></mat-spinner>
+}

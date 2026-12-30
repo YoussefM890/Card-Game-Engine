@@ -140,7 +140,7 @@ public sealed class RoomClocks
         }
         catch (Exception e)
         {
-            Console.WriteLine($"Room {room.Id}: a timer's end failed: {e}");
+            _rooms.Report("A timer's end failed", e, room);
         }
         finally
         {

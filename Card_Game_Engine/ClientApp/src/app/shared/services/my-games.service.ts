@@ -1,10 +1,17 @@
 import {playerRange} from "../functions/player-range";
-import {Injectable, signal} from '@angular/core';
-import {withFileData} from '../files/file-data';
+import {inject, Injectable, signal} from '@angular/core';
+import {InLibrary, keepFromLibrary, withFileData} from '../files/file-data';
+import {OwnerService} from './owner.service';
 import {clearUnusedFiles} from '../files/file-store';
 
-/** Where a saved game came from. */
-export type MyGameSource = 'built' | 'ai' | 'import' | 'library';
+/** Where a saved game came from. ('look': the owner of the app looks at a game somebody made.) */
+export type MyGameSource = 'built' | 'ai' | 'import' | 'library' | 'look';
+
+/** v0.62: the Library game a game was made from, and which version of it: its owner can put it back as an update. */
+export interface LibraryLink {
+  id: string;
+  version: number;
+}
 
 /** One game in My games (this browser only). */
 export interface MyGameEntry {
@@ -15,6 +22,7 @@ export interface MyGameEntry {
   savedAt: number;
   pinned: boolean;
   source: MyGameSource;
+  library?: LibraryLink;
   players: number;
   /** The most players, when the game's variants seat more than the game itself. */
   playersMax?: number;
@@ -29,6 +37,9 @@ export const MY_GAMES_KEPT = 20;
 const DB_NAME = 'cge';
 const CURRENT_KEY = 'cge.myGames.current';
 const CURRENT_SOURCE_KEY = 'cge.myGames.currentSource';
+const CURRENT_LIBRARY_KEY = 'cge.myGames.currentLibrary';
+const MADE_KEY = 'cge.myGames.made';
+const CHAT_KEY = 'cge.myGames.chat';
 const STORE = 'myGames';
 
 /**
@@ -38,6 +49,7 @@ const STORE = 'myGames';
  */
 @Injectable({providedIn: 'root'})
 export class MyGamesService {
+  private owner = inject(OwnerService);
   /** All entries, pinned first, then newest first. */
   readonly games = signal<MyGameEntry[]>([]);
 
@@ -53,9 +65,11 @@ export class MyGamesService {
   }
 
   /** The builder now holds a game that isn't in My games yet (new, from the AI, an import or the library). */
-  startNew(source: MyGameSource) {
+  startNew(source: MyGameSource, library: LibraryLink | null = null) {
     this.opened++;
+    this.nameAnew();
     this.setCurrent(null);
+    this.setLibrary(library);
     this.currentSource = source;
     sessionStorage.setItem(CURRENT_SOURCE_KEY, source);
   }
@@ -63,7 +77,58 @@ export class MyGamesService {
   /** The builder now edits this saved game (Edit or Play from My games). */
   continueEntry(id: string) {
     this.opened++;
+    this.nameAnew();
     this.setCurrent(id);
+    this.setLibrary(null); // (its own is in the entry)
+  }
+
+  private setLibrary(library: LibraryLink | null) {
+    if (library) sessionStorage.setItem(CURRENT_LIBRARY_KEY, JSON.stringify(library)); else sessionStorage.removeItem(CURRENT_LIBRARY_KEY);
+  }
+
+  private startedFrom(): LibraryLink | undefined {
+    try {
+      return JSON.parse(sessionStorage.getItem(CURRENT_LIBRARY_KEY) ?? 'null') ?? undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** The Library game the one in the builder was made from. */
+  async currentLibrary(): Promise<LibraryLink | null> {
+    return (this.currentId ? (await this.get(this.currentId))?.library : undefined) ?? this.startedFrom() ?? null;
+  }
+
+  /**
+   * v0.62: where the game in the builder comes from, for the owner's numbers: a ready-made one as it is (`asItIs`) or a copy of
+   * one, from the AI, a file, or built by hand.
+   */
+  async origin(asItIs: boolean): Promise<{ source: string, library: string | null, game: string, chat: number | null }> {
+    const library = (await this.currentLibrary())?.id ?? null, game = this.made, chat = Number(sessionStorage.getItem(CHAT_KEY)) || null;
+    if (library) return {source: asItIs ? 'library' : 'copy', library, game, chat};
+    const source = (this.currentId ? (await this.get(this.currentId))?.source : undefined) ?? this.currentSource;
+    return {source: source === 'library' ? 'copy' : source, library: null, game, chat};
+  }
+
+  /** v0.62: the game in the builder came out of this chat with the AI (its number; null: the chat isn't saved). Another game forgets it. */
+  comesFrom(chat: number | null) {
+    if (chat) sessionStorage.setItem(CHAT_KEY, `${chat}`); else sessionStorage.removeItem(CHAT_KEY);
+  }
+
+  /** v0.62: the same for every state of the game that is being made, so the server knows it as one. It says nothing else, and lasts as long as this tab. */
+  private made = sessionStorage.getItem(MADE_KEY) ?? this.nameAnew();
+
+  private nameAnew(): string {
+    this.made = newId();
+    this.comesFrom(null);
+    sessionStorage.setItem(MADE_KEY, this.made);
+    return this.made;
+  }
+
+  /** The game in the builder is in the Library now, as this version. */
+  async linkLibrary(library: LibraryLink) {
+    this.setLibrary(library);
+    if (this.currentId) await this.update(this.currentId, entry => entry.library = library);
   }
 
   private setCurrent(id: string | null) {
@@ -85,12 +150,14 @@ export class MyGamesService {
       savedAt: Date.now(),
       pinned: existing?.pinned ?? false,
       source: existing?.source ?? this.currentSource,
+      library: existing?.library ?? this.startedFrom(),
       players: playerRange(game).min,
       playersMax: playerRange(game).max > playerRange(game).min ? playerRange(game).max : undefined,
       teams: game?.teams?.length ?? 0,
       pictures: existing?.pictures ?? [],
     };
     await this.put(entry);
+    void keepFromLibrary(entry.game); // (a Library game that was only played, and is now changed)
     this.setCurrent(entry.id);
     await this.trim();
     await this.refresh();
@@ -133,7 +200,20 @@ export class MyGamesService {
    * music included. Returns how many of those this browser hasn't got.
    */
   download(entry: MyGameEntry): Promise<number> {
-    return downloadGame(entry.game, entry.name);
+    return this.downloadGame(entry.game, entry.name);
+  }
+
+  /** Writes a game to a file with the bytes of its own files in it (v0.57). Returns how many of them are missing here. */
+  async downloadGame(game: any, name: string, inLibrary?: InLibrary): Promise<number> {
+    await this.owner.load();
+    const {game: full, missing} = await withFileData(game, {madeWith: this.owner.me()?.app || undefined, inLibrary});
+    const url = URL.createObjectURL(new Blob([JSON.stringify(full, null, 2)], {type: 'application/json'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${name.replace(/[^\w\- ]+/g, '').trim() || 'game'}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    return missing;
   }
 
   private async update(id: string, change: (entry: MyGameEntry) => void) {
@@ -184,18 +264,6 @@ export class MyGamesService {
     });
     return this.db;
   }
-}
-
-/** Writes a game to a file with the bytes of its own files in it (v0.57). Returns how many of them are missing here. */
-export async function downloadGame(game: any, name: string): Promise<number> {
-  const {game: full, missing} = await withFileData(game);
-  const url = URL.createObjectURL(new Blob([JSON.stringify(full, null, 2)], {type: 'application/json'}));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${name.replace(/[^\w\- ]+/g, '').trim() || 'game'}.json`;
-  link.click();
-  URL.revokeObjectURL(url);
-  return missing;
 }
 
 function newId(): string {

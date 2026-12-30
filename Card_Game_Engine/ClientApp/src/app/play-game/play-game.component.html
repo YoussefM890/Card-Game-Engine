@@ -183,6 +183,14 @@
                 <app-clock-face [clock]="clock" [limit]="spot.limit()" [room]="spot.room()" in="cell"></app-clock-face>
               </app-table-spot>
             }
+            <!-- v0.62: the keys of the game's actions, each in the cell it taps (on a computer) -->
+            @for (sign of game?.keySigns; track sign.cell) {
+              <app-table-spot #spot [cell]="sign.cell" [class.off]="sign.off" [layoutKey]="gridStyles" [style.font-size.px]="keySize(spot.room())" class="key-sign" stands="foot">
+                @for (key of sign.keys; track key) {
+                  <app-key-cap [key]="key"></app-key-cap>
+                }
+              </app-table-spot>
+            }
           </div>
         } @else {
           <div class="lobby">
@@ -337,6 +345,9 @@
                   <button (click)="confirmPicks()" [disabled]="animating" class="dock-btn primary" type="button">
                     <mat-icon>check</mat-icon>
                     {{ picking!.actionName }}
+                    @for (key of confirmKeys; track key) {
+                      <app-key-cap [key]="key"></app-key-cap>
+                    }
                   </button>
                 }
                 <button (click)="cancelPicks()" [disabled]="animating" class="dock-btn" matTooltip="Stop picking"
@@ -402,6 +413,9 @@
                 class="dock-btn"
                 type="button"
               >{{ trigger.name }}
+                @for (key of trigger.keys; track key.key) {
+                  <app-key-cap [key]="key.key"></app-key-cap>
+                }
               </button>
             }
           </div>

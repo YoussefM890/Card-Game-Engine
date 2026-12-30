@@ -14,10 +14,12 @@ namespace Card_Game_Engine.Services;
 public class GameBroadcaster
 {
     private readonly IHubContext<GameEngineController> _hub;
+    private readonly Library.LibraryStore? _library;
 
-    public GameBroadcaster(IHubContext<GameEngineController> hub)
+    public GameBroadcaster(IHubContext<GameEngineController> hub, Library.LibraryStore? library = null)
     {
         _hub = hub;
+        _library = library;
     }
 
     public async Task RoomState(Room room)
@@ -25,6 +27,16 @@ public class GameBroadcaster
         var roomState = room.GetRoomState();
         foreach (var user in room.Users)
             await _hub.Clients.User(user.Id).SendAsync("ReceiveRoomState", roomState);
+    }
+
+    /// <summary>v0.62: these people were in a room that was closed.</summary>
+    public async Task RoomClosed(IEnumerable<string> users, string why)
+    {
+        foreach (var user in users)
+        {
+            await _hub.Clients.User(user).SendAsync("ReceiveAlert", new Alert(why, AlertTypeEnum.Warning));
+            await _hub.Clients.User(user).SendAsync("ReceiveUserInfo", null);
+        }
     }
 
     public async Task GameObject(Room room)
@@ -131,8 +143,13 @@ public class GameBroadcaster
             await _hub.Clients.User(user.Id).SendAsync("ReceiveFiles", files);
     }
 
-    private static object? FilesOf(Room room) =>
-        room.Files == null ? null : new { roomId = room.Id, files = room.Files, ready = room.FileBytes.Ready(room.Files) };
+    /// <summary>v0.62: of the files the room hasn't got, those the Library has are fetched there (library).</summary>
+    private object? FilesOf(Room room)
+    {
+        if (room.Files == null) return null;
+        var library = _library?.Has(room.Files.Values.Select(f => f.Hash)) ?? new List<string>();
+        return new { roomId = room.Id, files = room.Files, ready = room.FileBytes.Ready(room.Files), library };
+    }
 
     /// <summary>The table for one user who joined or came back; a host also gets the game's notes again.</summary>
     public async Task GameObjectTo(Room room, string userId)
@@ -228,6 +245,8 @@ public class GameBroadcaster
             Variables = room.GetScores(playerId),
             Moves = room.Grid.Count > 0 ? MovePermissionEngine.LegalMovesFor(room, playerId) : new(),
             Picking = room.Grid.Count > 0 ? Card_Game_Engine.Engine.Picks.PickEngine.View(room, playerId) : null,
+            Keys = playerId is { } presses ? Card_Game_Engine.Engine.Picks.KeyViews.Of(room, presses) : new(),
+            KeySigns = playerId is { } sees && room.Grid.Count > 0 ? Card_Game_Engine.Engine.Picks.KeyViews.Signs(room, sees) : new(),
             Refusals = playerId is { } mine ? Refusals.For(room, mine) : new(),
             Update = room.Updates,
             GameNumber = room.GameNumber,

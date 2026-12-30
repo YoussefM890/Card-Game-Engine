@@ -9,7 +9,11 @@ interface RoomFiles {
   files: GameFiles;
   /** The hashes whose bytes the room has. */
   ready: string[];
+  /** v0.62: the hashes of those the server's Library has: they are fetched there, nobody sends them to the room. */
+  library: string[];
 }
+
+const listed = (value: unknown): string[] => Array.isArray(value) ? value : [];
 
 /**
  * The game's own files where they are used (v0.57): the address of one, whoever has it. The maker's browser has the bytes
@@ -26,6 +30,8 @@ export class GameFilesService {
 
   /** The bytes this browser has, as addresses of its own (null: it hasn't got them; undefined: not looked yet). */
   private own = new Map<string, WritableSignal<string | null | undefined>>();
+  /** Files of Library games opened here: known before the room says so. */
+  private library = signal<ReadonlySet<string>>(new Set());
   private sending = false;
   /** The server spoke while a file was on its way: look at everything again. */
   private again = false;
@@ -47,7 +53,13 @@ export class GameFilesService {
     if (own) return own;
     const room = this.room();
     // (undefined: still looking in this browser, which costs nobody anything)
+    if (own === null && (room?.library.includes(file.hash) || this.library().has(file.hash))) return `${this.config.baseUrl}/api/library/files/${file.hash}`;
     return own === null && room?.ready.includes(file.hash) ? `${this.config.baseUrl}/api/room-files/${room.roomId}/${file.hash}` : null;
+  }
+
+  /** These are files of a game in the Library: everybody can fetch them there. */
+  inLibrary(hashes: string[]) {
+    if (hashes.some(hash => !this.library().has(hash))) this.library.update(known => new Set([...known, ...hashes]));
   }
 
   /** Keeps a file the maker added (or brought along with a game). */
@@ -80,7 +92,7 @@ export class GameFilesService {
   /** The server's word on the table's files: as the game arrives, and again after each file the host sent. */
   receive(room: any, host: boolean, secret: string, tell: (problem: string) => void) {
     const files = normalizeFiles(room?.files);
-    this.room.set(files ? {roomId: String(room.roomId), files, ready: Array.isArray(room.ready) ? room.ready : []} : null);
+    this.room.set(files ? {roomId: String(room.roomId), files, ready: listed(room.ready), library: listed(room.library)} : null);
     [this.secret, this.tell, this.host, this.again] = [secret, tell, host, true];
     if (host) void this.send();
   }
@@ -95,7 +107,7 @@ export class GameFilesService {
         // (also another room: what the last one refused may be right here)
         if (this.again) tries.clear();
         this.again = false;
-        const next = Object.values(room.files).filter(f => f.hash && !room!.ready.includes(f.hash) && (tries.get(f.hash) ?? 0) < 3)
+        const next = Object.values(room.files).filter(f => f.hash && !room!.ready.includes(f.hash) && !room!.library.includes(f.hash) && (tries.get(f.hash) ?? 0) < 3)
           .sort((a, b) => (a.size ?? 0) - (b.size ?? 0))[0];
         if (!next) return;
         const blob = await storedFile(next.hash!);

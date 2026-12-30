@@ -1,0 +1,235 @@
+.head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+h2, h3 {
+  margin: 0;
+  font-family: var(--font-display, inherit);
+}
+
+h2 {
+  font-size: 1.4rem;
+}
+
+h3 {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.about {
+  margin: var(--space-2) 0 0;
+  line-height: 1.5;
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    vertical-align: text-bottom;
+  }
+}
+
+.wait {
+  margin: 10vh auto 0;
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: 14px;
+  background: var(--warning-soft);
+  font-size: 14px;
+
+  > span:not(.space) {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: calc(100% - 40px);
+    overflow-wrap: anywhere;
+  }
+
+  > mat-icon {
+    flex: none;
+    color: var(--warning);
+  }
+
+  &.plain {
+    background: var(--surface-1);
+
+    > mat-icon {
+      color: var(--accent);
+    }
+  }
+}
+
+.game {
+  display: flow-root;
+  margin-top: 10px;
+  border-radius: 18px;
+  background: var(--surface-1);
+
+  &.open {
+    outline: 2px solid var(--border-strong);
+  }
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 10px 14px 10px 10px;
+}
+
+app-game-thumb {
+  border-radius: 12px;
+  overflow: hidden;
+
+  &.off {
+    opacity: 0.5;
+    filter: grayscale(0.6);
+  }
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text-muted);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  mat-icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    font-size: 15px;
+  }
+
+  .made mat-icon {
+    color: var(--success);
+  }
+
+  .broken {
+    font-weight: 600;
+    color: var(--warning);
+  }
+
+  .why {
+    flex-basis: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+.acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inside {
+  margin: 0 14px 12px 130px;
+}
+
+.versions {
+  margin: 0;
+  padding: 0 16px 12px 130px;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 48px;
+    padding: 6px 0;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+  }
+
+  .what {
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .now {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+
+    mat-icon {
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
+    }
+  }
+}
+
+// No room for a row: who sees it and the buttons go under the title
+@media (max-width: 1099px) {
+  .line {
+    grid-template-columns: 104px minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+
+  .line app-game-thumb {
+    grid-row: 1 / span 2;
+  }
+
+  .line .acts {
+    grid-column: 2 / -1;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 699px) {
+  .line {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    padding: 10px;
+  }
+
+  .line app-game-thumb {
+    grid-row: auto;
+  }
+
+  .line app-who-sees, .line .acts {
+    grid-column: 1 / -1;
+  }
+
+  .inside {
+    margin: 0 10px 10px;
+  }
+
+  .versions {
+    padding: 0 12px 10px;
+
+    li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0 var(--space-3);
+    }
+
+    .what {
+      grid-column: 1;
+    }
+
+    .acts, .now {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+  }
+}

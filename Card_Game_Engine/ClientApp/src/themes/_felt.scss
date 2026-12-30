@@ -20,6 +20,9 @@ body.theme-felt {
   --warning: #e9d27a;
   --warning-soft: #2b2a16;
   --success: #8fd19e;
+  // The lines and bars of a chart, in this order (checked against the surface, also for the color-blind)
+  --chart-1: #c1953a;
+  --chart-2: #5c93dc;
   --header-bg: #1e1510;
   --cat-trigger: #7aa6d6;
   --cat-condition: #8fd19e;

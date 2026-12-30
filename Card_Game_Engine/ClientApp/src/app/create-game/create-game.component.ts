@@ -15,8 +15,9 @@ import {
 } from "@angular/forms";
 import {MatIcon} from "@angular/material/icon";
 import {ImportRulesComponent} from "./import-rules/import-rules.component";
-import {AddToLibraryComponent} from "./add-to-library/add-to-library.component";
+import {PutInLibraryComponent} from "../manage/put-in-library/put-in-library.component";
 import {LibraryService} from "../shared/services/library.service";
+import {OwnerService} from "../shared/services/owner.service";
 import {LibraryPick, LibraryPickerComponent} from "../shared/components/library-picker/library-picker.component";
 import {AiChatComponent} from "./ai-chat/ai-chat.component";
 import {AiChatService} from "./ai-chat/ai-chat.service";
@@ -77,7 +78,7 @@ import {SectionHostComponent} from "./section-host/section-host.component";
 import {AboutPageComponent} from "./about-page/about-page.component";
 import {LookPageComponent} from "./look-page/look-page.component";
 import {fileHashesOf} from "../shared/files/file-rules";
-import {downloadGame} from "../shared/services/my-games.service";
+import {MyGamesService} from "../shared/services/my-games.service";
 import {MatSnackBar} from "@angular/material/snack-bar";
 import {RulesBoardComponent} from "./rules-board/rules-board.component";
 import {UnappliedDialogComponent} from "./unapplied-dialog.component";
@@ -90,6 +91,7 @@ import {countTableUses} from "./namespace/classes/game-table";
 import {NameUsesService} from "../shared/services/name-uses.service";
 import {NameChange} from "../shared/services/game-variants.service";
 import {renamesBetween} from "./namespace/classes/name-changes";
+import {GamesNoteComponent} from "./games-note.component";
 import {MissingNameComponent} from "./missing-name/missing-name.component";
 import {MissingNameService} from "../shared/services/missing-name.service";
 import {EditTimersComponent, EditTimersData, EditTimersResult} from "./edit-timers/edit-timers.component";
@@ -111,6 +113,7 @@ interface SectionLink {
 @Component({
   selector: 'app-create-game',
   imports: [
+    GamesNoteComponent,
     BoardPageComponent,
     VariantsBarComponent,
     MatIconButton,
@@ -138,6 +141,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   private signalrService = inject(SignalRService);
   private dialog = inject(MatDialog);
   library = inject(LibraryService);
+  owner = inject(OwnerService);
+  private myGames = inject(MyGamesService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   dragDropService = inject(RuleDragDropService);
@@ -951,7 +956,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       this.snackBar.open('The open variant could not be saved, so nothing was downloaded.', '', {duration: 4000});
       return;
     }
-    const missing = await downloadGame(file, file.name ?? '');
+    const missing = await this.myGames.downloadGame(file, file.name ?? '');
     if (missing) this.snackBar.open(`${missing} of the game's own files ${missing === 1 ? "isn't" : "aren't"} in this browser, so the downloaded game is without ${missing === 1 ? 'it' : 'them'}.`, 'Close', {duration: 8000});
   }
 
@@ -1005,7 +1010,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit() {
     picturesFrom.set('builder');
-    this.library.load(); // also learns whether this server can add games to the library
+    this.library.load(); // also learns whether the owner of the app sits here
     this.catalogService.enabledModules$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(enabled => {
       this.variablesEnabled = enabled.has('variables');
       this.permissionsEnabled = enabled.has('permissions');
@@ -1135,8 +1140,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       .afterClosed().subscribe(async pick => {
       if (!pick) return;
       try {
-        const game = await this.library.gameJson(pick.game);
-        this.signalrService.openGameInRoom({game, play: pick.play, source: 'library', remember: !pick.play});
+        const game = await this.library.gameJson(pick.game, pick.play);
+        this.signalrService.openGameInRoom({game, play: pick.play, source: 'library', remember: !pick.play, library: {id: pick.game.id, version: pick.game.version}});
         if (pick.play) return;
         this.fillDisplay(this.gameForm);
         this.openSection(this.section);
@@ -1149,9 +1154,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   addToLibrary() {
-    this.dialog.open(AddToLibraryComponent, {autoFocus: false}).afterClosed().subscribe(result => {
-      if (result?.id) this.snackBar.open(
-        `${result.replaced ? 'Updated in' : 'Added to'} the library. Commit it to ship it to everyone.`, '', {duration: 4000});
+    PutInLibraryComponent.open(this.dialog).afterClosed().subscribe(said => {
+      if (said) this.snackBar.open(said, 'Manage', {duration: 6000}).onAction().subscribe(() => this.router.navigate(['/manage']));
     });
   }
 

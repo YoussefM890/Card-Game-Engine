@@ -10,6 +10,10 @@ export const routes: Routes = [
   {path: 'home', component: HomeComponent, canActivate: [homeGuard]},
   {path: 'create', loadComponent: () => import('./create-game/create-game.component').then(m => m.CreateGameComponent), canActivate: [createGameGuard]},
   {path: 'play', loadComponent: () => import('./play-game/play-game.component').then(m => m.PlayGameComponent), canActivate: [playGameGuard]},
+  // v0.62: the owner's page (behind a sign-in; players never need it)
+  {path: 'manage', loadComponent: () => import('./manage/manage.component').then(m => m.ManageComponent)},
+  {path: 'manage/:part', loadComponent: () => import('./manage/manage.component').then(m => m.ManageComponent)},
+  {path: 'what-we-keep', loadComponent: () => import('./what-we-keep/what-we-keep.component').then(m => m.WhatWeKeepComponent)},
   {path: 'join/:roomId', component: JoinComponent},
   {path: '', redirectTo: '/home', pathMatch: 'full'},
   {path: '**', redirectTo: '/home'}

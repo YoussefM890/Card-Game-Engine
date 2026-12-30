@@ -129,6 +129,45 @@ public class VariantMergeTests
         Assert.Equal("cards(4) = 0", game["rules"]![1]!["triggers"]![0]!["parameters"]![0]!["value"]!.ToString());
     }
 
+    // v0.62: an action with keys, in the game above without its variant
+    private static JsonObject WithKeys(string keys, string more = "")
+    {
+        var game = VariantMerge.Resolve(Parsed(), null).Game!;
+        game["manualTriggers"] = JsonNode.Parse($$"""[{"id": -1, "name": "Turn", "visibleTo": [-1], "startsWith": 1, "picks": [{"variable": 9, "from": [1]}], "keys": {{keys}}{{more}}}]""");
+        return game;
+    }
+
+    [Fact]
+    public void The_cells_a_key_taps_follow_a_variants_board()
+    {
+        var changes = Parsed("""{ "cells": { "1": 5 }, "width": 4, "height": 2 }""");
+        var game = VariantMerge.Apply(WithKeys("""[{"key": "Up", "taps": [1, 0]}, {"key": "Left", "taps": ["if(cards(1) > 0, 1, 0)"]}]"""), changes).Game!;
+
+        Assert.Equal("[5]", game["manualTriggers"]![0]!["picks"]![0]!["from"]!.ToJsonString());
+        Assert.Equal("[5,0]", game["manualTriggers"]![0]!["keys"]![0]!["taps"]!.ToJsonString());
+        Assert.Contains("cards(5)", game["manualTriggers"]![0]!["keys"]![1]!["taps"]![0]!.ToString());
+    }
+
+    [Fact]
+    public void A_variant_has_the_games_keys_until_it_says_others()
+    {
+        var game = WithKeys("""[{"key": "Space"}]""");
+        var named = WithKeys("""[{"key": "Space"}]""");
+        named["manualTriggers"]![0]!["name"] = "Go";
+        var renamed = VariantMerge.Diff(game, named).Changes!;
+        Assert.DoesNotContain("keys", renamed.ToJsonString());
+
+        // The game gets another key later: a variant that only renamed the action has it too
+        var later = WithKeys("""[{"key": "K", "taps": [1]}]""");
+        Assert.Equal("K", VariantMerge.Apply(later, renamed).Game!["manualTriggers"]![0]!["keys"]![0]!["key"]!.ToString());
+
+        var other = WithKeys("""[{"key": "Up", "taps": [1]}, {"key": "Down"}]""", ", \"hideKeys\": true");
+        var diff = VariantMerge.Diff(game, other);
+        Assert.Empty(diff.Problems);
+        Assert.True(VariantMerge.Same(other, VariantMerge.Apply(diff.Game, diff.Changes!).Game));
+        Assert.Empty(VariantMerge.Apply(diff.Game, diff.Changes!).Warnings);
+    }
+
     [Fact]
     public void Working_out_the_differences_gives_only_what_differs()
     {

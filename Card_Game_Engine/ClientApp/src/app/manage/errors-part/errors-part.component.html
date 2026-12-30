@@ -1,0 +1,43 @@
+<div class="head">
+  <h2>Errors</h2>
+  <span class="space"></span>
+  @if (all(); as list) {
+    <div aria-label="Which ones" class="chips" role="group">
+      <button (click)="showDone.set(false)" [attr.aria-pressed]="!showDone()" [class.on]="!showDone()" type="button">To look at ({{ left().length }})</button>
+      <button (click)="showDone.set(true)" [attr.aria-pressed]="showDone()" [class.on]="showDone()" type="button">Done ({{ list.length - left().length }})</button>
+    </div>
+    <button (click)="look()" aria-label="Look again" class="btn small" title="Look again" type="button"><mat-icon aria-hidden="true">refresh</mat-icon></button>
+  }
+</div>
+<p class="hint about">What went wrong, each once, with how often. One that comes back after “Done” is here again. Names, keys and addresses of people are taken out.</p>
+
+@if (failed(); as why) {
+  <p class="note"><mat-icon aria-hidden="true">warning_amber</mat-icon><span>{{ why }}</span></p>
+}
+<app-stats-file [file]="file()"/>
+@if (all()) {
+  @for (problem of shown(); track problem.id) {
+    <article class="entry">
+      <div class="text">
+        <p class="what">{{ problem.text }}</p>
+        <div class="meta">
+          <span>{{ kinds[problem.kind] }}</span>
+          @if (problem.game; as game) { <span>in {{ game }}@if (!problem.library && problem.kind === 'rule') { (own game)}</span> }
+          <span>{{ when(problem.last) }}</span>
+          @if (problem.times > 1) { <span>first {{ when(problem.first) }}</span> }
+        </div>
+      </div>
+      @if (problem.times > 1) { <span class="tag">{{ problem.times }} times</span> }
+      @if (problem.detail) {
+        <button (click)="open.set(open() === problem.id ? null : problem.id)" [attr.aria-expanded]="open() === problem.id" class="btn small bare" type="button">
+          Details<mat-icon aria-hidden="true">{{ open() === problem.id ? 'expand_less' : 'expand_more' }}</mat-icon></button>
+      }
+      <button (click)="done(problem, !problem.done)" class="btn small" type="button">{{ problem.done ? 'Not done' : 'Done' }}</button>
+      @if (open() === problem.id) { <pre tabindex="0">{{ problem.detail }}</pre> }
+    </article>
+  } @empty {
+    <p class="none">{{ showDone() ? 'Nothing is marked as done.' : 'Nothing went wrong.' }}</p>
+  }
+} @else if (!failed()) {
+  <mat-spinner diameter="36"></mat-spinner>
+}
