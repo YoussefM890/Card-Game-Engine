@@ -1,5 +1,5 @@
 import {mergeFiles} from '../../shared/files/file-rules';
-import {AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnDestroy, ViewChild, inject} from '@angular/core';
+import {AfterViewChecked, AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnDestroy, ViewChild, inject} from '@angular/core';
 import {FormBuilder, FormsModule} from "@angular/forms";
 import {MatDialogActions, MatDialogContent, MatDialogRef} from "@angular/material/dialog";
 import {MatButton, MatIconButton, MatMiniFabButton} from "@angular/material/button";
@@ -15,7 +15,7 @@ import {SignalRService} from "../../shared/services/signalr.service";
 import {MyGamesService} from "../../shared/services/my-games.service";
 import {AppStateService} from "../../shared/services/app-state.service";
 import {AiChatService, AiMessage, AiProvider, OWN_AI} from "./ai-chat.service";
-import {RequestParts, changesOnly, extractBrief, gameWordsIn, GameWords, hasPersonBlock, holdsGame, newestGameWords, sameFindings, variantNameIn, wasCut, withoutBrief, wordsForPerson} from "./ai-context";
+import {RequestParts, changesOnly, extractBrief, gameWordsIn, GameWords, hasPersonBlock, holdsGame, newestGameWords, sameFindings, variantNameIn, wasCut, withoutBrief, withoutOpenBlock, wordsForPerson} from "./ai-context";
 import {AiWayService} from "./ai-way.service";
 import {BOARD_STAYS, CHANGE_FIX_ENDING, WAY_FIX_ENDING, WAY_FIX_LEAD, WAY_LEAD, WayWork, withIds, MAX_FIXES, endsAsking, boardHow} from "./ai-way";
 import {LibraryService} from "../../shared/services/library.service";
@@ -32,6 +32,8 @@ import {CatalogService, dropDefaultParameters} from "../../shared/services/catal
 import {CheckSeverityEnum, checksForAi, GameCheck, GameCheckService} from "../../shared/services/game-check.service";
 import {GameChecksComponent} from "../../shared/components/game-checks/game-checks.component";
 import {CHAT_IS_SAVED} from "../../shared/keep-words";
+import {AnswerThumbsComponent} from "../../shared/components/answer-thumbs/answer-thumbs.component";
+import {KeptAnswer} from "../../shared/components/answer-thumbs/kept-answer";
 import {aiFormat, codeGames, codeOf, isCodeReply, markCode, unmarkCode} from "./ai-code";
 import {CODE_ENDING_CHANGE, CODE_ENDING_WAY, CODE_WAY_LEAD, codeFor, jsonInstead} from "./ai-way";
 import {settledForm} from "./ai-way";
@@ -83,6 +85,7 @@ const BUILDING = 'Building the game…';
 @Component({
   selector: 'app-ai-chat',
   imports: [
+    AnswerThumbsComponent,
     AskBoxComponent,
     GameWordsComponent,
     GameChecksComponent,
@@ -108,7 +111,7 @@ const BUILDING = 'Building the game…';
   templateUrl: './ai-chat.component.html',
   styleUrl: './ai-chat.component.scss'
 })
-export class AiChatComponent implements AfterViewInit, OnDestroy {
+export class AiChatComponent implements AfterViewChecked, AfterViewInit, OnDestroy {
   chat = inject(AiChatService);
   private dialogRef = inject<MatDialogRef<AiChatComponent>>(MatDialogRef);
   private fb = inject(FormBuilder);
@@ -176,6 +179,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
   /** v0.62: the owner switched the AIs off for a while. */
   aiOff = () => !this.app.state().ai && !this.chat.usingOwnAi;
   readonly saved = CHAT_IS_SAVED;
+  readonly holdsGame = holdsGame;
   openJson = new Set<AiMessage>();
   loadErrors = new Map<AiMessage, string>();
 
@@ -210,6 +214,13 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
     });
     this.scrollToBottom();
     setTimeout(() => this.input?.nativeElement.focus());
+  }
+
+  /** v0.63: what stands under an answer once the work is over ("Try again", the thumbs) comes after its last words: the chat follows once more. */
+  ngAfterViewChecked() {
+    const isWorking = this.chat.busy || this.preparing;
+    if (this.wasWorking && !isWorking && this.followBottom) this.scrollToBottom();
+    this.wasWorking = isWorking;
   }
 
   ngOnDestroy() {
@@ -1123,23 +1134,23 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
    * what a model wrote before it (its planning, "wait, let me think about the grid...") is left out, and the JSON
    * block is a card of its own. While the reply is still coming, nothing is shown before the brief (the
    * "working" line with its timer stands in), so the reasoning is never seen even for a moment. A reply with no
-   * brief (questions, an answer about the game) shows whole once it is complete.
+   * brief (questions, an answer about the game) shows whole once it is complete, or as far as it came when it broke
+   * off (v0.63).
    */
   displayText(message: AiMessage): string {
     if (message.role === 'user') return message.content;
-    // Still coming in, stopped, failed or cut: what is there may be the AI thinking, so only its marked words show
-    const unfinished = !!message.streaming || !!message.error || !!message.cut;
+    const isBroken = !message.streaming && (!!message.error || !!message.cut);
     if (message.whatIf && message.shown !== undefined) return message.shown; // the step is at work: only its line
     // v0.54 (round 2): a reply that asks shows only its questions (buttons): its other words are the AI's thinking
     if (this.asks(message) || (message.streaming && asksSoon(message.content))) return '';
     // A block that could not be read even when asked for again: its questions in words, without the thinking
-    const plain = message.streaming ? null : plainQuestions(message.content);
+    const plain = message.streaming ? null : plainQuestions(isBroken ? withoutOpenBlock(message.content) : message.content);
     if (plain) return plain;
     // v0.54: a ```guide block is the AI asking the app for pages: never shown, also while it is coming in
     let content = (message.shown ?? message.content).replace(/```guide[\s\S]*?(```|$)/g, '');
     // A way to play or a change is shown as its card and steps: no planning, Cells table or "How to play" around it
     if (message.shown === undefined && message.handoff === undefined && this.isCardReply(message)) {
-      if (unfinished) return '';
+      if (message.streaming || isBroken) return '';
       return wordsForPerson(content, ['settled']);
     }
     // v0.54: a reply with a game shows its brief, its game card and the words meant for the person, never the code
@@ -1147,7 +1158,9 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
     // (also after a hidden fix round, where `shown` is the answer before it)
     if (holdsGame(content) || hasPersonBlock(content)) return wordsForPerson(content);
     if (message.shown === undefined || !message.streaming) {
-      if (unfinished) return '';
+      // Still coming in, or stopped: what is there may be the AI thinking, so only its marked words show
+      if (message.streaming || message.stopped) return '';
+      if (isBroken) content = withoutOpenBlock(content);
       const brief = content.search(/```brief[ \t]*\r?\n/);
       // Notes before the brief are the AI's own working: dropped, unless they ask the person something
       if (brief > 0 && !/^\s*(\*\*)?\d+[.)].*\?/m.test(content.slice(0, brief))) content = content.slice(brief);
@@ -1166,6 +1179,19 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
     const c = message.content;
     if (/```(?:plan|commands)\b/.test(c) || /"variantName"\s*:|"changes"\s*:/.test(c)) return true;
     return !message.streaming && !!this.way(message);
+  }
+
+  /** v0.63: the AI had begun to answer when something went wrong, so what it wrote stays and this stands under it ('': it is no such answer). */
+  brokeOff(message: AiMessage): string {
+    if (!message.error || message.stopped || message.whatIf || !message.content.trim()) return '';
+    return this.showsAnything(message) ? 'The answer broke off here.' : 'The answer broke off before it was whole.';
+  }
+
+  /** v0.63: a whole answer with nothing more to come, saved by the server: it can have a thumb. (Where the page says that thumbs are saved.) */
+  thumbs(message: AiMessage): KeptAnswer | null {
+    if (!message.kept || !this.chat.isSaved || message.streaming || message.error || message.cut) return null;
+    const isWorkedOn = (this.chat.busy || this.preparing) && this.chat.messages[this.chat.messages.length - 1] === message;
+    return isWorkedOn ? null : message.kept;
   }
 
   /** Something of the reply is on screen (words, the brief card or the "writing the game" line). */
@@ -1581,6 +1607,7 @@ export class AiChatComponent implements AfterViewInit, OnDestroy {
   // Only a move UP counts as the user leaving the bottom: content growing below (late markdown
   // rendering) changes the distance to the bottom but never moves scrollTop up.
   private followBottom = true;
+  private wasWorking = false;
   private lastScrollTop = 0;
 
   onScroll() {

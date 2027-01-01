@@ -54,7 +54,7 @@ public class RandomStepsTests
         yield return One("Swap Cards", 1, Move((P.FromPosition, "0"), (P.ToPosition, "1")) + "," + Step(ActionEnum.SwapCards, (P.First, "cell(0).cards.random"), (P.Second, "1")));
         yield return One("Swap Cards, a cell", 1, Move((P.FromPosition, "0"), (P.ToPosition, "1")) + "," + Step(ActionEnum.SwapCards, (P.First, "0"), (P.Second, "list(cell(1), cell(1)).random")));
         yield return One("Swap Cards, how many", 1, Step(ActionEnum.SwapCards, (P.First, "0"), (P.Second, "5"), (P.CardCount, "random(1, 2)")));
-        yield return One("Turn Cards", 1, Step(ActionEnum.TurnCards, (P.AtPositions, "cell(0).cards.random")));
+        yield return One("Change Visibility", 1, Step(ActionEnum.ChangeVisibility, (P.AtPositions, "cell(0).cards.random")));
         yield return One("Shuffle Deck", 1, Step(ActionEnum.ShuffleDeck, (P.AtPositions, "tables.Spots.random.Cell")));
         yield return One("Sort Cards", 8, Step(ActionEnum.SortCards, (P.AtPositions, "0"), (P.By, "random(1, 100)")));
         yield return One("Change List", 1, Step(ActionEnum.ChangePlayerList, (P.Variable, "4"), (P.Operation, "2"), (P.Player, "game.players.random")));
@@ -121,7 +121,7 @@ public class RandomStepsTests
         foreach (var step in new[]
                  {
                      Move((P.FromPosition, "0"), (P.ToPosition, "5"), (P.CardCount, "0"), (P.Which, "random(1, 2) = 1")),
-                     Step(ActionEnum.TurnCards, (P.AtPositions, "0"), (P.Which, "random(1, 2) = 1")),
+                     Step(ActionEnum.ChangeVisibility, (P.AtPositions, "0"), (P.Which, "random(1, 2) = 1")),
                  })
         {
             var game = Play(Json(step));

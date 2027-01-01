@@ -1,8 +1,8 @@
 import {NameFormDirective} from "../../shared/directives/name-form.directive";
 import {NgTemplateOutlet} from "@angular/common";
-import {afterNextRender, Component, DestroyRef, ElementRef, Injector, OnChanges, computed, effect, inject, input, output, signal, untracked, viewChild} from '@angular/core';
+import {afterNextRender, Component, DestroyRef, ElementRef, Injector, OnChanges, computed, effect, inject, input, output, signal, SimpleChanges, untracked, viewChild} from '@angular/core';
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
-import {FormsModule} from "@angular/forms";
+import {FormGroup, FormsModule} from "@angular/forms";
 import {CdkDragDrop, DragDropModule, moveItemInArray} from "@angular/cdk/drag-drop";
 import {MatButton, MatIconButton} from "@angular/material/button";
 import {MatCheckbox} from "@angular/material/checkbox";
@@ -19,7 +19,8 @@ import {LOOKS} from "../../shared/card-values/looks";
 import {CardShow, MOST_STATES, MOST_VALUES, ShownValue} from "../../shared/card-values/model";
 import {Picks, followCards, isOnCard, isState, leftOutOn, putOn, withRoom} from "../../shared/card-values/picked-cards";
 import {ReadyShow, normalizeCardShows, readyShow, settingsOf} from "../../shared/card-values/settings";
-import {CardShowsResult, GameCheckService} from "../../shared/services/game-check.service";
+import {CardShowsResult, GameCheck, GameCheckService} from "../../shared/services/game-check.service";
+import {NotShuffledComponent} from "./not-shuffled.component";
 import {Card as DeckCard} from "../namespace/classes/card";
 import {
   CardColumnSettings, CardOption, ColumnKey, COLUMN_KEYS, FIRST_OWN_OPTION_ID, JOKER_ID, NO_SUIT_ID, ResolvedColumn,
@@ -45,6 +46,8 @@ import {Appearance, ThemeService} from "../../shared/services/theme.service";
 import {TableLookDirective} from "../../shared/table-look/table-look.directive";
 import {BehindPickComponent} from "./behind-pick/behind-pick.component";
 import {NamePickComponent} from "./name-pick/name-pick.component";
+import {BuilderFeaturesService} from "../features/builder-features.service";
+import {WholeTextDirective} from "../../shared/directives/whole-text.directive";
 
 /** The page is at least this wide (px): the form of a clicked card has its place beside the cards. */
 const FORM_BESIDE = 860;
@@ -143,9 +146,10 @@ const COLUMN_HELP: Record<ColumnKey, string> = {
  */
 @Component({
   selector: 'app-edit-deck',
-  imports: [FormulaInkDirective, NameFormDirective,
+  imports: [WholeTextDirective, FormulaInkDirective, NameFormDirective,
     FormsModule, DragDropModule, MatButton, MatIconButton, MatCheckbox, MatFormField, MatHint, MatLabel, MatSuffix, MatIcon,
     MatInput, MatSelect, MatOption, MatTooltip, CardComponent, CardShowsComponent, NgTemplateOutlet, BehindPickComponent, NamePickComponent, TableLookDirective,
+    NotShuffledComponent,
   ],
   templateUrl: './edit-deck.component.html',
   styleUrls: ['./edit-deck.component.scss', './edit-deck-tabs.component.scss', './edit-deck-pictures.component.scss', './edit-deck-form.component.scss']
@@ -155,6 +159,7 @@ export class EditDeckComponent implements OnChanges {
   private destroyRef = inject(DestroyRef);
   private dialog = inject(MatDialog);
   private uses = inject(NameUsesService);
+  private features = inject(BuilderFeaturesService);
 
   /** The game to edit. A new object loads it again (opening the page, an import, the AI loading a game). */
   readonly data = input.required<EditDeckData>();
@@ -164,6 +169,10 @@ export class EditDeckComponent implements OnChanges {
    * deck replaces the cards. Left out: the Decks gallery replaces without that list.
    */
   readonly problemsWith = input<((cards: GameCards) => Promise<string[]>) | null>(null);
+
+  /** v0.63: the game itself and what the checker says about it: a deck nobody shuffles is said among the cards. */
+  readonly game = input.required<FormGroup>();
+  readonly checks = input<GameCheck[] | null>(null);
 
   /** What the cards would show, worked out on the whole game (a shown value may read the table). */
   readonly shownBy = input<((cards: GameCards) => Promise<CardShowsResult | null>) | null>(null);
@@ -240,9 +249,12 @@ export class EditDeckComponent implements OnChanges {
   typing: Record<number, string | undefined> = {};
 
   // ---- v0.55: the page in four parts, one at a time (all of them stay in the page, so nothing half done is lost)
-  readonly tabs: { id: DeckTab, name: string }[] = [
-    {id: 'cards', name: 'Cards'}, {id: 'values', name: 'Values'}, {id: 'on', name: 'On the card'}, {id: 'pictures', name: 'Pictures'},
+  private readonly allTabs: { id: DeckTab, name: string, feature?: string }[] = [
+    {id: 'cards', name: 'Cards'}, {id: 'values', name: 'Values', feature: 'cardValues'}, {id: 'on', name: 'On the card', feature: 'cardValues'},
+    {id: 'pictures', name: 'Pictures'},
   ];
+  /** v0.63: the two about values come with "Values on cards". */
+  readonly tabs = computed(() => this.allTabs.filter(tab => this.features.isOn(tab.feature)));
   tab: DeckTab = 'cards';
   /** The tools that add cards are open (always while there are none). */
   adding = false;
@@ -281,6 +293,15 @@ export class EditDeckComponent implements OnChanges {
       const place = this.uses.focus();
       if (place) untracked(() => this.openPlace(place.pointer, place.key));
     });
+    effect(() => {
+      if (this.features.isShown('cardValues')) untracked(() => this.openTab('values'));
+    });
+  }
+
+  /** "Show a value on the cards", also while that feature is off: it is asked for here. */
+  showOnCards() {
+    if (!this.features.isOn('cardValues')) this.features.turnOn('cardValues');
+    this.openTab('on');
   }
 
   private openPlace(pointer: string, key: string) {
@@ -323,7 +344,9 @@ export class EditDeckComponent implements OnChanges {
     return least === most ? `Number, ${least} on every card` : `Number, ${least} to ${most}`;
   }
 
-  ngOnChanges(): void {
+  ngOnChanges(changes: SimpleChanges): void {
+    // (a new answer of the checker must not put the cards back as they were when the page opened)
+    if (!changes['data']) return;
     this.players = this.data().players ?? [];
     this.deckNote = '';
     this.load(this.data());
@@ -603,6 +626,12 @@ export class EditDeckComponent implements OnChanges {
   addException(target: { exceptions?: { when: string, value: string }[] }) {
     (target.exceptions ??= []).push({when: '', value: ''});
     this.emit();
+  }
+
+  /** Which one it is in the game (the first: 1). One that doesn't say yet for which cards it is isn't in the game: "new". */
+  whichException(target: { exceptions?: { when: string }[] }, index: number): number | 'new' {
+    const written = (it: { when: string }) => !!it.when.trim();
+    return written(target.exceptions[index]) ? target.exceptions.slice(0, index + 1).filter(written).length : 'new';
   }
 
   removeException(target: { exceptions?: { when: string, value: string }[] }, index: number) {

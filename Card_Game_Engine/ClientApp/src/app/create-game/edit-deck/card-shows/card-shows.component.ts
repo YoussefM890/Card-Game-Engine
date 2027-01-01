@@ -27,6 +27,7 @@ import {TableLook, TableLookDirective} from "../../../shared/table-look/table-lo
 import {CardPickComponent, PickableCard} from "./card-pick/card-pick.component";
 import {FigurePickComponent} from "./figure-pick/figure-pick.component";
 import {LookLibraryComponent, LookLibraryData} from "./look-library/look-library.component";
+import {WholeTextDirective} from "../../../shared/directives/whole-text.directive";
 
 /** The text has these words, not as the beginning of a longer name (this.Fire in this.Firepower). */
 const nameStands = (text: string, words: string): boolean =>
@@ -74,7 +75,7 @@ const SNAP = 5;
 @Component({
   selector: 'app-card-shows',
   imports: [
-    NgTemplateOutlet, MatButton, MatIconButton, MatCheckbox, MatFormField, MatHint, MatIcon, MatInput, MatLabel, MatMenu, MatMenuItem,
+    WholeTextDirective, NgTemplateOutlet, MatButton, MatIconButton, MatCheckbox, MatFormField, MatHint, MatIcon, MatInput, MatLabel, MatMenu, MatMenuItem,
     MatMenuTrigger, MatTooltip, CardComponent, CardPickComponent, FigurePickComponent, FormulaInkDirective, TableLookDirective,
   ],
   templateUrl: './card-shows.component.html',

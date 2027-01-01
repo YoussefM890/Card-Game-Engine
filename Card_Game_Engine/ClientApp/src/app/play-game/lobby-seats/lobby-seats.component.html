@@ -2,7 +2,7 @@
     [style.grid-template-columns]="table() ? 'repeat(' + 2 * table()!.across + ', minmax(0, 1fr))' : null" aria-label="Seats" class="lobby-seats">
   @for (seat of seats(); track seat.id) {
     @let place = places().get(seat.id);
-    <li [class]="'seat seat-' + seat.who + (seat.team ? ' in-team' : '')" [class.away]="seat.away" [class.chosen]="chosen()?.id === seat.id"
+    <li [attr.data-seat]="seat.id" [class]="'seat seat-' + seat.who + (seat.team ? ' in-team' : '')" [class.away]="seat.away" [class.chosen]="chosen()?.id === seat.id"
         [style.--team]="seat.team?.color" [style.grid-column]="place ? place.column + 1 + ' / span 2' : null"
         [style.grid-row]="place ? place.row + 1 + ' / span 2' : null">
       @if (small() && seat.acts.length) {
@@ -38,7 +38,7 @@
       @if (!small() && seat.acts.length) {
         <span class="seat-actions">
           @for (act of seat.acts; track act.label) {
-            <button (click)="act.run()" [title]="act.hint ?? ''" class="seat-btn" type="button">{{ act.label }}</button>
+            <button (click)="act.run()" [attr.data-act]="act.label" [title]="act.hint ?? ''" class="seat-btn" type="button">{{ act.label }}</button>
           }
         </span>
       }
@@ -73,7 +73,7 @@
           <ng-container [ngTemplateOutlet]="pick" [ngTemplateOutletContext]="{$implicit: seat}"></ng-container>
         }
         @for (todo of seat.acts; track todo.label) {
-          <button (click)="act(todo)" [title]="todo.hint ?? ''" class="seat-btn" type="button">{{ todo.label }}</button>
+          <button (click)="act(todo)" [attr.data-act]="todo.label" [title]="todo.hint ?? ''" class="seat-btn" type="button">{{ todo.label }}</button>
         }
       } @else {
         <span class="seat-bar-hint">{{ invites }}</span>

@@ -54,7 +54,7 @@ public class MoveCardActionHandler : IActionHandler
 
     public ActionDefinition Definition { get; } = new()
     {
-        Id = (int)ActionEnum.MoveCard, Key = "moveCard", Code = "move_cards", Display = "Move Cards", Sentence = "Move {cardCount}[ where {which}][ (leaving {leave} on top)] from {fromPosition}{fromPositions} to {toPosition}{toPositions}[, {visibility}][, visible to {visibleTo}][, visible to team {visibleToTeams}]",
+        Id = (int)ActionEnum.MoveCard, Key = "moveCard", Code = "move_cards", Display = "Move Cards", Sentence = "Move {cardCount}[ where {which}][ (leaving {leave} on top)] from {fromPosition}{fromPositions} to {toPosition}{toPositions}[, {visibleTo}]",
         Required = new() { new[] { (int)P.FromPosition, (int)P.FromPositions }, new[] { (int)P.ToPosition, (int)P.ToPositions } },
         Description = "Moves cards from one or more positions to one or more positions.",
         Parameters = new List<ParameterDefinition>
@@ -106,39 +106,8 @@ public class MoveCardActionHandler : IActionHandler
                               "Empty: cards from the top.",
                 Type = ParameterTypeEnum.Formula,
             },
-            new()
-            {
-                Id = (int)P.Visibility, Key = "visibility", Display = "Visibility (default is Cell)",
-                Type = ParameterTypeEnum.Select, Default = "1",
-                CannotBeUsedWith = new() { (int)P.VisibleTo, (int)P.VisibleToTeams },
-                Options = new()
-                {
-                    new("0", "Keep", "Keep the same visibility as the card had before the action"),
-                    new("1", "Cell", "Set the visibility of the card to the visibility of the cell"),
-                    new("2", "Visible", "Visible to all players"),
-                    new("3", "Hidden", "Hidden from all players"),
-                    new("4", "Only the mover", "Visible only to the player who moved it"),
-                    new("5", "Mover's team", "Visible to everyone on the mover's team"),
-                },
-            },
-            new()
-            {
-                Id = (int)P.VisibleTo, Key = "visibleTo", Display = "Visible To Players",
-                Description = "Players who can see the card after the action (hidden to others): ids, names, me, or a " +
-                              "Player variable such as game.Player. Adds up with " +
-                              "Visible To Teams; both replace Visibility.",
-                Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.Players,
-                CannotBeUsedWith = new() { (int)P.Visibility },
-            },
-            new()
-            {
-                Id = (int)P.VisibleToTeams, Key = "visibleToTeams", Display = "Visible To Teams",
-                Description = "Teams whose members can see the card after the action (hidden to others). Adds up " +
-                              "with Visible To Players; both replace Visibility.",
-                Type = ParameterTypeEnum.MultiSelect, OptionSource = OptionSources.Teams,
-                CannotBeUsedWith = new() { (int)P.Visibility }, Module = Modules.Teams,
-            },
-        }.Concat(Looks.MoveLooks.Parameters()).ToList(),
+        }.Concat(VisibleTo.Parameters(VisibleTo.AsTheCellSays, keeps: true)).Concat(Looks.MoveLooks.Parameters()).ToList(),
+        OneFields = new() { VisibleTo.Field },
     };
 
     public void Execute(Action action, ActionContext context)
@@ -201,8 +170,6 @@ public class MoveCardActionHandler : IActionHandler
         var toPositionsString = RetrievalUtils.GetStringParameterValue(parameters, P.ToPositions);
         var cardCount = CardCount(RetrievalUtils.GetStringParameterValue(parameters, P.CardCount), context);
         if (cardCount == null) return; // a formula that gives 0 or less: nothing to move
-        var visibility = RetrievalUtils.GetIntParameterValue(parameters, P.Visibility,
-            (int)VisibilityOptionEnum.Cell);
 
         ExceptionHandlingUtils.ThrowExceptionIfAllFalse(OneCellProblem(parameters, P.FromPosition, "From"),
             fromPosition.HasValue, !string.IsNullOrEmpty(fromPositionsString), picked != null);
@@ -240,14 +207,13 @@ public class MoveCardActionHandler : IActionHandler
             var countGiven = !string.IsNullOrWhiteSpace(RetrievalUtils.GetStringParameterValue(parameters, P.CardCount));
             if (countGiven && cardCount > 0) cards = cards.Take(cardCount.Value).ToList();
             if (cards.Count == 0) return;
-            var visibleTo = VariableActionParams.PlayerIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleTo), context.Room, context);
-            var visibleToTeams = VariableActionParams.TeamIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleToTeams), context);
+            var (visibility, visibleTo, visibleToTeams) = VisibleTo.Of(action, context, VisibleTo.AsTheCellSays);
             for (var i = 0; i < cards.Count;)
             {
                 var j = i;
                 while (j < cards.Count && cards[j].Cell == cards[i].Cell) j++;
                 context.Functions.MoveCards(new MoveCardAction(cards[i].Cell, null, toPosition, toPositions, 0,
-                    (VisibilityOptionEnum)visibility!)
+                    visibility)
                 {
                     VisibleTo = visibleTo, VisibleToTeams = visibleToTeams,
                     CardIds = cards.Skip(i).Take(j - i).Select(x => x.Card.Id).ToList(),
@@ -259,12 +225,10 @@ public class MoveCardActionHandler : IActionHandler
             return;
         }
 
-        var actionParams = new MoveCardAction(fromPosition, fromPositions, toPosition, toPositions,
-            cardCount!.Value, (VisibilityOptionEnum)visibility!)
+        var seen = VisibleTo.Of(action, context, VisibleTo.AsTheCellSays);
+        var actionParams = new MoveCardAction(fromPosition, fromPositions, toPosition, toPositions, cardCount!.Value, seen.Choice)
         {
-            VisibleTo = VariableActionParams.PlayerIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleTo), context.Room, context),
-            VisibleToTeams =
-                VariableActionParams.TeamIds(RetrievalUtils.GetStringParameterValue(parameters, P.VisibleToTeams), context),
+            VisibleTo = seen.Players, VisibleToTeams = seen.Teams,
             Leave = RetrievalUtils.GetIntParameterValue(parameters, P.Leave, 0) ?? 0,
             // Only hand moves set the card (by id), so it isn't listed in the builder's parameters.
             CardId = RetrievalUtils.GetIntParameterValue(parameters, P.Card),

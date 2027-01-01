@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Card_Game_Engine.Controllers;
 
 /// <summary>
-/// v0.58, "Let bots practise now" on the Features page. Body: the game with several lines of what counts. Answers what
+/// v0.58, "Let bots practise now" on the Bot goals page. Body: the game with several lines of what counts. Answers what
 /// practice found about each line. It waits in the queue of thinking bots, and stops when the page stops waiting.
 /// </summary>
 [Route("api/[controller]")]

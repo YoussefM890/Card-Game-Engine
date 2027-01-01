@@ -1,0 +1,29 @@
+<div [attr.aria-labelledby]="id" class="line" role="group">
+  <span [id]="id" class="ask">Was this helpful?</span>
+  <button (click)="press(true)" [attr.aria-pressed]="kept.now.up === true" aria-label="Helpful" class="thumb" title="Helpful" type="button">
+    <mat-icon aria-hidden="true">{{ kept.now.up === true ? 'thumb_up' : 'thumb_up_off_alt' }}</mat-icon>
+  </button>
+  <button #down (click)="press(false)" [attr.aria-pressed]="kept.now.up === false" aria-label="Not helpful" class="thumb" title="Not helpful" type="button">
+    <mat-icon aria-hidden="true">{{ kept.now.up === false ? 'thumb_down' : 'thumb_down_off_alt' }}</mat-icon>
+  </button>
+  <span [class.unseen]="kept.open" class="said" role="status">{{ kept.open && said ? said + ' You can say why below.' : said }}</span>
+  @if (kept.now.up === false && !kept.open) {
+    <button (click)="reopen()" class="link" type="button">{{ kept.saysWhy ? 'Change what you said' : 'Say why' }}</button>
+  }
+</div>
+@if (kept.open) {
+  <form #why (keydown.escape)="close($event)" (ngSubmit)="send()" class="why">
+    <div aria-label="What was wrong?" class="reasons" role="group">
+      @for (reason of reasons; track reason.id) {
+        <button (click)="kept.pick(reason.id)" [attr.aria-pressed]="kept.draft.reasons.includes(reason.id)" class="reason" type="button">{{ reason.name }}</button>
+      }
+    </div>
+    <textarea [(ngModel)]="kept.draft.note" [attr.maxlength]="longest" aria-label="A note, if you like" name="note" placeholder="What would have helped? (if you like)" rows="2"></textarea>
+    <div class="line">
+      <button [disabled]="kept.sending || !kept.isNew" class="reason send" type="submit">{{ kept.sending ? 'Sending…' : 'Send' }}</button>
+      <button (click)="close()" class="link" type="button">Close</button>
+      @if (kept.draft.note.length > longest - 100) { <span class="said">{{ longest - kept.draft.note.length }} letters left</span> }
+    </div>
+  </form>
+}
+@if (kept.problem; as problem) { <p class="problem" role="alert">{{ problem }}</p> }

@@ -1,6 +1,7 @@
 import {Injectable, inject} from '@angular/core';
 import {ConfigService} from './config.service';
 import {MissingNameService} from './missing-name.service';
+import {HandedOutService} from '../places/handed-out.service';
 import {withoutPictures} from '../../create-game/namespace/classes/card-pictures';
 
 /** One thing a formula field offers where the caret is (POST api/names/complete, v0.50). */
@@ -40,8 +41,15 @@ export interface Completions {
 export class FormulaCompleteService {
   private config = inject(ConfigService);
   private missingNames = inject(MissingNameService);
+  private handedOut = inject(HandedOutService);
   private kept = new Map<string, Completions>();
   private keptFor = '';
+
+  /** v0.63: in the tutorial only the words that were handed out so far, and nothing about the others ("word:cards"). */
+  private handed(found: Completions): Completions {
+    const given = this.handedOut.given();
+    return given ? {...found, items: found.items.filter(item => given.has('word:' + item.text.toLowerCase())), why: null} : found;
+  }
 
   /** `open`: asked with nothing typed (Ctrl+Space): every word a name may start with there. */
   /** `chance` (v0.61): the box is worked out once, so random(1, 6) may be offered (chanceAt). */
@@ -58,7 +66,7 @@ export class FormulaCompleteService {
     }
     const key = `${takes ?? ''}\u0001${chance ? 'chance' : ''}\u0001${open ? 'open' : ''}\u0001${caret}\u0001${table ?? ''}\u0001${(locals ?? []).join(',')}\u0001${words?.join(',') ?? '-'}\u0001${text}`;
     const kept = this.kept.get(key);
-    if (kept) return kept;
+    if (kept) return this.handed(kept);
     try {
       const game = host.game();
       const response = await fetch(`${this.config.baseUrl}/api/names/complete`, {
@@ -75,7 +83,7 @@ export class FormulaCompleteService {
       };
       if (this.kept.size > 300) this.kept.clear();
       this.kept.set(key, found);
-      return found;
+      return this.handed(found);
     } catch {
       return null;
     }

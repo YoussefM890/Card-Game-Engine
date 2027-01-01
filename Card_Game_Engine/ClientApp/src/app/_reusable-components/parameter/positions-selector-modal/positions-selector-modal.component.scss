@@ -1,0 +1,13 @@
+.done {
+  display: block;
+  margin: 10px auto 12px;
+  padding: 9px 28px;
+  border: 0;
+  border-radius: var(--radius-control, 20px);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: 600 15px/1.2 var(--font-body, sans-serif);
+  cursor: pointer;
+
+  &:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+}

@@ -10,6 +10,9 @@ export interface ZoomSource {
   under(): Card[] | null;
 }
 
+type Point = Readonly<Record<'x' | 'y', number>>;
+const isFar = (event: PointerEvent, from: Point) => Math.hypot(event.clientX - from.x, event.clientY - from.y) > MOVED;
+
 /** The card shown big: which one, where it lies, and whether a finger asked for it. */
 interface Zoomed {
   source: ZoomSource;
@@ -21,7 +24,7 @@ interface Zoomed {
 const HOLD_MS = 500;
 /** How long the mouse rests on it is the player's choice (ThemeService); right after another card, this share of it. */
 const NEXT = 0.3;
-/** A finger that moved this far is dragging or scrolling, not holding. */
+/** A finger that moved this far is dragging or scrolling, not holding. (A mouse: it was moved, it didn't only shake in the hand.) */
 const MOVED = 10;
 
 /**
@@ -44,6 +47,9 @@ export class CardZoomService {
   private listening = false;
   /** What the mouse is on (it waits, or shows it), and until when the next one comes fast. */
   private over: Element | null = null;
+  /** v0.63: where the mouse was moved to last, and where it stood when a card came to lie under it. */
+  private mouse: Point | null = null;
+  private stood: Point | null = null;
   private fastUntil = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private press: { id: number, x: number, y: number, long?: boolean } | null = null;
@@ -117,7 +123,10 @@ export class CardZoomService {
     if (element === this.over) return;
     this.leave();
     this.over = element;
-    if (!event.buttons) this.rest();
+    // A card that lands under a mouse that stands still isn't looked at: big, it would hide what happens beside it
+    const came = this.mouse?.x === event.clientX && this.mouse.y === event.clientY;
+    this.stood = came ? this.mouse : null;
+    if (!event.buttons && !came) this.rest();
   }
 
   /** The mouse has to come to rest: crossing a hand of cards shows none of them. */
@@ -167,8 +176,11 @@ export class CardZoomService {
     if (event.pointerId === this.held) {
       event.stopPropagation(); // the card under the finger is being looked at, not dragged
     } else if (event.pointerType === 'mouse') {
-      if (this.timer && !this.press) this.rest();
-    } else if (this.press?.id === event.pointerId && Math.hypot(event.clientX - this.press.x, event.clientY - this.press.y) > MOVED) {
+      this.mouse = {x: event.clientX, y: event.clientY};
+      const looks = this.stood && !event.buttons && isFar(event, this.stood);
+      if (looks) this.stood = null;
+      if (looks || this.timer && !this.press) this.rest();
+    } else if (this.press?.id === event.pointerId && isFar(event, this.press)) {
       this.endPress();
     }
   }

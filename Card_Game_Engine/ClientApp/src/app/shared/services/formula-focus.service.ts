@@ -39,6 +39,12 @@ export class FormulaFocusService {
     if (this.focus()?.input === input) this.focus.set(null);
   }
 
+  /** v0.63: something else is pointed at: a field that was left is followed no more, except by what is pressed in the panel (the Map). */
+  letGo() {
+    const input = this.focus()?.input, at = document.activeElement;
+    if (input && at !== input && !at?.closest('app-rules-board')) this.focus.set(null);
+  }
+
   /** The field followed, while it is still on the page. */
   field(): FormulaFocus | null {
     const focus = this.focus();

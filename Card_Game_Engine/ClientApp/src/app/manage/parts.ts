@@ -12,6 +12,7 @@ export interface ManagePart {
 /** The first one opens at /manage itself. */
 export const PARTS: ManagePart[] = [
   {path: 'now', name: 'Now', icon: 'sensors', load: () => import('./now-part/now-part.component').then(m => m.NowPartComponent)},
+  {path: 'sam', name: 'Sam', icon: 'school', load: () => import('./sam-part/sam-part.component').then(m => m.SamPartComponent)},
   {path: 'over-time', name: 'Over time', icon: 'show_chart', load: () => import('./over-time-part/over-time-part.component').then(m => m.OverTimePartComponent)},
   {path: 'chats', name: 'AI chats', icon: 'forum', load: () => import('./chats-part/chats-part.component').then(m => m.ChatsPartComponent)},
   {path: 'games', name: 'Made games', icon: 'extension', load: () => import('./made-part/made-part.component').then(m => m.MadePartComponent)},

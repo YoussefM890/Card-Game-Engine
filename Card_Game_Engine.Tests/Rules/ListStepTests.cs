@@ -4,7 +4,7 @@ namespace Card_Game_Engine.Tests.Rules;
 
 /// <summary>
 /// v0.47: rule steps and lists. Change List has the same steps for every list (a Player list, a Cards variable), and
-/// Move Cards, Turn Cards and Set Variable take cards a formula answers with (me.Hand.cards.where(...)).
+/// Move Cards, Change Visibility and Set Variable take cards a formula answers with (me.Hand.cards.where(...)).
 /// </summary>
 public class ListStepTests
 {

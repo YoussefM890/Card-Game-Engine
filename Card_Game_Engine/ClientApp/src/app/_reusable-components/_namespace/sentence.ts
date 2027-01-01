@@ -3,12 +3,18 @@ import {ParameterValueTypeEnum} from "../parameter/namespace/enums/parameter-val
 import {SelectOption} from "../../shared/models/classes/select-option";
 import {asName} from "../../shared/functions/formula-parts";
 import {VariableTypeEnum} from "../../create-game/namespace/classes/variable";
+import {OneField} from "../../shared/models/classes/engine-catalog";
+import {choiceSaid, fieldSaid} from "./one-field";
 
 /** A trigger or action as the builder knows it. */
 export interface SentenceElement {
   display: string;
   sentence?: string;
   parameters: Parameter[];
+  /** v0.63: all it can have, also what no list offers now: a sentence and its defaults come from here. */
+  known?: Parameter[];
+  /** v0.63: its settings that are one field, by whose key the sentence says them. */
+  fields?: OneField[];
 }
 
 /** One parameter as stored in the rule form. */
@@ -54,6 +60,7 @@ export function valueOfVariable(parameter: Parameter, value: any, values: Senten
 export function renderSentence(element: SentenceElement | undefined, values: SentenceValue[],
                                labels: Record<number, string> = {}, names = false, game?: SentenceGame): string {
   if (!element) return '';
+  const parameters = element.known ?? element.parameters;
   const describeValue = (parameter: Parameter, value: any, cells: Record<number, string>): string => {
     const named = valueOfVariable(parameter, value, values, game);
     if (named != null) return named;
@@ -65,7 +72,7 @@ export function renderSentence(element: SentenceElement | undefined, values: Sen
   // Values the creator set, and the engine's defaults (used only where the sentence can't do without a value).
   const byKey = new Map<string, string>();
   const defaults = new Map<string, string>();
-  for (const parameter of element.parameters) {
+  for (const parameter of parameters) {
     const key = parameter.key ?? String(parameter.id);
     const stored = values.find(v => v.id === parameter.id);
     const text = describeValue(parameter, stored?.value, labels);
@@ -76,8 +83,16 @@ export function renderSentence(element: SentenceElement | undefined, values: Sen
     }
   }
 
+  // v0.63: one field of several settings: who is picked ("visible to Seat 1, East"), else its choice
+  for (const field of element.fields ?? []) {
+    const text = fieldSaid(field, parameters, values, (parameter, value) => describeValue(parameter, value, labels));
+    const choice = parameters.find(p => p.id === field.choice);
+    if (text) byKey.set(field.key, text);
+    else if (choice?.defaultValue != null) defaults.set(field.key, choiceSaid(choice, choice.defaultValue));
+  }
+
   if (!element.sentence) {
-    const parts = element.parameters
+    const parts = parameters
       .filter(p => values.some(v => v.id === p.id))
       .map(p => describeValue(p, values.find(v => v.id === p.id)?.value, labels))
       .filter(Boolean);
@@ -99,7 +114,7 @@ export function renderSentence(element: SentenceElement | undefined, values: Sen
   text = text.replace(/(\{\w+})+/g, group => fill(group, true) ?? '…');
   // v0.53: a cells box holding a formula (changed, moved, me.Hand) reads as itself: "Reset Scars of changed", not
   // "of the cards at changed" (the server's Sentences does the same)
-  for (const parameter of element.parameters.filter(p => p.type === ParameterValueTypeEnum.Positions)) {
+  for (const parameter of parameters.filter(p => p.type === ParameterValueTypeEnum.Positions)) {
     const raw = values.find(v => v.id === parameter.id)?.value;
     const shown = byKey.get(parameter.key ?? String(parameter.id));
     if (raw != null && String(raw).trim() && !/^\s*\d+(\s*,\s*\d+)*\s*$/.test(String(raw)) && shown)
@@ -139,7 +154,8 @@ function describe(parameter: Parameter, value: any, labels: Record<number, strin
 function optionName(parameter: Parameter, value: any): string {
   const options = Array.isArray(parameter.args) ? parameter.args as SelectOption[] : [];
   // eslint-disable-next-line eqeqeq
-  return options.find(o => o.value == value)?.display ?? String(value);
+  const option = options.find(o => o.value == value);
+  return option?.said ?? option?.display ?? String(value);
 }
 
 /**

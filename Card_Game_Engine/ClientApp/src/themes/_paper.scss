@@ -1,5 +1,5 @@
 // Paper: the light theme. Cream paper, ink text, green felt and terracotta.
-body.theme-paper {
+body.theme-paper, .in-theme-paper {
   --surface-0: #f4f0e8;
   --surface-1: #fbf9f5;
   --surface-2: #ffffff;
@@ -45,6 +45,10 @@ body.theme-paper {
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'Inter', 'Segoe UI', Roboto, sans-serif;
   --radius-control: 20px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --table-default: green-felt;
 
   --chip-bg: #ffffff;

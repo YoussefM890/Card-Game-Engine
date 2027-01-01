@@ -33,7 +33,7 @@ import {CheckSeverityEnum, GameCheck} from "../../services/game-check.service";
             <span class="counts">
               @if (group.errors) { <span class="count error"><mat-icon>error</mat-icon>{{ group.errors }}</span> }
               @if (group.warnings) { <span class="count warning"><mat-icon>warning</mat-icon>{{ group.warnings }}</span> }
-              @if (group.tips) { <span class="count tip"><mat-icon>lightbulb</mat-icon>{{ group.tips }}</span> }
+              @if (group.tips) { <span class="count tip" data-place="checks.tips"><mat-icon>lightbulb</mat-icon>{{ group.tips }}</span> }
               @if (group.safe.length) { <span class="count safe" title="Marked safe"><mat-icon>verified_user</mat-icon>{{ group.safe.length }}</span> }
             </span>
           </button>
@@ -63,23 +63,23 @@ import {CheckSeverityEnum, GameCheck} from "../../services/game-check.service";
     }
 
     <ng-template #one let-check let-places="places" let-count="count">
-      <div class="check" [class.safe]="check.safe" [class.error]="check.severity === severities.Error"
+      <div class="check" data-place="checks.finding" [class.safe]="check.safe" [class.error]="check.severity === severities.Error"
            [class.warning]="check.severity === severities.Warning" [class.tip]="check.severity === severities.Tip">
         <mat-icon>{{ icon(check) }}</mat-icon>
         <span class="message">{{ check.message }}@if (count > 1) {<span class="times" title="Said {{ count }} times"> ×{{ count }}</span>}</span>
         @if (actions() && (places.length || check.markable)) {
           <span class="check-actions">
             @if (check.markable) {
-              <button (click)="markSafe.emit({message: check.message, safe: !check.safe})" class="check-btn" type="button"
+              <button (click)="markSafe.emit({message: check.message, safe: !check.safe})" class="check-btn" data-place="checks.safe" type="button"
                       [title]="check.safe ? 'Count it again' : 'It is what I meant: show it apart and stop counting it'">
                 {{ check.safe ? 'Not safe' : 'Mark as safe' }}</button>
             }
             @if (check.fix === 'approve') {
-              <button (click)="approve.emit(check.at)" class="check-btn" type="button"
+              <button (click)="approve.emit(check.at)" class="check-btn" data-place="checks.approve" type="button"
                       title="It is what I meant: no longer marked made for you">It's right</button>
             }
             @for (place of places.slice(0, 5); track place; let i = $index) {
-              <button (click)="goTo.emit(place)" class="check-btn" type="button" title="Show it (Back comes here)">
+              <button (click)="goTo.emit(place)" class="check-btn" data-place="checks.go" type="button" title="Show it (Back comes here)">
                 {{ i === 0 ? 'Go to' : i + 1 }}</button>
             }
           </span>

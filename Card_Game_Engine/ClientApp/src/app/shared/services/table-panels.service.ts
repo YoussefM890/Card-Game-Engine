@@ -1,4 +1,5 @@
-import {computed, Injectable, signal} from '@angular/core';
+import {computed, effect, inject, Injectable, signal, untracked} from '@angular/core';
+import {SignalRService} from './signalr.service';
 
 /**
  * v0.40: how a player has arranged the play screen: full screen, where the side panels sit, and panels they moved.
@@ -126,7 +127,10 @@ const TURN_TAKES = 4000;
 
 @Injectable({providedIn: 'root'})
 export class TablePanelsService {
-  private readonly KEY = 'cge-table-panels';
+  private readonly room = inject(SignalRService);
+  private readonly OWN = 'cge-table-panels';
+  /** v0.63: a table to practise at is arranged for itself: what is put on it there lies on no other table, and the other way round. */
+  private readonly key = computed(() => this.room.practice() ? this.OWN + '-practice' : this.OWN);
 
   private readonly all = signal<TablePanelsSettings>(this.load());
   readonly shape = signal<ScreenShape>(screenShape());
@@ -189,6 +193,10 @@ export class TablePanelsService {
   private browserFullScreen = false;
 
   constructor() {
+    effect(() => {
+      this.key();
+      untracked(() => this.all.set(this.load()));
+    });
     if (typeof document === 'undefined') return;
     // Watched here, not by the play screen: the phone may be turned or folded on any page before a game opens
     window.addEventListener('resize', () => this.refreshShape());
@@ -361,7 +369,7 @@ export class TablePanelsService {
     const next = {...this.all(), [shape]: {...this.all()[shape], ...change}};
     this.all.set(next);
     try {
-      localStorage.setItem(this.KEY, JSON.stringify(next));
+      localStorage.setItem(this.key(), JSON.stringify(next));
     } catch {
       // A full or blocked storage: the choice still holds until the page is left.
     }
@@ -370,7 +378,7 @@ export class TablePanelsService {
   private load(): TablePanelsSettings {
     const settings: TablePanelsSettings = structuredClone(DEFAULTS);
     try {
-      const stored = JSON.parse(localStorage.getItem(this.KEY) ?? 'null');
+      const stored = JSON.parse(localStorage.getItem(this.key()) ?? 'null');
       for (const shape of Object.keys(DEFAULTS) as ScreenShape[]) {
         const s = stored?.[shape];
         if (!s || typeof s !== 'object') continue;

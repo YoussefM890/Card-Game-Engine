@@ -95,7 +95,7 @@ public class TimerCheckTests
     public void What_is_forgotten_around_a_timer_is_said()
     {
         Says(CheckSeverityEnum.Warning, "Timer Sand: nothing starts it", g => g["timers"]!.AsArray().Add(JsonNode.Parse("""{"id": 5, "name": "Sand", "time": 5}""")));
-        Says(CheckSeverityEnum.Error, "but not how many seconds", g => Setting(g, 3, 0, 20)["value"] = "");
+        Says(CheckSeverityEnum.Error, "Change Timer with \"Add time to\" needs \"Seconds\"", g => Setting(g, 3, 0, 20)["value"] = "");
         Says(CheckSeverityEnum.Warning, "starts it for nobody. Say for whom", g => Setting(g, 0, 0, 16)["value"] = "");
         Says(CheckSeverityEnum.Warning, "so it isn't shown then", g => Timer(g, 2)["place"] = "player");
         Says(CheckSeverityEnum.Tip, "it only shows the time", g =>

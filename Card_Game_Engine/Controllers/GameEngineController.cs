@@ -90,7 +90,7 @@ public class GameEngineController : Hub
         await base.OnDisconnectedAsync(exception);
     }
 
-    // ---- What is counted (v0.62; numbers for the owner's page, never who) ----
+    // ---- What is counted (v0.62; numbers for the owner's page, never who, but for Learns) ----
 
     /// <summary>The page says where it is, once it is connected.</summary>
     public void Here(Arrival arrival)
@@ -110,26 +110,39 @@ public class GameEngineController : Hub
         if (_roomsService.GetRoomByUserId(Me) is { } room && room.GetUser(Me)?.IsRoomOwner == true) _counts?.ComesFrom(room, origin);
     }
 
-    public async Task CreateRoom(string? name)
+    /// <summary>v0.63: how far they are in a chapter of the tutorial, in their own room (null: they left it).</summary>
+    public void Learns(LearnReport? report)
+    {
+        if (_roomsService.GetRoomByUserId(Me) is { } room && room.GetUser(Me)?.IsRoomOwner == true) _counts?.Learns(room, Address ?? Me, report);
+    }
+
+    public Task CreateRoom(string? name) => OpenRoom(name, practice: false);
+
+    /// <summary>v0.63: a room for the tutorial, where nobody else can come in (<see cref="Room.Practice"/>).</summary>
+    /// <returns>Null: they are in it. Else why not, for the tutorial's own words: "closed" (no new rooms now) or "full".</returns>
+    public Task<string?> CreatePracticeRoom(string? name) => OpenRoom(name, practice: true);
+
+    private async Task<string?> OpenRoom(string? name, bool practice)
     {
         if (_switches is { Now.Rooms: false })
         {
-            await Clients.Caller.SendAsync("ReceiveAlert", new Alert(AppSwitches.NoRooms, AlertTypeEnum.Warning));
-            return;
+            if (!practice) await Clients.Caller.SendAsync("ReceiveAlert", new Alert(AppSwitches.NoRooms, AlertTypeEnum.Warning));
+            return "closed";
         }
 
         try
         {
-            if (_roomsService.GetRoomByUserId(Me) != null) _roomsService.RemoveUserIfInRoom(Me);
-            var roomId = _roomsService.CreateRoom(Me, name);
+            var roomId = _roomsService.CreateRoom(Me, name, practice);
             var room = _roomsService.GetRoomById(roomId)!;
 
             await Clients.Caller.SendAsync("ReceiveUserInfo", UserInfoFor(room, room.GetUser(Me)!));
             await BroadcastRoomState(room);
+            return null;
         }
         catch (MaxRoomsReachedException e)
         {
-            await Clients.Caller.SendAsync("ReceiveAlert", new Alert(e.Message, AlertTypeEnum.Error));
+            if (!practice) await Clients.Caller.SendAsync("ReceiveAlert", new Alert(e.Message, AlertTypeEnum.Error));
+            return "full";
         }
     }
 
@@ -137,6 +150,7 @@ public class GameEngineController : Hub
     {
         try
         {
+            _roomsService.RoomFor(roomId, Me); // (throws before the room they are in is left)
             var current = _roomsService.GetRoomByUserId(Me);
             if (current != null && current.Id != roomId) _roomsService.RemoveUserIfInRoom(Me);
             _roomsService.JoinRoom(roomId, Me, name);
@@ -154,14 +168,23 @@ public class GameEngineController : Hub
         }
         catch (RoomDoesNotExistException e)
         {
-            await Clients.Caller.SendAsync("ReceiveAlert", new Alert(e.Message, AlertTypeEnum.Error));
-            await Clients.Caller.SendAsync("ReceiveRoomNotFound", roomId);
+            await NotJoined("closed", e.Message, AlertTypeEnum.Error);
         }
         catch (MaxUsersPerRoomException e)
         {
-            await Clients.Caller.SendAsync("ReceiveAlert", new Alert(e.Message, AlertTypeEnum.Error));
-            await Clients.Caller.SendAsync("ReceiveRoomNotFound", roomId);
+            await NotJoined("full", e.Message, AlertTypeEnum.Error);
         }
+        catch (PracticeRoomException e)
+        {
+            await NotJoined("practice", e.Message, AlertTypeEnum.Info);
+        }
+    }
+
+    /// <param name="why">For the page of an invite link: "closed", "full" or "practice".</param>
+    private async Task NotJoined(string why, string words, AlertTypeEnum type)
+    {
+        await Clients.Caller.SendAsync("ReceiveAlert", new Alert(words, type));
+        await Clients.Caller.SendAsync("ReceiveRoomNotFound", why);
     }
 
     /// <summary>The caller changes the name the others see (lobby, seats, Players box, table log).</summary>
@@ -216,7 +239,8 @@ public class GameEngineController : Hub
         return new UserInfo(room.Id, player != null ? RoleEnum.Player : RoleEnum.Spectator, user.IsRoomOwner, player)
         {
             Name = user.Name,
-            HasGame = room.SavedGame != null
+            HasGame = room.SavedGame != null,
+            Practice = room.Practice
         };
     }
 
@@ -802,6 +826,58 @@ public class GameEngineController : Hub
         });
     }
 
+    /// <summary>v0.63: somebody whom the app plays comes into the room (<see cref="AppGuest"/>); the host seats them like any other.</summary>
+    public async Task LetGuestIn(string name)
+    {
+        await WithOwnerRoom(async room =>
+        {
+            if (room.LetGuestIn(RoomsService.CleanName(name, room.Guests.Count + 1)) is { } problem) return problem;
+            await _broadcast.RoomState(room);
+            await PublishGame(room);
+            return null;
+        });
+    }
+
+    public async Task SendGuestsAway()
+    {
+        await WithOwnerRoom(async room =>
+        {
+            foreach (var guest in room.Guests) room.SeatGuest(guest.Id, null);
+            room.Guests.Clear();
+            await _broadcast.RoomState(room);
+            await PublishGame(room);
+            return null;
+        });
+    }
+
+    /// <summary>v0.63: the cards that lie on top of the deck from now on (<see cref="Engine.Running.KnownCards"/>), only at a practice table.</summary>
+    public async Task KnowCards(List<List<Engine.Running.KnownCard>>? rounds)
+    {
+        await WithOwnerRoom(room => Task.FromResult(room.KnownCards.Say(rounds)));
+    }
+
+    /// <summary>v0.63: the guest in this seat does one of its player actions.</summary>
+    public Task<bool> HaveGuestDo(int playerId, int actionId) => HaveGuest(playerId, room => BotService.DoAction(room, playerId, actionId));
+
+    /// <summary>v0.63: ... or moves a card by hand (<paramref name="card"/>: that one, if it is there).</summary>
+    public Task<bool> HaveGuestMove(int playerId, int from, int to, Engine.Running.KnownCard? card) =>
+        HaveGuest(playerId, room => BotService.DoMove(room, playerId, from, to, card));
+
+    private async Task<bool> HaveGuest(int playerId, Func<Room, string?> play)
+    {
+        var did = false;
+        await WithOwnerRoom(async room =>
+        {
+            if (room.GetBot(playerId)?.Guest == null) return "No guest plays this seat.";
+            // (the host pressed nothing, so a refusal is the answer and no message on the host's screen)
+            if (play(room) is not null) return null;
+            did = true;
+            await PublishGame(room);
+            return null;
+        });
+        return did;
+    }
+
     /// <summary>
     /// Runs the bot's current intention (checked again first). The room owner may approve any bot; a person
     /// seated with a bot may approve their own seat's bot.
@@ -1047,7 +1123,7 @@ public class GameEngineController : Hub
 
         // Check if user exists in room
         var targetUser = room.GetUser(userId);
-        if (targetUser == null)
+        if (targetUser == null && !room.SeatGuest(userId, playerId))
         {
             await Clients.Caller.SendAsync("ReceiveAlert",
                 new Alert($"User not found in room", AlertTypeEnum.Error));
@@ -1055,7 +1131,7 @@ public class GameEngineController : Hub
         }
 
         // Assign player
-        room.AssignPlayerToUser(userId, playerId);
+        if (targetUser != null) room.AssignPlayerToUser(userId, playerId);
 
         // Broadcast updated room state AND game object
         await BroadcastRoomState(room);
@@ -1077,7 +1153,7 @@ public class GameEngineController : Hub
 
         // Check if user exists in room
         var targetUser = room.GetUser(userId);
-        if (targetUser == null)
+        if (targetUser == null && !room.SeatGuest(userId, null))
         {
             await Clients.Caller.SendAsync("ReceiveAlert",
                 new Alert($"User not found in room", AlertTypeEnum.Error));
@@ -1085,7 +1161,7 @@ public class GameEngineController : Hub
         }
 
         // Unassign player
-        room.UnassignPlayerFromUser(userId);
+        if (targetUser != null) room.UnassignPlayerFromUser(userId);
 
         // Broadcast updated room state AND game object
         await BroadcastRoomState(room);

@@ -12,12 +12,24 @@ Welcome to the **Card Game Engine (CGE)**! This guide will help you navigate the
 - **Create a new game**: opens a room with an empty game in the builder.
 - **Join**: paste a room ID or an invite link and click `Join`.
 - **Search games**: one search for My games and the ready-made games. It looks in names and descriptions (and the tags of ready-made games); capitals, accents and the order of the words make no difference. The buttons beside it (`2 players`, `4 players`...) choose from both lists too; the tags above the ready-made games choose from those alone.
+- **Learn with Sam**: Sam shows you how to make a card game, in 15 short chapters. You build in the real builder, and he hands you its pieces one by one. For every chapter you finish you get a card, kept in this browser. The maker of the app sees the name you give Sam and how far you come (see `What we keep`). It needs a computer.
 - **Ready-made games**: a library of games that are ready to play (War, Blackjack, Hearts, Spades, Crazy Eights, Go Fish and more). Hearts, Spades, Old Maid, Blackjack and Crown & Sabotage hold each hand as a fan where you pick any card, and sort hands after the deal. Hearts starts each round with a pass of 3 cards: put 3 cards in your pass spot, and when everyone has, they all change hands together (left, right, across, no pass, then again). It also has the Queen of Spades (13 points), the 2 of Clubs leading and shooting the moon. In Old Maid the player before you offers you one card face down that only they can see; you take it or any card from their hand, throw pairs at any time, and lose a life when the Queen stays with you (3 players, or 4 as a way to play). Blackjack shows each hand as a row, with the dealer's first card face down. Rummy 51 (four players, two decks and four jokers) gives each seat its own meld spots in front of it, fills the table and lets you drag your hand into your own order; it is made for a phone held on its side. Search by name, or filter by number of players and kind of game. `Play` opens a room with the game ready to invite friends; `Start from this` opens a copy in the builder to change it your way. Each one says which version of the app it was last changed in (`v0.60`), with a check when it works with this one; a game that may not work any more says so and is darker, and you can still open it.
 - **My games**: every game you `Save & play` is kept in this browser: the last 20, plus any you pin. Each has `Play` and `Edit`, and the `⋮` menu has `Pin (keep for good)`, `Rename`, `Download` and `Delete`. A downloaded game can be read back with `Import / export`.
 - **Game pictures**: when you play a game from My games, the table is pictured after the first deal, twice more during the game and at the end. The game's card shows these pictures and flips through them when you hover it. A game never played shows a drawing of its board.
 - **Install app**: an `Install app` button shows at the top of this page and, in a room on a phone, in the `⋮` menu, wherever the browser can install (Chrome, Edge) and on an iPhone or iPad. It puts CGE on the device with its own icon and opens it without the browser's bars. On an iPhone the button shows the steps: `Share`, then `Add to Home Screen`. Now and then the card at the end of a game offers it too; `Not now` puts that away. The app still needs the internet: games are played on the server.
 - **Send a note**: when the person who runs this app has it switched on, you find it here, in the builder and at the table: write what is broken, missing or good. It doesn't say who you are unless you write it.
-- **What we keep**: the link at the bottom of this page. It says what the server saves while the app is being tested (chats with the AI, the rules and look of games you make and play, counts and errors), for how long, and what stays in your browser.
+- **What we keep**: the link at the bottom of this page. It says what the server saves while the app is being tested (chats with the AI, the rules and look of games you make and play, your name and your chapters when you learn with Sam, counts and errors), for how long, and what stays in your browser.
+
+### Show in Guide
+
+You don't have to look for things in this guide: it can open at the part you need, and that part lights up.
+
+- **The `?` beside a page's title** in the builder opens the part about that page.
+- **A right click on anything**, in the builder and at the table, offers `Show in guide` with the name of the part it found. In a box you type in, on a link and on marked text the browser's own menu comes, so you can copy and paste; hold `Shift` to have the browser's menu anywhere.
+- **F1** does the same with a key: for what is under the mouse, or for the box you are typing in.
+- **In the guide**: the list button shows all its parts, the search finds a word anywhere in it, and the arrow goes back to what you read before. On a wide screen the guide stands beside the page, so you can read and work at the same time; the two arrows make it as wide as the screen.
+- **On a phone** there is no right click: tap the `?` beside a page's title, or `⋮` at the top and then `Guide`. The guide takes the whole screen, its search finds the rest, and the phone's Back button closes it.
+- **While Sam teaches you** (Learn with Sam, chapters 1 to 14) the guide stays closed: it speaks of things he hasn't given you yet. It is there again in his last chapter, where you make a game of your own.
 
 ### Inviting Friends
 
@@ -35,13 +47,17 @@ If your connection drops or you reload the page, you get your seat back as soon 
 
 The game builder has a menu on the left with pages, instead of a row of buttons and pop-up dialogs. The pages are grouped:
 
-- **Set the table**: `Board`, `Deck`, `Players & teams`.
-- **Make the rules**: `Variables`, `Move permissions` (only when that feature is on), `Rules`, `Player actions` (buttons and card clicks), `Features`.
-- At the bottom: `How to play` (the game in your words, for the players), `Look & sound`, `Test`, `Checks`, `Game map` (where each name leads, see "The Game Map: Where Each Name Leads"), `Import / export`.
+- **Set the table**: `Board`, `Deck`, `Players`.
+- **Make the rules**: `Rules`, `Player actions` (buttons and card clicks).
+- At the bottom: `How to play` (the game in your words, for the players), `Look & sound`, `Checks`, `Game map` (where each name leads, see "The Game Map: Where Each Name Leads"), `Import / export`, `More features`.
+
+A new game has only these, so the menu stays short. The other pages come when your game needs them: `Variables`, `Tables`, `Functions`, `Move permissions`, `Timers`, `Bot goals` and `Test` are switched on in `More features` (see "Choosing Game Features"). A game that uses one already has its page.
 
 A new game opens on `Board`, since every game starts with its table. When you go from `Play` back to `Build`, the builder opens the page you were on. On `Rules`, rules that already have steps start folded to one line; click a rule to open it.
 
-Pages that edit something (`Players & teams`, `Variables`, `Move permissions`, `Player actions`, `Features`) have an **Apply** button that puts the changes into the game, and **Discard changes** to undo changes made since the last Apply.
+**Apply** and **Discard changes**: pages that edit something (`Players & teams`, `Variables`, `Tables`, `Functions`, `Move permissions`, `Player actions`, `Timers`) keep what you change to themselves until you press `Apply`: then it goes into the game. `Discard changes` takes back everything since the last Apply. A dot beside the page in the menu says that something is waiting.
+
+**A name that is cut off**: when a name or a description is longer than its box, rest the mouse on it and it shows whole.
 
 The top bar holds:
 
@@ -66,24 +82,34 @@ In CGE, **players** and **users** are separate concepts:
 
 #### Defining Players
 
-1. **Open Players & teams**: Click `Players & teams` in the builder menu (under "Set the table").
+1. **Open Players**: Click `Players` in the builder menu (under "Set the table"). With **Teams** on it is called `Players & teams`.
 2. **Add Players**: Click `Add Player` to create a new player.
 3. **Configure Each Player**:
 
 - **Name/Role**: Enter a name or role identifier (defaults to "Player 1", "Player 2", etc.). This can describe the role (e.g., "Dealer", "Attacker") or just be a player number.
 - **Description**: Add an optional description of the player.
-- **Perspective**: Choose the viewing angle for this player:
-    - **Top**: Views the grid from the top
-    - **Bottom**: Views the grid from the bottom
-    - **Left**: Views the grid from the left side
-    - **Right**: Views the grid from the right side
+- **Perspective**: the side of the table this player sits at. On their own screen the whole board turns, so that this side is at the bottom, nearest to them, as if they sat there. It is one and the same board for everybody, only seen from another side: cells, rules and who sees which card don't change.
+    - **Bottom**: they see the board as you draw it on the `Board` page. A new player gets this.
+    - **Top**: they sit across: the top row of your board is at the bottom of their screen.
+    - **Left**: they sit on the left: the left column of your board is at the bottom of their screen.
+    - **Right**: they sit on the right: the right column is at the bottom of their screen.
+    - **Example**: a game for two. You draw Anna's hand along the bottom row and Ben's hand along the top row. Give Anna `Bottom` and Ben `Top`: now each of them has their own hand right in front of them, and the other's hand on the far side. With `Bottom` for both, Ben would play with his hand at the top of his screen.
+    - With four players around the table, give each one the side their hand lies on. A board that everybody should see the same way (a quiz, one shared field) keeps `Bottom` for all.
+
+- **Team** (only when **Teams** is on): the team this player is in, see below.
+- **Delete**: the bin at the end of a row takes that player out. A game has at least one player.
 
 4. **Maximum Players**: You can create up to 6 players.
 5. **Apply**: Click `Apply` to put the changes into the game; `Discard changes` undoes changes made since the last Apply.
 
+Under **More**, at the end of the page:
+
+- **Players can undo**: an `Undo` button in the dock takes back your last move or button press, with everything the rules did because of it. The host can take back anyone's. What came by chance comes again after it: a shuffle gives the same order, `random(1, 6)` the same number, so nobody can undo until the cards are good. Off by default.
+- **Players may choose their own seat**: who joins sits down by themselves, also on a seat a bot plays. The host can switch it for one table in the lobby. Off by default: the host seats the players.
+
 #### Teams (optional)
 
-Turn on **Teams** on the `Features` page to group players into teams that play as one side (e.g. 2 vs 2).
+Players who play together as one side, e.g. 2 vs 2. Not on the page? Switch on `Teams` in `More features`.
 
 - In `Players & teams`, click `Add Team`, name it, and pick each player's team in the **Team** column.
 - Players with no team play on their own (the engine gives them a one-person team).
@@ -92,26 +118,49 @@ Turn on **Teams** on the `Features` page to group players into teams that play a
 
 ### Choosing Game Features
 
-Click `Features` in the builder menu to switch on only what your game uses. Rule dropdowns then show only the triggers and actions of the features that are on. Click `Apply` to keep the changes, or `Discard changes` to undo them.
+A new game starts small: the builder shows only what every game needs. Click `More features` at the bottom of the menu and press `Switch on` for what your game needs. The builder then goes to the place where it lives and says what you find there. You can switch on more at any time.
 
-- **Teams**: players grouped into teams.
-- **Variables**: values the rules change and react to (on by default: scores are variables).
-- **Move Permissions**: who may move cards by hand, from and to which cells, and when (e.g. only on your turn). When it is on, a `Move permissions` page appears under "Make the rules".
-- A feature your game already uses stays on and is locked until you stop using it.
+- **Switch on** shows its page in the menu, or its part of a page, and its steps in the lists of the rules. The game itself doesn't change by it.
+- **In use**: what your game already uses is on by itself, and the page says where. Click a place to go there. So a ready-made game or one the AI made has everything it needs.
+- **Open** goes to where a feature lives. **Switch off** is offered only while nothing uses it, so nothing you made can be hidden.
+- **More in Features**: the last entry of a list in a rule. What a step can do that isn't there yet, you switch on here, and you come back to your step.
 
-Under **While playing**:
+**For your rules**
 
-- **Players can undo**: an `Undo` button in the dock takes back your last move or button press, with everything the rules did because of it. The host can take back anyone's. What came by chance comes again after it: a shuffle gives the same order, `random(1, 6)` the same number, so nobody can undo until the cards are good. Off by default.
-- **Players may choose their own seat**: who joins sits down by themselves, also on a seat a bot plays. The host can switch it for one table in the lobby. Off by default: the host seats the players.
+- **Variables**: things the game remembers: points, whose turn it is, the round. They get a page of their own. See "Game Variables".
+- **Tables**: a list of things that belong together, such as each player with their hand and their pile. They get a page of their own. See "Tables".
+- **Functions**: a long formula gets a name once, and many rules use the name. They get a page of their own. See "Your Own Functions".
+- **Repeating in rules**: write a step once and let it happen for every player or every pile, or let steps happen at the same time. In a rule, below its steps: `+ For each row` and `+ At the same time`. See "Using Inner Rules".
+- **Questions and votes**: a player chooses something, such as a colour or a bid, or everybody votes. In a rule: the steps `Ask` and `Call a Vote`.
+- **Timers**: a clock for a turn, a round or the whole game, and what happens when the time is over. They get a page of their own. See "Timers".
 
-Under **Bots**:
+**For the players**
 
-- **What counts** (also on the `Test` page, under `Who plays`): a formula that says how good a player stands, the higher the better, with `me` for the player: `me.Score`, `0 - cards(me.Hand)`. When everyone wins or loses together, write it without `me`: `game.Level * 10 + game.Lives`. It helps Medium and Hard bots in a long game, where they can't see the end, and they need it in a game where several players act at the same time. Empty: they find out by themselves with practice games.
-  - **One line**: bots follow it exactly as you wrote it. Use this when you know what counts.
-  - **Several lines** (`Add a line`): write what matters, one thing on each line: `me.Score`, `me.Lives`, `abs(21 - me.Points)`. Bots play practice games and find out how much each line counts, and whether more or less is better. They always look at the cards in hand too, so no line is needed for those. Anything else you leave out is ignored, so write everything that matters: bots with half of it can play worse than bots with nothing written. The `End Game` steps must say who won.
-  - `Let bots practise now` shows what they found beside each line: an arrow (more or less is better) or a dash (almost no difference, or not sure), and a bar as long as the line counts next to the strongest one. Bots in a room go by exactly this. It takes a few seconds, and you can stop it.
-  - When practice can't tell, the box says why: no `End Game` says who won, too few practice games came to an end, nobody won any of them, or nothing in the lines told the winners from the others. Practice games are played at random, so in a game that random play never wins, write one line.
-  - Back to one line: followed exactly again.
+- **Teams**: players who play together as one side, such as 2 against 2. They are on the page `Players`, which is then called `Players & teams`.
+- **Move permissions**: who may move cards by hand, from where, to where and when. They get a page of their own. See "Move Permissions".
+- **Keys**: keys of the keyboard that do a player action, such as Space to draw a card. They are at the end of each player action: `Add a key`.
+- **Variants**: other ways to play the same game: with 3 players, with a smaller deck, with other rules. `+ Variant` then stands at the top of every page. See "Variants of a Game".
+
+**For how it looks**
+
+- **Values on cards**: give cards something of your own, such as power, a price or points, and show it on the card. On the page `Deck`: the parts `Values` and `On the card`.
+- **Effects and own sounds**: choose how cards move and what one hears, and use your own sounds and music. On the page `Look & sound`, and on the steps of a rule. Without it, cards still fly and sound.
+
+**For bots and testing**
+
+- **Bot goals**: tell bots what is good for them, so they play better. They get a page of their own. See "What Counts for Bots".
+- **Test**: bots play your game hundreds of times, and you see what goes wrong and who wins. It gets a page of its own. See "Testing with Simulate".
+
+### What Counts for Bots
+
+Medium and Hard bots think ahead: they try each move in pretend games and take the one that goes best. **What counts** tells them what "best" is while the end of the game is still far away. You find it on the page `Bot goals`, and on the page `Test` under `Who plays`. It changes nothing for people. Not in the menu? Switch on `Bot goals` in `More features`.
+
+- **What counts**: a formula that says how good a player stands, the higher the better, with `me` for the player: `me.Score`, `0 - cards(me.Hand)`. When everyone wins or loses together, write it without `me`: `game.Level * 10 + game.Lives`. It helps Medium and Hard bots in a long game, where they can't see the end, and they need it in a game where several players act at the same time. Empty: they find out by themselves with practice games.
+- **One line**: bots follow it exactly as you wrote it. Use this when you know what counts.
+- **Several lines** (`Add a line`): write what matters, one thing on each line: `me.Score`, `me.Lives`, `abs(21 - me.Points)`. Bots play practice games and find out how much each line counts, and whether more or less is better. They always look at the cards in hand too, so no line is needed for those. Anything else you leave out is ignored, so write everything that matters: bots with half of it can play worse than bots with nothing written. The `End Game` steps must say who won.
+- `Let bots practise now` shows what they found beside each line: an arrow (more or less is better) or a dash (almost no difference, or not sure), and a bar as long as the line counts next to the strongest one. Bots in a room go by exactly this. It takes a few seconds, and you can stop it.
+- When practice can't tell, the box says why: no `End Game` says who won, too few practice games came to an end, nobody won any of them, or nothing in the lines told the winners from the others. Practice games are played at random, so in a game that random play never wins, write one line.
+- Back to one line: followed exactly again.
 
 ### Setting Up the Game Board
 
@@ -127,7 +176,7 @@ Each cell has a number, its place on the board, and most have a name. The first 
 - **Rows and columns**: with a cell picked, add a row above or below it or a column beside it, or remove its row or column. `Board size` adds and removes at the bottom and at the right.
 - **Many cells at once**: choose `Who sees it`, `Name`, `Card layout`, `Not used` or `Merge`, then click cells or draw over them.
 
-#### Paint Who Sees a Cell
+#### Who Sees It: Paint the Cells
 
 Define which players can see each cell by default. A cell without a colour was never painted: everyone sees it. That is so whatever else the cell has (a label, merged squares, a card layout).
 
@@ -159,7 +208,7 @@ Define which players can see each cell by default. A cell without a colour was n
 
 5. **Team Visibility**: When the game has teams, each team gets a button too. Clicking a cell with a team button makes it visible to everyone on that team (click again to remove the team).
 
-#### Name Cells
+#### Name: Call a Cell Something
 
 Give cells short names like "Draw pile", "Table" or "South hand": pick the cell and type in `Name`. To give many cells the same name, use the tool `Name`: type it, then click them (nothing typed: they lose theirs).
 
@@ -169,7 +218,7 @@ Names show in the grid preview (the name in the middle of the cell, its number s
 
 Pick the cell where the starting deck is placed when the game is created, usually the draw pile, and click `Deck starts here`. The preview marks it with an orange "Deck" badge (cell 0 by default).
 
-#### Cells Not Used
+#### Not Used: Squares the Game Doesn't Need
 
 Click the tool `Not used`, then click the squares your game doesn't need or draw over them (click one again to use it again). They are crossed out in the preview, left blank on the board during play, and cards can never be moved there by hand.
 
@@ -210,7 +259,7 @@ A typical hand: merge a row of squares, give it `Fan` and `Any card`, and paint 
 The box `Gaps between the cells` on the `Board` page says how far apart the cells stand, for the whole board. The board on the page follows as you slide.
 
 - **Small**, **Medium** and **Big** put both sliders in place. `Medium` is the usual gap, the one a game has that says nothing.
-- **Width** is the gap between cells side by side, **Height** the one between cells above each other. At `0` the cells touch: the squares of a chess board, a map or a snake's field become one picture. One slider at 0 alone makes rows or columns that hang together.
+- **Width** and **Height**: the gap between cells side by side, and the one between cells above each other. At `0` the cells touch: the squares of a chess board, a map or a snake's field become one picture. One slider at 0 alone makes rows or columns that hang together.
 - Sides that touch are straight, and a cell a player may click or put a card on has its frame inside. On a small screen the gaps shrink with the cells.
 - When the cells stand as close as `Small` or closer, there is no line for names between the rows: a cell shows its name while it is empty.
 - With gaps smaller than `Medium`, what can touch stays together: cells set to `Pile` or `Scatter` beside each other. Hands, other cells that spread their cards and `Not used` squares use the rest of the table (see `Hands use the free space` below). Leave a row or a column of `Not used` squares between a board whose cells touch and the piles and buttons that are not part of it.
@@ -228,7 +277,7 @@ The box `While playing` on the `Board` page decides how big the cards are. A gam
 
 #### The Deck Page
 
-Everything about the game's cards is on the `Deck` page, and it is kept as you edit (there is no Apply). It has four parts: `Cards`, `Values`, `On the card` and `Pictures`.
+Everything about the game's cards is on the `Deck` page, and it is kept as you edit (there is no Apply). It has the parts `Cards` and `Pictures`, and two more while `Values on cards` is on in `More features`: `Values` and `On the card`.
 
 **Decks**
 
@@ -243,6 +292,8 @@ A deck is a whole set of cards for any game: the cards, their choices (ranks, su
 **The cards**
 
 - **Add cards**: tick the suits you want under "Suit to add", then click a rank (Ace … King, Joker) to add one card of that rank in every ticked suit.
+- **Remove all** takes every card out of the deck, after asking.
+- **Nothing shuffles this deck yet** stands beside the number of cards when every game would start with the same cards. `Add a shuffle rule` makes the rule "Shuffle the deck" for you, which runs when the game starts. `Show it` opens that rule, `Undo` takes it away again. Meant like that (a fixed order, a puzzle)? Then leave it: it is only a tip.
 - **Edit a card**: click a card in the deck. Its form opens beside the cards and stays in view while you scroll (on a narrow screen it opens right under the card's row). Give it its own name, another rank or suit, its own value of a card variable, another picture, or more copies of it. `Behind it` says what is behind this one card, and `Its name on the card` whether its name is written on it (both below). The mark in a card's corner removes it.
 - **The same cards as one**: when a deck has a card more than once, `Group same cards` above the cards shows every different card once, with its number on a corner (×20); the line beside it says how many there are ("511 cards, 31 different"). In the form `How many` adds copies or takes some away, and what you change changes all of them. The mark in the corner removes them all, after asking. To change just one, click `Change only one` or untick the box: then every card stands by itself. Cards are the same when everything about them is: name, rank, suit, picture, own values and the rest. A card that has become the same as another one joins it when you close its form. The box only changes how you see the deck, never the game.
 
@@ -263,19 +314,23 @@ A card's picture has nothing to do with its values. Standard cards (Ace to King,
 - **The back of the cards** (same place): `The app's` is the back picked on Look & sound, or a player's own. `Your picture` puts a picture of yours on every face-down card, and `Behind the back` says what is behind that: `As the cards`, or one of the same three. With `Nothing` a face-down card is not seen on the table at all, by anyone: right for a hidden trap, wrong for a pile to draw from. The back is always the same for the whole game, because a card with a back of its own would give away which card it is.
 - The pictures are saved with the game in `My games`, and the other players get them when the game loads. A game's pictures may be 3 MB together.
 
-**What a card has**
+**Values: what a card has**
+
+Not on the page? Switch on `Values on cards` in `More features`.
 
 Every card has a value for each card variable. Rules read them as `this.Rank`, `cell(16).top.Suit` or `cell(17).cards.sum(c => c.Points)`.
 
 - **Rank, Suit and Color** come with every game. Rename them (`Rank` → `Number`, `Suit` → `Colour`), change their choices (add `Skip` or `Crimson`, rename, reorder, remove), or switch one off. Each Rank choice counts as a number in formulas and when sorting: make the Ace count 14 by changing its number. Removing a choice removes the cards that have it (you are asked first). The ↺ button ("Back to the standard Rank") undoes your changes.
 - **Color** is Red for Hearts and Diamonds, Black for Clubs and Spades. `Change how it's worked out` turns that into a value and exceptions you can edit.
 - **Your own card variables**: `Add a card variable` for anything else a card has, e.g. Blackjack points or Hearts penalties. It is a Number, a Yes / No or a Choice. Its value is a value or a formula about the card (`min(this.Rank, 10)`); add **Exceptions** to give some cards another value ("Cards where this.Rank = Ace get 14"), the first one that matches wins. A card variable can use other card variables (`this.Points * 2`), as long as they don't use each other in a loop. **Rules can change a card's value** during play (Set Variable and Add To Variable on the cards you name, e.g. "when a unit is deployed, it gets +1 Power"): the new value goes with the card wherever it moves. A card variable's formula fills in every card's value once, when the game starts, so nobody types them by hand; it is not worked out again, so a value worked out from another one (`this.Power * 2`) keeps its start value when a rule changes Power (change both, or write `this.Power * 2` where you read it). **Reset Card Variables** gives cards their own values back (a new round that deals the same cards again); a new game always starts with them.
-- **Table of every card** (in `Values`) lists every card with each card variable's value. Type in a box to give that one card its own value: it is pinned (📌) and the formula no longer changes it, so even two copies of the same card can differ. Clear the box, or click the pin, to let the formula decide again.
+- **Table of every card** lists every card with each card variable's value. Type in a box to give that one card its own value: it is pinned (📌) and the formula no longer changes it, so even two copies of the same card can differ. Clear the box, or click the pin, to let the formula decide again.
 - **Players can see it**: when ticked, players read the value on the big card (see Looking at a Card Closely). `Show it on the card` draws it on the card itself. In a game that changed Rank, Suit or Color, those show too.
 
 The sample game **Chkobba** (Import page, v0.37) uses the ready-made 40 cards and gives Rank its own numbers on the Deck page (Queen counts 8, Jack 9, King 10), so its formulas read `this.Rank`; it is played with the Chkobba cards, pictures that come with the app. The sample game **Mau** (Import page, v0.36) is played with cards of its own: four colours, numbers, Skip, Turn Around, Draw Two and Wild cards, each with its own picture.
 
 #### On the Card: Show Values
+
+Not on the page? Switch on `Values on cards` in `More features`.
 
 A card can show its own values: health in a heart that empties, attack on a sword, a counter that fills. When a rule changes one, everybody sees it happen at that moment. Only looks: rules never read them, and whoever can't see a card's face can't see its values.
 
@@ -292,7 +347,7 @@ A card can show its own values: health in a heart that empties, attack on a swor
 
 ### Move Permissions
 
-Turn on **Move Permissions** on the `Features` page, then click `Move permissions` in the builder menu to decide who may move cards by hand. Buttons and rules can always move cards. Click `Apply` to keep the changes.
+Click `Move permissions` in the builder menu to decide who may move cards by hand. Buttons and rules can always move cards. Click `Apply` to keep the changes. Not in the menu? Switch on `Move permissions` in `More features`.
 
 1. **Default**: choose what happens when no line matches a move: `Allow every move` or `Deny every move`.
 2. **Lines**: click `Add Line`. Each line reads as a sentence, e.g. "Deny Bob taking from Hand B when game.Current <> me":
@@ -302,9 +357,12 @@ Turn on **Move Permissions** on the `Features` page, then click `Move permission
     - **Cells**: click the button to pick cells on the board (none picked = every cell).
     - **Only when** (optional): a formula; `me` is the player moving, `here` the cell, and `this` the card being taken from the cell (the top card, or the card picked where players may take any card) or, for a cell cards are dropped on, the card already on top there (not the one moving: judge that one on its Taking from line, e.g. `this.Cost <= me.Balance`), so one line can cover a whole hand and still judge each card: `this.Suit = game.Lead_Suit` (follow suit), `cards(here) = 0` (only empty cells). The note under each line's Only when says which it is for that line.
     - **Visibility choices** (Allow lines that cover putting cards down): the visibility options a player gets there. Only `Cell` means no choice is asked: the card takes the cell's visibility. A new line starts with that; none picked lets the player choose, also face down.
+    - **Note** (optional): a few words for yourself about what the line is for, such as "Only on your turn". Players never see it.
     - **When a card can't be played, say** (lines about taking cards, optional): a card a player may not play shakes when tapped; these words show above it, such as `Follow suit`. Parts in `{ }` are formulas: `Play {game.Lead_Suit}`. The words of the line that decided are shown.
 3. **Order matters**: when several lines match a move, the **lowest** one wins. Drag lines to reorder them.
 4. **What the lines add up to** is said under them as you change them, from the same checks as the Checks page: a player who may pick cards up but put them nowhere (with "Deny every move", a move needs a Taking from line **and** a Dropping onto line), may put cards down but pick none up, or may do nothing while others move cards. **Line N** shows the line it is about.
+
+**The board beside the lines**: the side panel shows your board next to the lines, so you see which cells a line is about. The cells of the line your mouse is on light up, else those of the line you write in. A formula counts too: in a line for each row of a table `row.Hand` lights up every hand. A line for every cell lights them all. **Side panel** at the top of the page opens and closes it, and its chips show your tables and the Map, as beside the rules.
 
 **Turns come from permissions**: a player whose moves are all denied is waiting. For example, start from `Deny every move` and allow each player to take from their hand and put onto the table only when `game.Current = me`; your rules decide when the turn passes (e.g. an "End turn" button).
 
@@ -312,7 +370,7 @@ When this feature is on, spectators can't move cards.
 
 ### Game Variables
 
-Turn on **Variables** on the `Features` page, then click `Variables` in the builder menu to define values your rules can change and react to: rounds, phases, whose turn it is, bids, scores. Click `Apply` to keep the changes.
+Click `Variables` in the builder menu to define values your rules can change and react to: rounds, phases, whose turn it is, bids, scores. Click `Apply` to keep the changes. Not in the menu? Switch on `Variables` in `More features`.
 
 - **Name**: the one word formulas use, e.g. `Round` (written `game.Round`). Letters, digits and `_` only: a space you type becomes `_`.
 - **Shown as** (optional): what players see. Empty: the name with `_` shown as spaces (`Lead_Suit` is seen as "Lead Suit").
@@ -321,8 +379,9 @@ Turn on **Variables** on the `Features` page, then click `Variables` in the buil
     - **Cell**: one cell of the board, or none. It can have a starting cell.
     - Cards and Cell variables are always one for the whole game (no value per player or per team). Players who may see one read only how many cards it holds ("2 cards"), never which.
 - **Belongs to**: one value for the Game, one per player, or one per team. (Variables that belong to each card are made on the `Deck` page.)
-- **Starting value**: every variable goes back to it when the game starts. The `ƒ` button in the box lets you write a formula instead (`random(1, 6)`, `players() * 10`, `game.players.random`): it is worked out once, when the game starts, for each player or team its own.
+- **Starting value** and **Starting cell** (for a Cell variable): every variable goes back to it when the game starts. The `ƒ` button in the box lets you write a formula instead (`random(1, 6)`, `players() * 10`, `game.players.random`): it is worked out once, when the game starts, for each player or team its own.
 - **Who can see it**: Everyone, its owner (the player, or the team's members), the owner's team, specific players or teams. Pick nothing to hide it (only rules use it).
+    - **Players** and **Teams**: the boxes that come beside it for specific ones: which players, which teams.
 - **Ask when the game starts** (a game variable that is a Number, Yes / No, Choice or Player): it becomes an **option** the host chooses in the lobby before the game starts, e.g. how many lives, which goal, an easy or hard mode. Its starting value is the default. Options are listed first, under "Asked when the game starts".
     - A number can be limited: **Players choose from** a list (e.g. 8, 10, 15), or a **Lowest** and **Highest** (e.g. 1 to 5). A Player option may also be "a random seat".
     - Rules may still change an option's variable during play (lives that go down), but then it no longer shows what the host chose: keep a choice that must stay (a goal) and count in another variable.
@@ -331,7 +390,7 @@ New games start with a **Score** variable (a number per player, visible to every
 
 ### Tables
 
-A table ties things together, so a rule can be written once for all of them. The usual one has a row for each seat: its player, hand, spot on the table and won pile. Click `Tables` in the builder menu (it comes with **Variables**), then `Apply` to keep the changes.
+A table ties things together, so a rule can be written once for all of them. The usual one has a row for each seat: its player, hand, spot on the table and won pile. Click `Tables` in the builder menu, then `Apply` to keep the changes. Not in the menu? Switch on `Tables` in `More features`.
 
 - **Add one**: `New table`, then `Seats: a row per player` (a first table made from the game's players) or `An empty table`.
 - **Columns**: each has a name and a type: Number, Yes / No, Text, Player, Players, Team, Cell, Cells, or one of a Choice variable's choices (or a card's Rank or Suit), or Variable.
@@ -358,7 +417,7 @@ Lists can be worked out too: a permission line's players, teams and cells, where
 
 The sample game **Old Maid with offers** (Import page, v0.46) is the Library's new Old Maid: an offer spot for each seat, a Seats table and a way to play for 4 players.
 
-### Formulas: Dots, Lists and Your Own Functions
+### Formulas: Dots and Lists
 
 A formula reads like a sentence, one step at a time, and **what comes before the dot says whose it is**.
 
@@ -409,12 +468,16 @@ Games written with `[ ]` before v0.50 are refused: Checks shows one error that s
     - After **Undo** the same chance comes again (a shuffle's order too), so nobody can undo a move until the throw is better. Bots don't know what will come: they think with throws of their own.
 - **`this`** is the card a condition is about: the card being moved in a permission's Only when (`this.suit = game.Lead_Suit`, follow suit), each card in Move Cards' Which Cards and in Sort Cards' Sort By.
 
-**Your own functions** (`Functions` in the builder menu, with **Variables**): a question you ask in several places, written once and asked by its name in any formula, like `max()`: `isSet(me.Hand.cards)`. Each function has:
+### Your Own Functions
 
-- a **name** (one word) and what it answers, in plain words;
-- **inputs**, each with a name and a type (Number, Yes / No, Text, Player, Team, Cell, Card, a choice, or a list of any of them);
-- **parts worked out first** (optional): `plain = cards.where(c => c.rank <> Joker)`, read by the parts below it and the answer;
-- the **answer**: a formula. You never pick what a function answers: the page writes it at the end of each formula (`→ Yes / No`) as you type, and marks a formula that can't work with **fix** and what is wrong under it.
+`Functions` in the builder menu. Not in the menu? Switch on `Functions` in `More features`.
+
+A function is a question you ask in several places, written once and asked by its name in any formula, like `max()`: `isSet(me.Hand.cards)`. Each function has:
+
+- **Name** (one word) and what it answers, in plain words;
+- **Inputs**: what it is asked about, each with a name and a type (Number, Yes / No, Text, Player, Team, Cell, Card, a choice, or a list of any of them);
+- **Parts worked out first** (optional): `plain = cards.where(c => c.rank <> Joker)`, read by the parts below it and the answer;
+- **Answer**: a formula. You never pick what a function answers: the page writes it at the end of each formula (`→ Yes / No`) as you type, and marks a formula that can't work with **fix** and what is wrong under it.
 
 A function changes nothing in the game. It may ask other functions and itself (with `if` to stop), and it reads its inputs and the game's variables, not `me`, `here` or `this`: hand those in (`isPlus(this)`). The Checks page tries every function on a few sample values and says if one fails or never stops. **isSet** and **points** under the list are examples to start from.
 
@@ -461,7 +524,7 @@ The Formula words window links to the Game map too.
 
 **The Map beside the rules.** The side panel beside the rules shows one thing at a time: **Map**, **Board** or one of your tables, picked with the chips at its top. Click in a formula box and the panel shows what the box is about: a box of cells holding cell numbers (`11, 12`) or nothing yet shows the **Board** with those cells lit; a formula that reads a table (`row.Hand`, `lane.Facing`, `tables.Lanes...`) shows **that table** with the column lit; any other formula, and the caret just after a dot, shows the **Map** for that box: the words it can start with (`row`, `me`, `game`, `moved`...), then, as you pick, where each one leads, step by step (**Start › me › Hand › top**). Click a step on that bar to go back to it. A word with brackets (`find`, `where`) asks what goes inside them first. Picking a value ends the formula; **Put in the box** writes it where the caret was in the box, in place of what you were writing there (undo, colours and checks work as when you type it). When the box already holds a path at the caret (`row.Lane.`), the Map starts from there.
 
-Pick a chip yourself and the panel keeps that view while you write ("You picked Board: it stays while you write"); **Follow the box again** gives the box back the choice. **Side panel** at the top of the Rules page hides or shows the panel. On a small window it folds into a tab in the corner; on a phone held upright it opens as a sheet from the bottom (it folds away once a formula is put in), and on its side it takes the right half of the screen.
+Pick a chip yourself and the panel keeps that view while you write ("You picked Board: it stays while you write"); **Follow the box again** gives the box back the choice. **Side panel** at the top of the Rules page hides or shows the panel. The same panel stands beside the lines of Move permissions: the cells of the line the mouse is on, or that you write in, light up on its Board. On a small window it folds into a tab in the corner; on a phone held upright it opens as a sheet from the bottom (it folds away once a formula is put in), and on its side it takes the right half of the screen.
 
 ### Checking Your Game
 
@@ -490,7 +553,8 @@ Click the check pill in the top bar (`All good`, or how many errors and warnings
     - an action that starts with a click on cards the same player may also move by hand: one click then means two things and the player gets a small menu each time; deny taking from those cells in Move Permissions unless both are wanted
     - a rule for each row of a table whose "when" never uses `row` (a Condition, a Variable trigger or a count of cards): when it comes true it is true for every row at once, so every row's steps run. Set the Variable trigger's For players to `row.Player`, or name the row in the condition. A start of the game or a card moved is left alone: there every row reacting together is the meaning
     - rule order mistakes: Game Start setting a variable to the value it already has while a rule waits for a condition on it to *become* true (it never does), two inner rules that check the same value as either/or without **Otherwise** (the first one's steps can change the value before the second is checked), several cards dealt into a cell a player plays from, a Player variable set to something that isn't a player
-- **Tips**: tidier ways to write the same thing (values that only repeat a default):
+- **Tips**: nothing is wrong, but it could be better, or written in a tidier way (values that only repeat a default). They don't count in the pill at the top:
+    - `Nothing shuffles the deck, so every game starts with the same cards`: the button on the page `Deck` makes the rule for you (see The cards)
     - an action whose last pick takes any number of cards and has no Ready when: the player ends it with the confirm button
     - cells that nothing uses and that are not marked `Not used`: players see an empty square there
     - cells the game uses that don't say who sees their cards (everyone does; set it so it is a choice)
@@ -512,11 +576,13 @@ Click `Look & sound` at the bottom of the builder menu to choose how the game lo
 - **Table**: `Green felt`, `Blue felt`, `Walnut` or `Midnight stage`, **`Any color`**, or **`Your picture`** (a photo, a drawing; large ones are made smaller for you). What is written on the table changes its own color so it stays readable. With a picture, `How dark` sets how much it is darkened under the cards; `Choose for me` lets the app decide.
 - **Card back**: `Burgundy`, `Felt gold`, `Sunburst`, `Slash` or `Minimal`.
 - **Card face**: `Classic`, `Big index` or `Four-colour`.
-- **Big card**: `Show a card big when the mouse rests on it` (on a phone: when a finger holds it) is on. Switch it off in a board game with pieces or pictures and in a game of speed, where the big card only hides the board; leave it on when the cards have words or values to read. It is then off for everyone at the table.
+- **Big card** (under `More`): `Show a card big when the mouse rests on it` (on a phone: when a finger holds it) is on. Switch it off in a board game with pieces or pictures and in a game of speed, where the big card only hides the board; leave it on when the cards have words or values to read. It is then off for everyone at the table.
 
-A preview shows your choices. `Theme's choice` leaves a row to the default. `Paper` is the light theme; `Felt Lounge` is the default.
+**Preview**: a small piece of the game as the others see it: the table with its cards, and around it the bar, a player and a button in the colours and letters of the theme you picked. The page around it keeps your own look. `Theme's choice` leaves a row to the default. `Paper` is the light theme; `Felt Lounge` is the default.
 
 **Animations & sounds**
+
+Not on the page? Switch on `Effects and own sounds` in `More features`. Without it, cards still fly and sound in the app's way.
 
 What the cards of your game do, each with its animation and its sound. The play button of a line shows both together on the small table, as they are in the game, and says how long the game waits for it.
 
@@ -536,6 +602,8 @@ What the cards of your game do, each with its animation and its sound. The play 
 
 **Music**
 
+Not on the page? Switch on `Effects and own sounds` in `More features`.
+
 - `Your own tune` (MP3, M4A or WAV, 5 MB at most: about 5 minutes as an MP3), `The app's tune`, or `No music`. The tune starts again when it ends. The lobby asks each player whether to play it: it never starts by itself. Who comes to a running game sees a small `Play the music` button for a few seconds, where no card lies.
 - Only add music you may share.
 
@@ -543,14 +611,17 @@ Your files are kept in this browser with the game and travel in a downloaded gam
 
 ### Timers
 
-Click `Timers` in the builder menu (under "Make the rules") to give your game a clock: a time for each turn, a chess clock, a time limit for a question. A timer is only a clock on the table; your rules start it, and your rules say what happens when its time is over.
+Click `Timers` in the builder menu (under "Make the rules") to give your game a clock: a time for each turn, a chess clock, a time limit for a question. A timer is only a clock on the table; your rules start it, and your rules say what happens when its time is over. Not in the menu? Switch on `Timers` in `More features`.
 
 - **Four to start from**: a clock for each turn, a chess clock, a sand timer, the step of a game that goes on by itself. Add one and change it, or start with `New timer`.
+- **Name**: one word for your rules and formulas, such as `Bid_Time`.
 - **How long**: seconds, a number or a formula (`game.Round * 10`). 0 means no limit: the clock doesn't start. With `The host can choose another time` the host finds it among the options in the lobby, with `No limit` too. So a clock with 0 seconds is one the host can switch on. When every `Start Timer` step says its own seconds, this time isn't used: then all the host can choose is `No limit`, and nothing for a clock with 0 seconds. 0.2 seconds is the shortest time: with less, taps come a step late and most phones can't draw each step any more.
 - **Whose**: `One for the game`, or `Each player has one`: every player's runs, stands still and ends by itself, as on a chess clock.
 - **Where**: in the turn bar ("Your move"), big in the middle of the table, on a cell you pick, at its player's name, or not shown (a surprise). One that isn't shown makes no sound either, unless you pick one for its last seconds; as the time limit of a question it is seen and heard there. A timer nobody sees or hears ends exactly on time. One that players know of waits 0.75 seconds more, so a tap in the last moment still counts.
-- **Looks like**: a ring, an hourglass, a bar and more, with its colors and its size. The picture at the left plays it for you beside a card, both to scale: the long part quickly, the last seconds as they are. In the turn bar and at a player's name there is less room, so it can't get as big there.
-- **Its last 5 seconds** stand out: their own color, a beat, and a tick that only the player it runs for hears. Set another number (0: like the others), another color or another sound.
+- **Looks like**: a ring, an hourglass, a bar and more. The picture at the left plays it for you beside a card, both to scale: the long part quickly, the last seconds as they are. In the turn bar and at a player's name there is less room, so it can't get as big there.
+- **Colors** and **Size**: ready sets of colors or your own (for a full, a half full and an empty clock), and how big it is.
+- **Its last** seconds stand out, 5 of them unless you say otherwise (0: they are like the others): with a color of their own, a beat (`It beats`) and a sound (`Tick`) that only the player it runs for hears.
+- **Shown as** (optional): what players read, if not its name.
 
 **A game that goes on by itself** (a snake that creeps, something that falls): make a timer of 0.3 seconds, start it once, and add a rule that runs when it ends: it does one step of the game and starts the timer again. The pace stays even by itself. A timer of less than a second is only the beat of the game: it is shown nowhere, makes no sound, and the host can't change it (make an option for the speed and write a formula in `How long`). For a slower beat, a second or more, choose `not shown`, so it too ends exactly on time. While cards move, or a value drawn on them changes, it waits, so a step that does this takes that much longer. For an even pace there too, open Look & sound, `Animations & sounds`: choose `Glide` (the cards slide on evenly from step to step), `None` or `Glow` for `A card moves`, and `None` or `Counts, no waiting` for `A number on a card changes`. Nothing waits for those. Bots play beside it, each after its own delay.
 
@@ -570,14 +641,28 @@ A player action is something a player does during the game: a button they press,
 2. **Add an action**: Click `Add an action`.
 3. **Configure the action**:
 
-- **Name**: Enter a name for the action. For a button, it is the button's name.
-- **Description**: Provide a brief description of what the action does.
-- **Visible To**: Multi-select which players can see and use the action. You can select multiple players, making it visible only to those players.
-- **Shown When** (optional): a formula; the button only appears while it is true, e.g. `game.Phase = Bidding` for bid buttons. Without it the button is always shown.
-- **Available When** (optional): a formula that must be true for the action to work, e.g. `game.Current = me` (only on your turn) or `game.Phase = Bid`. An action with an Available When formula also gets an **Otherwise** choice: **Greyed out** (as before, the button stays visible but can't be used) or **Hidden** (the button only appears while it can be used, e.g. "Play again" only at game over). While the formula is false the server refuses the action.
-- **Bots press it**: only for test bots and Simulate; it changes nothing for people. **Any time** (a bot presses the button like anything else it could do) or **Only when stuck** (a bot presses it only when it has no card to move and no other button). Choose Only when stuck for a button players may press but rarely do, such as a `Draw` that is always there: bots play at random and would press it all game long, so their games would hardly ever end.
-- **Starts with**: `A button` (as before), `A click on a card or cell` or `A double click on a card`. Click and double-click actions show no button on the table. Their first pick is what is clicked: cards, or, for a click, a cell. A cell is clicked on its empty part, when it is empty, or on a card in it that starts nothing itself.
-- **Ask for cards**: adds a **pick**, something the player chooses before the action's rules run. An action can have several picks, in order. Each pick fills a variable, and rules read the pick by that variable's name. A button can ask for cards too: pressing it starts the picking. Each pick has:
+- **Name**: what the action is called. On a button, it is the word on the button.
+- **Starts with**: what the player does to start it.
+    - **A button**: a button with the action's name stands under the table and the player presses it.
+    - **A click on a card or cell**: there is no button. The player clicks a card, or a cell: on its empty part, when it is empty, or on a card in it that starts nothing itself. What was clicked is the action's first pick, so it needs one (see **Ask for cards**).
+    - **A double click on a card**: the same with two quick clicks, for when one click already does something else.
+    - **Example**: `Draw` and `Pass` are buttons. "Click a card of your hand to play it" is `A click on a card or cell`, with a pick from the cell of your hand.
+- **Description**: a few words for yourself and for who plays: what the action does.
+- **Visible to**: which players have this action. Only they see its button, and only they can do it; for the others it isn't there. Pick one player or several. A new action belongs to the first player alone, so pick the others too when everybody may do it. Nobody picked: nobody can do it.
+    - **Example**: `Deal` is only for the Dealer: pick `Dealer`. `Draw` is for everybody: pick all players.
+    - The `ƒ` in the box writes a formula instead: with `game.Turn` it belongs to whoever's turn it is.
+    - It says who has the action, not when it can be used. For that see **Shown** and **Usable**.
+- **Bots press it**: how eagerly a bot uses this action. It changes nothing for people, only for bots and Simulate.
+    - **Any time**: a bot does it like anything else it could do.
+    - **Only when stuck**: a bot does it only when it has no card to move and no other button.
+    - **Example**: players may press `Draw` at any moment but rarely do. Easy bots choose by chance, so they would draw all game long and the game would hardly ever end. With `Only when stuck` they play a card when they can and draw when they can't.
+- **Shown** (`Shown: always`, optional): a condition. The button is only on the screen while it is true, else it is gone. Empty: always there.
+    - **Example**: the bid buttons belong to one part of the game: `game.Phase = Bidding`. When the bidding is over they disappear.
+- **Usable** (`Usable: always`, optional; rules and checks call it "available when"): a condition. The action can only be done while it is true. Empty: at any time. `me` is the player who wants to do it.
+    - **Example**: with `game.Turn = me` a player can press it only in their own turn. With `game.Turn = me and me.Coins >= 3`, only in their turn and with 3 coins or more.
+    - **Otherwise** says how the button looks meanwhile: `Greyed out` (still there, but it can't be pressed: players know it exists) or `Hidden` (gone until it can be used, like "Play again").
+    - **Shown or Usable?** Usable is the rule of the game: the server itself refuses the action while it is false. Shown only tidies the screen. Most actions need only Usable.
+- **Ask for cards**: adds a **pick**, something the player chooses before the action's rules run. An action can have several picks, in order (`Another pick`). Each pick fills a variable, and rules read the pick by that variable's name. A button can ask for cards too: pressing it starts the picking. Each pick has:
     - **Name**: the variable the pick fills. Choose a Cards variable (the player picks cards) or a Cell variable (the player picks a cell), or choose `New cards pick…` / `New cell pick…` and type a name: that creates the variable, and it then shows on the `Variables` page. The variable's type says what is picked. Two picks of one action need different variables; different actions may share them (both players' Capture fill the same Played and Taken).
     - **From cells**: the cells to pick from. Type numbers or use the board button. Empty means any cell.
     - **Which**: a condition checked for each card (or cell). `this` is the card being clicked, e.g. `this.Suit = game.Played.first.Suit`; for a cell pick `here` is the cell and `this` the card on top of it. Empty means any.
@@ -588,7 +673,7 @@ A player action is something a player does during the game: a button they press,
     - **Move up**, **Move down** and **Remove** change the order or drop the pick.
 - **Ready when**: a formula over the picks, e.g. `game.Taken.sum(c => c.Rank) = game.Played.first.Rank`. The action can only be done while it is true. Empty means ready as soon as every pick has its minimum.
 - **Always ask to confirm**: on, the player always presses the confirm button (named after the action).
-- **Add a key**: a key that does the action on a computer. Press the button, then the key you want: `Space`, `Enter`, an arrow, a letter or a digit (on a phone you choose it from a list). `F` and `Esc` are the play screen's own. A key does exactly what the player could do by hand at that moment, nothing more, and only while the action can be done.
+- **Add a key**: a key that does the action on a computer. Press the button, then the key you want: `Space`, `Enter`, an arrow, a letter or a digit (on a phone you choose it from a list). Not there? Switch on `Keys` in `More features`. `F` and `Esc` are the play screen's own. A key does exactly what the player could do by hand at that moment, nothing more, and only while the action can be done.
     - On a button, the key presses it. When the button asked for cards, the key presses its confirm button too.
     - On an action that starts with a click or double click, the key taps the first card the action takes. **taps** says in which cells it looks, in that order: type numbers or a formula (`me.Hand`), or use the board button. So one action can have four arrows, each with its own cell, or four keys for four lanes.
     - Two actions may have the same key: a press does the first one on the page that can be done at that moment. The box names the other action. In In Sync, `Space` can press **Ready** first and play your cards after.
@@ -629,13 +714,13 @@ The rules of an action run once, when it is done. Picking is private: nothing ha
 - In the rule it reads "... is pressed" for a plain button and "... is done" for an action that asks for cards or starts with a click.
 - You can select these actions when setting up your game rules, allowing assigned players to start specific rules by pressing buttons or clicking cards during gameplay.
 - In the action's rules (and in its Which, Prompt and Ready when), a pick is read by its variable, written like any variable: `cards(game.Taken)`, `game.Played.first.Rank`, `from(game.Played)`. See "Formulas" and "Move Cards" below.
-- A pick is empty in a button's Shown When or Available When, and in rules that this action doesn't start.
+- A pick is empty in an action's Shown and Usable, and in rules that this action doesn't start.
 
 ### Variants of a Game
 
-A variant is another way to play the same game: for 3 or 4 players, with teams, with a house rule. The bar at the top of the builder shows which one you are editing: `The game` or one of its variants.
+A variant is another way to play the same game: for 3 or 4 players, with teams, with a house rule. The bar at the top of the builder shows which one you are editing: `The game` or one of its variants. No such bar? Switch on `Variants` in `More features`.
 
-- **Add one**: click `+ Variant`, name it ("3 players") and `Add`. It starts as a copy of what is on screen and opens at once.
+- **+ Variant** adds one: name it ("3 players") and click `Add`. It starts as a copy of what is on screen and opens at once.
 - **Edit it like any game**: add a player, make the board bigger (moving cells and adding rows keep the rules right), change a rule, take a button out. Only what differs from the game is saved, so a variant stays small.
 - **The game still leads**: change a rule in `The game` and every variant gets the change, unless the variant changed that same rule itself. Then the variant keeps its own version and the Checks page tells you to look at it ("The game's rule ... was changed after a variant changed it too").
 - **`This variant`** opens its names (what the choice is called, e.g. "Players"; what the game itself is called among them, e.g. "2 players"; the variant's name and a few words about it) and:
@@ -691,6 +776,7 @@ Instead of building everything by hand, you can describe a game and let an AI bu
 - **Fixed by itself**: for a change or a way to play of a game from the builder, what the app finds wrong (a checker error, bot games that don't reach the end, one of the game's own tests failing) goes back to the AI by itself, at most twice. The card then shows a fifth step, `Fix 1 of 2`.
 - **A step that failed** (no connection, the AI's limit): `Try again` repeats only that step; your answers and your board stay.
 - **A reply that was cut off**: the app says why when it knows (the model's longest reply, a broken connection). `Ask again` sends the same request once more; `Build again from the brief` starts the game fresh from its brief.
+- **Was this helpful?**: two small thumbs under a finished answer. With `Not helpful` you can say why (`Wrong`, `Didn't understand me`, `Couldn't find it`) and write a few words; `Send` sends them. Click a thumb again to take it back. It tells the people who run this app where the AI should get better; the AI itself doesn't read it. Thumbs are only there while the app saves the chats with the AI (see "What we keep" on the first page).
 - **Ready-made decks**: when one of the app's decks (see Decks) is exactly the game's cards, the AI names it and the app fills in the cards and their pictures.
 
 - **Choosing the AI**: Pick the AI provider from the `AI` list under the message box.
@@ -723,12 +809,15 @@ Rules start folded to one summary line, e.g. "When “Battle” is pressed · 2 
 An open rule reads as sentences in coloured groups:
 
 - **WHEN**: its triggers. Several triggers mean any one of them can start the rule.
-- **DO**: one list, run top to bottom: its actions, its inner rules (a green box headed **IF**, or **OTHERWISE**) and its "for each row" blocks (a purple box headed **FOR EACH ROW OF** a table, **AS** a name for its row (empty: `row`), **WHERE** a condition). A block of one action and no condition is shown short; its unfold button opens it in full.
+- **DO**: one list, run top to bottom: its actions, its inner rules and its "for each row" blocks.
+- **IF** (a green box in the DO list): an inner rule. When the list reaches it, its steps run only if its condition holds. **OTHERWISE** right after it holds the steps for when it doesn't.
+- **FOR EACH ROW OF** (a purple box in the DO list): its steps run once for every row of a table. **AS** gives the row a name (empty: `row`), and **WHERE** a condition leaves rows out. A block of one action and no condition is shown short; its unfold button opens it in full.
 
 Each step shows a sentence, such as "Move all cards from P2 Battle to P1 Won cards" or "Move 1 card from Draw deck to each of 36 cells: Seat 1 hand (9), …". Under it, the step's name (Move Cards, Card Moved) has a line of its own, and each of its values a line below it; `+ Option` beside the name adds an optional value.
 
-- **A value or a formula**: a value chip has a `Σ` switch. Pick from the list (player lists include `me`, the player who acted), or switch to a formula such as `me.Score + 2`. Every box of players or sides has it too (For players, Visible To, a message's To, a move permission line's Players and Teams, a player action's Visible to), and so do a permission line's Cells: pick, or write `game.Turn`, `row.Player` or `me.Hand`; picked players become their names (`Player_1`). A step's cells (Move Cards, Card Moved's From and To Positions) are formula fields with a board button; a box of one cell (To Position, From Position) has one too, and a click on a cell there picks it and closes the board. Variable pickers list only the variables that step can use.
-- **The side panel beside the rules**: its **Board** shows every cell's number and name. Point at a position or at a formula and the cells it names light up (`23,2`, `cell(13).top.Rank`, `cards(8)`). Its chips also show your tables and the **Map** of where each name leads from the box you write in (see "The Game Map: Where Each Name Leads"). **Side panel** at the top of the page hides or shows it; on a small window it floats over the corner.
+- **A value or a formula**: a value chip has a `Σ` switch. Pick from the list (player lists include `me`, the player who acted), or switch to a formula such as `me.Score + 2`. Every box of players or sides has it too (For players, Visible to, a message's To, a move permission line's Players and Teams, a player action's Visible to), and so do a permission line's Cells: pick, or write `game.Turn`, `row.Player` or `me.Hand`; picked players become their names (`Player_1`). A step's cells (Move Cards, Card Moved's From and To Positions) are formula fields with a board button; a box of one cell (To Position, From Position) has one too, and a click on a cell there picks it and closes the board. Variable pickers list only the variables that step can use.
+- **Picking cells**: the small board button in a box of cells opens your board. Click the cells you mean, click one again to leave it out, and close the window: their numbers stand in the box. A box for one cell closes the window at your first click.
+- **The side panel beside the rules**: its **Board** shows every cell's number and name. Point at a position or at a formula and the cells it names light up (`23,2`, `cell(13).top.Rank`, `cards(8)`). Its chips also show your tables and the **Map** of where each name leads from the box you write in (see "The Game Map: Where Each Name Leads"). **Side panel** at the top of the page hides or shows it; on a small window it floats over the corner. It stands beside Move permissions too.
 - **Your names stand out**: wherever a formula or a step is shown (Rules, Player actions, Move permissions, Test, the Deck's values), the names you made are coloured by whose they are: the game's variables, a player's (and a team's), what a card has (Rank, Suit, Color and your own card values) and a table's columns each have a colour of their own, in every theme. A path takes the colour of its last name (`game.Turn.Score` is a player's, `this.Side` a card's); dots, brackets and signs stay plain. Values (your choices, players, teams, `me`) are grey; the engine's own words (`cell`, `cards`, `max`, and after a dot `top`, `count`, `first`...) are violet, and your own functions teal. The same colour marks each kind where you make it: a dot beside each variable on the Variables page and each column on the Tables page, an edge on the Deck page's card values. Point at a name in a step to read what it is ("a player's variable"), and **Go to** under a formula field says it too. Lists that pick a variable say whose it is after its name, in the same colour: `Phase (game)`, `Balance (player)`, `Wins (side)`, `Health (card)`. So a word that stays plain is neither yours nor the engine's: most likely a typo (`and`, `or`, `not` and signs stay plain too). **Ctrl+click** (or a middle click) on an engine word opens Formula words at that word, as it goes to your own names; **Back** returns to the rule, with the field and the caret where they were.
 
 ### Managing Rules
@@ -745,7 +834,7 @@ Each rule can be managed using the buttons that appear when you hover over it:
 Within each rule, triggers and actions can also be managed:
 
 - **Add**: Use **+ When** or **+ Do** under the rule (or **+ Condition** / **+ Do** under an inner rule).
-- **Choose values**: click the chips under a step's name; `+ Option` adds an optional value.
+- **Choose values**: click the chips under a step's name. What a step can't do without stands there as soon as you pick it, empty and ready to fill in; `+ Option` adds an optional value. Some choices bring a value of their own: `Add time to` in Change Timer brings its Seconds.
 - **Duplicate**: Hover over a trigger or action and click the copy icon to duplicate it with all its parameters.
 - **Delete**: Hover over a trigger or action and click the close icon to remove it.
 - **Reorder**: Drag and drop triggers and actions to reorder them within the rule or move them between different rules.
@@ -769,7 +858,7 @@ Within each rule, triggers and actions can also be managed:
     - **Shuffle Deck**: Shuffle cards in specific positions.
     - **Move Cards**: Move cards from one position to another.
     - **Sort Cards**: Put the cards of one or more cells in order.
-    - **Turn Cards**: Change who sees cards where they lie, without moving them.
+    - **Change Visibility**: Change who sees cards where they lie, without moving them (flip a card, peek at one).
     - **Swap Cards**: Two cards change places, wherever they lie.
     - **Set Variable**: Set a variable to a value or a formula.
     - **Add To Variable**: Add an amount to a number variable (e.g. points to a Score).
@@ -828,14 +917,18 @@ Within each rule, triggers and actions can also be managed:
 
 ### Variable
 
+Not in the list? Switch on `Variables` in `More features`.
+
 - **Parameters**:
     - **Variable**: The variable to watch.
     - **For players / For teams** (optional): Whose value to check for player or team variables (default: any). Pick them, or switch the box to a formula such as `game.Turn` ("the player whose turn it is") or `row.Player`.
-    - **Comparison**: Equal To, Not Equal To, Less Than, Greater Than. Values can be formulas. Choices compare by their order, so "Greater Than Bid" means "past bidding". Whenever It Changes uses none: a comparison left there is greyed, "Not used with Whenever It Changes", with **Remove it**, and the trigger reads "Phase (Whenever It Changes)".
+    - **Equal To / Not Equal To / Less Than / Greater Than**: what its value is compared with. Values can be formulas. Choices compare by their order, so "Greater Than Bid" means "past bidding". Whenever It Changes uses none: a comparison left there is greyed, "Not used with Whenever It Changes", with **Remove it**, and the trigger reads "Phase (Whenever It Changes)".
     - **Trigger Behavior**: **On Change** (when the value changes and meets the condition), **Continuous** (while it meets it) or **Whenever It Changes** (after every action that leaves a new value, whatever it is; setting the same value again is no change). "When Turn changes: refill the supply, draw 1" is one rule, whatever moved the turn. A Continuous trigger whose rule has no step changing its variable says so under it: it would run again after every action.
 - **What the rule reads**: for a player's or a side's variable, On Change and Whenever It Changes run the rule once for each player (or side) whose value changed, and the rule reads that one as `changed`: `changed.Hand`, `changed.Score`. A card variable is watched on every card: the rule runs once for each card whose value a rule changed (or reset), `changed` is that card (`changed.Rank`), and the comparison is about each card (`this.Rank + 5`). A game variable has no `changed` (read it as `game.Turn`). A rule that changes the very value it watches would set itself off again and again: the game stops it after 1000 steps and names the rule.
 
 ### Condition
+
+Not in the list? Switch on `Variables` in `More features`.
 
 - **Parameters**:
     - **Condition**: A formula that must be true, e.g. `max(game.players.Score) >= 21`, `Alice.Score - Bob.Score > 10`, `game.Phase = Play and cards(4) = 0`.
@@ -850,12 +943,16 @@ Within each rule, triggers and actions can also be managed:
 
 ### A Timer Ends
 
+Not in the list? Switch on `Timers` in `More features`.
+
 - **Parameter**:
     - **Timer**: which one. In the list of what a rule runs when, every timer of the game stands by its own name: `Turn_Clock ends`.
 - `me` is the player the timer ran for (nobody, when it was started for nobody).
 - When a time ends while a question is open, the rule waits until the question has its answer. If the rules started or stopped that timer again meanwhile, its old end is forgotten.
 
 ### A Timer Has Time Left
+
+Not in the list? Switch on `Timers` in `More features`.
 
 - **Parameters**:
     - **Timer**: which one. In the list of what a rule runs when, every timer of the game stands by its own name: `Turn_Clock has so much time left`.
@@ -869,9 +966,9 @@ Within each rule, triggers and actions can also be managed:
 
 ### Formulas
 
-Formulas are used in Condition triggers, variable values and comparisons, and buttons' "Available When":
+Formulas are used in Condition triggers, variable values and comparisons, and a player action's "Usable":
 
-- **Variables**: `game.Round`; a player's or side's value: `Alice.Score`, `North-South.Score`; the acting player's: `me.Score`; the value of whoever a Player variable holds: `game.Current.Score`. See "How to write a name" under "Formulas: Dots, Lists and Your Own Functions".
+- **Variables**: `game.Round`; a player's or side's value: `Alice.Score`, `North-South.Score`; the acting player's: `me.Score`; the value of whoever a Player variable holds: `game.Current.Score`. See "How to write a name" under "Formulas: Dots and Lists".
 - **Cards**: `cards(16)` = number of cards at cell 16; `rank(16, 7)` = how many 7s; `suit(16, Diamonds)` = how many diamonds.
 - **Card values**: `cell(17).top.Points` = the value of the top card at cell 17 (0 when the cell is empty); `total(c => c.Points, 9, 10, 11)` = the values of every card at those cells added up. For example, War compares `cell(17).top.Strength > cell(7).top.Strength`, and Blackjack busts when `total(c => c.Points, 15, 16, 17, 18, 19) > 21`. `adds(c => c.Value, 7, 8)` = yes when some of the cards at cell 8 add up to exactly 7 (capture games: a 7 takes a 4 and a 3). In a move permission for taking a card from that cell it asks about the card being taken, so players can pick only cards that are part of such a group.
 - **Maths and logic**: `+ - * /`, `= <> < > <= >=`, `and`, `or`, `not`, parentheses.
@@ -883,7 +980,7 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
     - `from(game.Played)` is the cell its first card was picked from.
     - `game.Pile`, a Cell variable, is that cell's number.
 
-### Player Actions (Manual Triggers)
+### Player Actions as Triggers
 
 - **Parameters**:
     - **Trigger Name**: Select the action you've created (e.g., "Draw Card (Manual)" for a plain button, "Capture (Player action)" for an action that asks for cards or starts with a click).
@@ -905,21 +1002,18 @@ Formulas are used in Condition triggers, variable values and comparisons, and bu
     - **From Position/Positions**: Specify where to move cards from.
     - **To Position/Positions**: Specify where to move cards to.
     - **Card Count**: Indicate how many cards to move (0 for all), or a formula such as `game.To_Draw` (draw as many cards as have piled up). A formula that gives 0 moves nothing.
-    - **Visibility**:
-        - **Keep**: The card retains its current visibility state.
-        - **Cell**: The card adopts the visibility setting of the destination cell.
-        - **Visible to All (Green)**: The card is visible to all players, regardless of cell visibility.
-        - **Only the Mover**: The card is visible only to the player who moved it.
-        - **Mover's Team**: The card is visible to the mover and their team.
-        - **Hidden (Red)**: The card is hidden from all players.
-    - **Visible To Players / Visible To Teams**: Instead of Visibility, name exactly which players or teams see the cards. Players and teams add up.
-    - Leave Visibility out to use **Cell**: the card simply takes the destination cell's visibility.
+    - **Visible to** (optional): who sees the cards where they land. Left out, it is **As the cell says**: a card takes what the Board page says about the cell it comes to. One box has it all:
+        - One of these, which stand alone: **All Players**, **No Players**, **As the cell says**, **As before** (who saw a card before still sees it), **The player who did it** (who pressed the button or moved the card), and with teams on **Their team**.
+        - Or any number of **players** and **teams** from the same list. They add up: East and the North team means East and both players of North. Picking one takes a choice away, and the other way round.
+        - Or a formula that gives players (the `ƒ` switch): `game.Dealer`, `game.Turn.next`, `row.Player`. A team, such as `me.team`, means its players.
     - **Which Cards** (optional): a condition; only the cards it holds for are moved, the others stay. `this` is each card in turn: `this.Rank = game.Asked_For` moves every card of the asked rank (Go Fish), `rank(12, this.Rank) = 4` moves every rank the cell holds all four of. With Card Count 0, all matching cards move.
     - **Leave On Top** (optional): how many top cards stay where they are; the cards moved come from under them. `1` with Card Count 0 turns a discard pile back into the draw pile but its top card.
     - **Picks** (in a player action's rules): From can be `game.Taken` or `game.Played, game.Taken`: exactly those cards, all of them, wherever they lie (when several are listed, put them in From Positions). To can be `game.Pile` or `from(game.Played)`, the cell the first card of Played came from. To swap two picked cards use Swap Cards.
     - **Look & sound**: how the cards move on the table and what is heard. See below; the rules don't change.
 
 #### How Cards Move: Looks
+
+Not on the step? Switch on `Effects and own sounds` in `More features`.
 
 Cards move by themselves in a way that fits: off a pile the top card slides away first, a deal opens the hand like a fan, a shuffled deck splits and weaves together, the cards of a trick meet and leave as one stack. You set nothing for this.
 
@@ -940,7 +1034,7 @@ Two cards change places and pass each other on opposite sides.
 - **Parameters**:
     - **First / Second**: a cell (its top card), or cards such as `game.Card`. Each card takes the exact place of the other, also in the middle of a hand. No cell gets more or fewer cards by it, so a swap starts no **Card Moved** rule.
     - **Card Count** (optional): how many cards of each side (`0` for all). Left out, it is one card of a cell and every card you picked. A side with fewer cards swaps only those.
-    - **Visibility** (optional): as in Move Cards; left out, each card takes the visibility of the cell it comes to.
+    - **Visible to** (optional): All Players, No Players, As the cell says (the default: what the cell it comes to says) or As before.
     - **Sound: usual** (the chip beside `+ Option`): a sound of yours or the app's instead of the usual one. It begins as the cards set off.
 
 ### Sort Cards
@@ -956,20 +1050,21 @@ Puts the cards of one or more cells in order, e.g. Hearts sorts every hand by su
 - Cards that tie keep the order they had.
 - On the table the cards slide to their new places together, and a card passing over others lifts a little. Players may drag cards into their own order where the cell allows it (Board, **Players may reorder**).
 
-### Turn Cards
+### Change Visibility
 
 Changes who sees cards where they lie. The cards don't move.
 
 - **Parameters**:
     - **At Positions**: the cells (every card there), or a card variable such as `game.Card`.
-    - **Which Cards** (optional): a condition checked for each card; only cards it holds for are turned.
-    - **Visibility**: `Visible`, `Hidden`, `Cell` (as the cell says), `Only the mover` or `Mover's team`. The default is `Visible`.
-    - **Visible To Players / Teams**: instead of Visibility, name exactly who sees the cards.
+    - **Which Cards** (optional): a condition checked for each card; only cards it holds for change.
+    - **Visible to**: who sees them from now on, in the same box as in Move Cards: All Players, No Players, As the cell says, The player who did it, Their team, or the players and teams you pick, or a formula that gives players. Left empty it is **All Players**.
     - **Others Notice** (optional): when one player looks at a card, the others see that somebody looked, never the card. When a condition chose the cards, they only see which cell was looked into. `No` keeps the look secret.
 - On the table the card turns over in place (a flip), for the players whose view of it changes.
-- Examples: to flip a card face up, use Turn Cards with `Visible`. A peek is Turn Cards (`Only the mover`), Pause 2 seconds, then Turn Cards (`Cell`).
+- Examples: to flip a card face up, use Change Visibility with `All Players`. A peek is Change Visibility (`The player who did it`), Pause 2 seconds, then Change Visibility (`As the cell says`).
 
 ### Set Variable
+
+Not in the list? Switch on `Variables` in `More features`.
 
 - **Parameters**:
     - **Variable**: The variable to set, or (formula switch) a table's Variable column read on a row: `lane.Damage` sets that row's variable.
@@ -978,28 +1073,37 @@ Changes who sees cards where they lie. The cards don't move.
     - **Cards variable**: the value is cells (the cards lying there now) and/or other Cards variables: `game.Played`, `game.Played, game.Taken`, `12`. Empty clears it.
     - **Cell variable**: the value is one cell: `7`, `game.Pile`, `from(game.Played)`. Empty clears it.
     - Example: a rule of "Play" sets `Led` to `game.Played`, and later rules read `game.Led.first.Suit`.
-    - **Card variable**: say **On Cards** which cards change: cells (every card there), a Cards variable (`game.Played`) or a formula that gives cards (`moved` in a Card Moved rule); **Which Cards** (optional) keeps only those a condition holds for. The value is worked out for each card, where `this` is the card: `this.Power + 1`.
+    - **On Cards** (for a card variable): which cards change: cells (every card there), a Cards variable (`game.Played`) or a formula that gives cards (`moved` in a Card Moved rule). The value is worked out for each card, where `this` is the card: `this.Power + 1`.
+    - **Which Cards** (optional, for a card variable): of those, only the cards a condition holds for change: `this.Suit = Hearts`.
 
 ### Add To Variable
+
+Not in the list? Switch on `Variables` in `More features`.
 
 - **Parameters**:
     - **Variable**: A number variable (e.g. Score).
     - **For players / For teams** (optional): Whose value to change (default: everyone's). Inside a part for each row of a table with a Player (or Team) column, picking a player's (or side's) variable fills it with that row's player (`row.Player`), because left empty it would change everyone's value once per row; the checks warn about such a step left empty. **+ Option** offers only what the picked variable uses: For players for a player's variable, For teams for a side's, On Cards and Which Cards for a card's.
     - **Amount**: How much to add (default 1; can be negative or a formula like `game.Bid * 10`).
-    - **Card variable**: On Cards and Which Cards as for Set Variable: "Add 1 to Power on the cards at moved".
+    - **On Cards** and **Which Cards** (for a card variable): as for Set Variable: "Add 1 to Power on the cards at moved".
 
 #### Effects: How a Change Looks
 
+Not on the step? Switch on `Effects and own sounds` in `More features`.
+
 A step that changes a value (Set Variable, Add To Variable) can show an effect: the `Effect` chip beside `+ Option`. The library plays each one on your own game's cards; click one. The number changes at the moment of contact, on a card or on a player's score. Only looks: the rules count the same without it.
 
-- **Attack** (the card runs into its target and goes back) and **Projectile** (something bright flies there) come **From** a card, a cell or a player: `game.Attacker`. **Hit** strikes the target where it lies, **Area** runs over all of them at once, **Heal** is a soft light.
+- **Effect**: `Attack` (the card runs into its target and goes back), `Projectile` (something bright flies there), `Hit` (strikes the target where it lies), `Area` (runs over all of them at once), `Heal` (a soft light), or one of your own.
+- **From** (attack and projectile): where it comes from: a card, a cell or a player: `game.Attacker`.
 - **Ends** (attack and projectile): it hits, is `Blocked` by a shield, or `Stopped` halfway. This is only how it looks: a blocked attack still changes the number unless the step adds 0.
-- **Words** are read at the contact (`Blocked`, `{amount}` for how much it changed), and there are a **Color**, a **Sound** and a **Speed**. Each is left as it suits the effect until you choose one.
+- **Words** are read at the contact: `Blocked`, or `{amount}` for how much it changed.
+- **Color**, **Sound** and **Speed**: each is left as it suits the effect until you choose one.
 - **Make your own** at the end of the library: one of these effects with your color, words, sound and speed, and a name (Fireball). Its color and sound can be a formula too (`if(game.Turn = me, coin, bell)`). Any other step can pick it, and when you change it, it changes everywhere.
 - **Two results of one blow** (the target loses 4, the attacker 1): put both steps in an `At the same time` part, and they change at the same contact.
 - With `Reduce motion` on, no effect plays: the values simply change.
 
 ### Reset Card Variables
+
+Not in the list? Switch on `Values on cards` in `More features`.
 
 - **Parameters**:
     - **At Positions**: The cards: cells, a Cards variable or a formula that gives cards.
@@ -1009,22 +1113,27 @@ A step that changes a value (Set Variable, Add To Variable) can show an effect: 
 
 ### Advance Variable
 
+Not in the list? Switch on `Variables` in `More features`.
+
 - **Parameters**:
     - **Variable**: A Player variable (next player), a Choice variable (next phase) or a Number (+1).
+    - **For players / For teams** (optional): whose value moves on, for a variable each player or team has (default: everyone's).
     - **Steps** (optional): How far to move (default 1; 2 skips one, -1 goes back).
     - **Order** (optional): A Player list variable to follow, e.g. Turn order (default: the seating order).
 
 ### Change List
 
+Not in the list? Switch on `Variables` in `More features`.
+
 - **Parameters**:
     - **Variable**: A Player list or a Cards variable.
     - **Change**: Reverse, Remove, Add at the end, Add at the start, Rotate, Shuffle, or Empty.
-    - **Player / Cards**: For remove/add: a player (`me`, `game.Current`), or cards (`cell(8).cards.first`).
+    - **Items** (to remove or add): a player (`me`, `game.Current`), or cards (`cell(8).cards.first`).
 
 ### Show Message
 
 - **Parameters**:
-    - **Message text**: what players see. Parts in {braces} are formulas, e.g. `{game.Current} wins with {game.Current.Score} points`.
+    - **Message**: what players see. Parts in {braces} are formulas, e.g. `{game.Current} wins with {game.Current.Score} points`.
     - **Title** (optional): a heading above the message.
     - **Style**: **Toast** (small, fades away), **Banner** (a slim ribbon at the top of the board until the next banner or until closed; a banner with no text clears it), **Big title** (centred, stays until closed), **Big, in the middle** (very big text in the middle of the table for a moment, then it goes away: new round, your turn, well done), **Strip across the table** (one line right across the table for a moment, filled with the color you pick: "Bea's turn", "Double points!"), or **Speech bubble** (a small bubble at a player's seat for a moment, as if that player said it: "Mau!", "Blue!"). Toasts take turns: two show at a time and the rest wait.
     - **Said by** (Speech bubble only): the player who says it: a name, `me`, or a formula like `game.Current`. Empty: the player who pressed or moved. With no seat on the table it shows as a toast "Name: text".
@@ -1034,6 +1143,8 @@ A step that changes a value (Set Variable, Add To Variable) can show an effect: 
 
 ### Play Sound
 
+Not in the list? Switch on `Effects and own sounds` in `More features`.
+
 - **Parameters**:
     - **Sound**: one of your own (see "Look & sound") or one of the app's. The box lists them, plays them, and adds a new one. The `ƒ` button writes a formula instead: `if(me.Score >= 10, win, coin)`, or a Choice variable whose choices are names of sounds.
     - **For players / For teams / For player (formula)** (optional): who hears it. Nobody chosen = everyone.
@@ -1041,9 +1152,12 @@ A step that changes a value (Set Variable, Add To Variable) can show an effect: 
 
 ### Show Animation
 
+Not in the list? Switch on `Effects and own sounds` in `More features`.
+
 - **Parameters**:
     - **Animation**: `Arrow` (from one card to others), `Pulse` (it swells and shines: look here), `Screen shake`, `In front`, or any effect of the library or of your own.
-    - **On**: the cards, cells or players it is shown on: `game.Chosen`, `moved`, a cell, `me`. **From** is where an arrow, an attack or a projectile starts.
+    - **On**: the cards, cells or players it is shown on: `game.Chosen`, `moved`, a cell, `me`.
+    - **From**: where an arrow, an attack or a projectile starts.
     - **Who sees its face** (In front only): the players who get to see the card's face while it is there. The others see its back, and no words with a `{formula}` in them (they could say which card it is).
 - Shows something while no value changes. **In front**: the cards come up big over the dark table and stay there until a step moves them, so a card can be turned over, read by all, and then do what it says. When a step changes a value, use the step's own Effect instead, so that the number changes at the contact.
 
@@ -1056,22 +1170,39 @@ A step that changes a value (Set Variable, Add To Variable) can show an effect: 
 
 ### Ask
 
+Not in the list? Switch on `Questions and votes` in `More features`.
+
 - **Parameters**:
     - **Variable**: what the answer fills: a Number, Yes / No, Choice or Player variable of the game or of each player (not of a team).
-    - **Player**: who is asked, as a formula (e.g. `game.Turn`); empty: the player who moved or pressed the button.
-    - **Answered by**: that player, or **every player** (only for a variable of each player: each one answers for themselves).
+    - **Who answers**: the player who is asked, as a formula (e.g. `game.Turn`); empty: the player who moved or pressed the button.
+    - **Every player answers**: all of them are asked, each for themselves (only for a variable of each player).
     - **Question**: the text they see, with `{formulas}` like Show Message (e.g. `Choose the colour to play next`).
     - **Default**: the value bots answer and the field starts at (the variable's own value when empty).
     - **Time limit** (optional): one of your timers. When its time is over the default counts and the rules go on. What somebody has picked by then counts, also without `OK`. If the timer already runs (a turn clock), it goes on and is the limit; else the question starts it.
+    - **Cards to choose from** (with a Cards variable): the player picks one of these cards. See "Choose one of these cards" below.
+    - **Who sees their faces** (with cards to choose from): the players who see the faces of cards that lie face down to them (the top cards of the deck).
     - **Back button** (optional): the player may change their mind. `Back` leaves the table as it was before their button or move, and it is still their move; from a second question it leads to the one before.
 - **When Back shows**: only to the player whose button or move led to the question, and only while nobody could have seen anything of it. A step before the question that moves a card, shows a message, changes a value the others read or uses chance takes it away, and so does a hidden card that was shown to somebody. An answer is final too when the others would see it on their table: a cell or button that comes up because of it, a number on a card. So put the questions first and the other steps after them. The builder says under the setting when Back can never show. Clocks go on while the player thinks, and Back gives no time back. Bots don't use it.
-- **Choose one of these cards**: with a Cards variable of the game, **Cards to choose from** says which (cells, Cards variables or a formula that gives cards). They come up big in front of the player, who taps one; `See the table` puts them away for a moment. The variable then holds the card for the next steps. The other players see the cards small, as they may see them. A card that lies face down to the player shows its back, unless **Who sees their faces** names them. From a pile that lies face up the player sees all the cards, the others only the top one. No card there: nobody is asked and the variable is empty. With a **Time limit** the default counts when the time is over: the card a formula gives, or the first of them.
+- **Choose one of these cards**: with a Cards variable of the game, `Cards to choose from` says which (cells, Cards variables or a formula that gives cards). They come up big in front of the player, who taps one; `See the table` puts them away for a moment. The variable then holds the card for the next steps. The other players see the cards small, as they may see them. A card that lies face down to the player shows its back, unless `Who sees their faces` names them. From a pile that lies face up the player sees all the cards, the others only the top one. No card there: nobody is asked and the variable is empty. With a **Time limit** the default counts when the time is over: the card a formula gives, or the first of them.
 - The rules stop here until the answer comes: the asked player gets the question on the table and clicks `OK`, the others see "Waiting for North: ...", and nobody can move or press buttons. Then the rest of the rule runs, with the answer in the variable. A value that isn't allowed is refused (a number keeps its limits from the Variables page).
 - Bots answer at once with the default. A seat nobody plays waits until the host puts a bot in it.
-- **A round's scores that wait for everyone**: ask **every player** a Choice variable (one of each player) that has a single choice, e.g. `Continue`, and write the scores as the question. A question with one choice shows no field, only a button with the choice's name; the question may have several lines and `**bold**` words like a message (its first line is the heading). The game goes on when every player pressed it (Chkobba does this at the end of a round).
+- **A round's scores that wait for everyone**: ask every player a Choice variable (one of each player) that has a single choice, e.g. `Continue`, and write the scores as the question. A question with one choice shows no field, only a button with the choice's name; the question may have several lines and `**bold**` words like a message (its first line is the heading). The game goes on when every player pressed it (Chkobba does this at the end of a round).
 - **Example**: a wild card asks its player for the next colour: `Ask game.Turn to choose Colour: "Choose the colour to play next"`.
 
+### End Game
+
+Ends the game: everybody sees the win card, buttons and card moves stop, and the host can press `Play again`.
+
+- **Parameters**:
+    - **Message**: what everyone reads on the win card, e.g. `{game.Winner} wins with {game.Winner.Score} points`. Parts in {braces} are formulas; it can have several lines and `**bold**` words.
+    - **Title** (optional): the big words above it, e.g. `Victory!`. Without it: "Game over".
+    - **Who won?**: `Players` (pick them, or a formula such as `game.Winner` or `game.players.where(p => p.Score >= 100)`), `A team`, `A draw`, `Nobody` (everyone lost) or `Don't say`. The win card shows it, Simulate counts it, and Medium and Hard bots play for it, so always say it when you can.
+    - **On the screen** (optional): what fills each player's screen behind the win card, once: `Confetti`, `Fireworks`, `A calm light` or `Nothing`. Left alone: confetti for who won and a calm light for the others.
+- **Example**: a rule with the trigger Condition `max(game.players.Score) >= 21` and the step End Game, **Who won?** `game.players.where(p => p.Score >= 21)`.
+
 ### Call a Vote
+
+Not in the list? Switch on `Questions and votes` in `More features`.
 
 - **Parameters**:
     - **They vote on**: `yes or no`, `own choices` (Attack, Hide, Trade) or `a player` ("Who is the thief?"). Everybody gets one button for each answer.
@@ -1097,6 +1228,8 @@ A step that changes a value (Set Variable, Add To Variable) can show an effect: 
 
 ### Start Timer
 
+Not in the list? Switch on `Timers` in `More features`.
+
 - **Parameters**:
     - **Timer**: one of the game's timers (see "Timers").
     - **For player** (optional): who it runs for, e.g. `game.Turn`. Empty: for nobody; for a timer each player has: everybody's.
@@ -1105,8 +1238,12 @@ A step that changes a value (Set Variable, Add To Variable) can show an effect: 
 
 ### Change Timer
 
+Not in the list? Switch on `Timers` in `More features`.
+
 - **Parameters**:
-    - **Timer** and **What**: `Pause`, `Continue`, `Add time to` (with the seconds; below 0 takes time away) or `Stop`: it goes away, and its end doesn't happen.
+    - **Timer**: which one.
+    - **What**: `Pause`, `Continue`, `Add time to` or `Stop`: it goes away, and its end doesn't happen.
+    - **Seconds** (for `Add time to`): how many, a number or a formula. Below 0 takes time away.
     - **Of player**: for a timer each player has, whose. Empty: everybody's.
 - **A chess clock**: when the turn has passed, `Pause` everybody's, then `Continue` that of `game.Turn`.
 
@@ -1140,7 +1277,8 @@ A step that changes a value (Set Variable, Add To Variable) can show an effect: 
 
 5. **Flexible Assignment**:
 
-- Only the room creator can assign users to players, unless **Players may choose their own seat** is on: then everyone picks a free seat or a bot's in the lobby (`Sit here`, `Take this seat`). A newcomer can take a bot's seat during the game too. The switch stands with the seats in the lobby; a game can come with it on (`Features` page)
+- Only the room creator can assign users to players, unless the next switch is on
+- **Players may choose their own seat** (a switch with the seats in the lobby): everyone picks a free seat or a bot's in the lobby (`Sit here`, `Take this seat`). A newcomer can take a bot's seat during the game too. A game can come with it on (the page `Players`, under `More`)
 - Assignments can be changed at any time, even during gameplay
 - If a player leaves during the game, their seat is kept. Everyone sees "Waiting for ..."; the others play on until it is that seat's turn. The host can press `Let a bot play`. When the player comes back, they get their seat back and the bot goes. The game tells the others by itself that a bot plays on, that the player is back, or that somebody else sits there now
 - You can assign a different user to that player and continue the game
@@ -1164,20 +1302,20 @@ The room creator can let bots play seats, to play alone or to test a game (bots 
 - **Medium**: thinks ahead for a moment before each move. New bots are Medium.
 - **Hard**: thinks ahead for about a second. In a game where nothing is hidden (Three in a Row, chess) it works out what the others would answer.
 
-Medium and Hard work in any game: they try each move in pretend games and take the one that goes best. They never use cards their seat can't see. They need to know who won (End Game, **Who won?**): in a game that says neither that nor what counts (`Features` page), they play at random like Easy bots. With what counts they play better.
+Medium and Hard work in any game: they try each move in pretend games and take the one that goes best. They never use cards their seat can't see. They need to know who won (End Game, **Who won?**): in a game that says neither that nor what counts (`Bot goals` page), they play at random like Easy bots. With what counts they play better.
 
-In games where several players act at the same time there is nothing to think ahead about. There Medium and Hard need **What counts** (`Features` page): they try each thing they may do once, take the one that stands best right after it, and wait for the others when everything they can do would do harm. Without it they play at random. The `Bots` panel says which it is.
+In games where several players act at the same time there is nothing to think ahead about. There Medium and Hard need **What counts** (the page `Bot goals`): they try each thing they may do once, take the one that stands best right after it, and wait for the others when everything they can do would do harm. Without it they play at random. The `Bots` panel says which it is.
 
 A new bot plays by itself (Auto):
 
-1. Click `Bots` in the middle of the table before the deal, or in the `Host` box afterwards; pick a seat and click `Add bot` (or switch on `Bot` for a seat in `Seats`).
+1. **Add a bot**: click `Bots` in the middle of the table before the deal, or in the `Host` box afterwards; pick a seat and click `Add bot` (or switch on `Bot` for a seat in `Seats`).
 2. Each bot picks a legal move or one of its player's available buttons, and the panel shows it as **Next** to a host who only watches. A host who plays too reads only that the bot has chosen, not what.
 3. Click `More` on a bot to choose how it acts:
     - **Auto** (how a bot starts): it acts by itself after its delay (in seconds). Scroll over the delay box (or use the arrow keys) to change it in steps that fit the value: 0.1 s under 1 s, up to 5 s above 15 s.
     - **Manual**: it acts only when you click `Approve` (to test a game step by step).
     - **Paused**: it does nothing.
 4. `New picks` makes every bot choose again. A bot with nothing to do (e.g. not its turn) waits.
-5. When only bots play, they stop after 1000 moves in a row and wait for you: press `Continue`. Change the number in the panel, or tick `Never stop`.
+5. **Stop after this many bot moves in a row**: when only bots play, they stop after 1000 moves in a row and wait for you: press `Continue`. Change the number in the panel, or tick `Never stop`.
 
 A seat can have a person **and** a bot. The person sees that seat and can play it themselves at any time; the bot plays it too. Click `Bot move` to see what your seat's bot would do, highlighted on the board, then `Approve` to let it do it.
 
@@ -1185,13 +1323,19 @@ A seat can have a person **and** a bot. The person sees that seat and can play i
 
 ### Testing with Simulate
 
-Click `Test` in the builder menu. **Simulate** plays your game many times on the server (200 by default), every seat a bot, and reports:
+Click `Test` in the builder menu. Not in the menu? Switch on `Test` in `More features`. You find your own **Tests** there (see below), and Simulate.
+
+**Simulate**: plays your game many times on the server, every seat a bot, and reports:
 
 - **To look at** first: games that got stuck (nobody could move and the game hadn't ended), never ended (past the move limit) or crashed, with the last moves of an example game; rules that probably don't do what you meant; failed tests; formulas that didn't work; cards that went missing.
 - Then graphs: how games ended, game length, how often each rule ran (and the rules that never ran), buttons pressed, and every variable's lowest, highest and end values.
 - **Is my game fair?**: how often each seat (or team) won, with a line where an equal chance would be, and a sentence that says whether the difference is more than luck. It needs an End Game that says who won.
 
-**Who plays**: **Easy** bots make random moves: fast, and the best way to find what breaks. **Medium** and **Hard** bots play to win, so the win rates say more, but a run takes up to 3 minutes and a long game may finish few games in that time. **What counts for bots** right under it is the same box as on the `Features` page: change it, run again, and compare the two runs.
+**Who plays**: **Easy** bots make random moves: fast, and the best way to find what breaks. **Medium** and **Hard** bots play to win, so the win rates say more, but a run takes up to 3 minutes and a long game may finish few games in that time. **What counts for bots** right under it is the same box as on the `Bot goals` page: change it, run again, and compare the two runs.
+
+**Games** and **Move limit per game**: how many games a run plays (200 unless you say otherwise), and after how many moves a game counts as one that never ends.
+
+**Now and then somebody is too slow** (in a game with timers): the games of a run don't wait, so time never runs out by itself. With this on, a timer ends early by chance now and then, and the rule for its end is tested too.
 
 **Your runs**: every run stays in a list, newest first, with who played, how many games, when, the options picked and who won. Click one to see its whole report again, or remove it. A run says so when it was played before the game was last changed. The list is kept until you close or reload the page; it isn't saved with the game.
 
@@ -1221,7 +1365,11 @@ In the `Host` box, `Debugger` opens a panel beside the table to see the rules wo
 
 ## Starting the Game
 
-1. **Start Game**: The game waits in a lobby until it starts: no buttons and no moves yet. The host sees `Seat players`, `Bots` and `Start game` in the middle of the table. Click `Start game` (once; afterwards the `Host` box has `Restart`).
+1. **Start Game**: The game waits in a lobby until it starts: no buttons and no moves yet. The host sees the buttons for it in the middle of the table. Click `Start game` (once; afterwards the `Host` box has `Restart`).
+    - **Play against bots**: seats you, fills the other seats with bots and starts.
+    - **Invite friends**: copies the link that brings others into this room (see Inviting Friends).
+    - **Seat players**: a window that says who sits where.
+    - **Bots**: opens the panel of the bots, where each one can play in its own way.
     - **Options**: a game with options shows them in the lobby. The host chooses them; the other players see the choice. The game starts with what was chosen, and Play again and Restart keep it.
 2. **No Assignment Required**: The game can start even if not all players are assigned to users. Unassigned players simply won't have anyone controlling them until someone is assigned.
 3. **Player Perspectives**: Each assigned user will see the grid rotated according to their player's perspective setting.
@@ -1242,7 +1390,12 @@ The board is drawn on a card table.
 - **Cell names**: a cell with a label shows it: inside the cell while it is empty, next to it once it holds cards.
 - **How to play**: the book button at the top of the table opens the rules, when the game has them.
 - **Table log**: a panel with a list of recent moves.
-- **Host box**: The room creator also sees a `Host` panel with `Restart`, `Seats`, `Bots`, `Debugger` and `Play as`. `Restart` starts over: the board and every value go back to the start.
+- **Host box**: the room creator also sees a `Host` panel.
+    - **Restart** starts over: the board and every value go back to the start.
+    - **Seats**: who sits where, also in the middle of a game.
+    - **Bots**: the panel of the bots (see Testing with Bots).
+    - **Debugger**: runs the rules step by step and shows every value (see The Debugger).
+    - **Play as**: sits you in another seat, or takes you out of the game to watch.
 - **Undo**: in games that allow it, `Undo` in the dock takes back your last move or button press. What it said goes too: at the top of the board stands the banner that stood there before (one you closed stays closed).
 - **When a rule doesn't work**: if a rule's formula, action or condition can't run while playing (e.g. a Move Cards with no target cell), it is skipped and the host sees a message once, saying which rule and why. The game goes on.
 - **Spectator Count**: The number of spectators is displayed in the interface.
@@ -1320,12 +1473,16 @@ Some actions ask you to pick cards first (see "Player Actions" in the builder pa
 ### Your Own Look
 
 - The palette button in the top bar switches the theme: `Felt Lounge`, `Arcade Night` or `Paper`.
-- `Cards, table & sound…` in the same menu opens your own choices: theme, table, card back, card face, card speed, `Reduce motion`, and `Show the card I point at fully`: in a hand, row or column of overlapping cards, the card under your mouse is drawn over its neighbours so you see all of it (off unless you switch it on; the cards still react where they always did). `Zoom the card I rest on or hold` is on until you switch it off; its slider says how long the mouse rests first.
+- `Cards, table & sound…` in the same menu opens your own choices.
+- **Theme**, **Table** and **Card face**: pick your own, or leave `Game's choice`: what the game was made with.
+- **Card speed** and **Reduce motion**: how fast cards move on your screen, or cards that are simply there without moving.
+- **Show the card I point at fully**: in a hand, row or column of overlapping cards, the card under your mouse is drawn over its neighbours so you see all of it (off unless you switch it on; the cards still react where they always did).
+- **Zoom the card I rest on or hold** is on until you switch it off; its slider says how long the mouse rests first.
 - **Card back**: `Game's choice` shows the back the game was made with, which for a deck with its own design (Mau, Chkobba, In Sync) is that deck's own back. Pick one of the five backs and every face-down card at your table shows it instead, in every game. Only you see your pick.
 - **Cell names on the table**: `Always` (inside an empty cell, next to a cell that holds cards), `Empty cells only` or `Off`. Where the table shows no name, pointing at the cell with a mouse does.
 - **Sounds**: cards sliding and landing, a pile being shuffled, your turn, buttons, messages, a move that isn't allowed and the end of a game. A switch and a volume.
 - **Music**: one quiet tune that plays while you are at a table. Off until you switch it on; it has its own volume. A game with music of its own asks you in the lobby whether to play it; the note button beside the sound button (on a phone in the ⋮ menu) or the switch changes your mind at any time.
-- The speaker button in the top bar mutes sounds and music at once and keeps your choices.
+- **The speaker button** in the top bar mutes sounds and music at once and keeps your choices.
 - Your choices are saved on this browser and win over the game's look. `Use the game's look` clears them.
 
 ---
@@ -1336,7 +1493,7 @@ Some actions ask you to pick cards first (see "Player Actions" in the builder pa
 - **On the screen**: at the end confetti fills the whole screen of those who won, and the others see a calm light. End Game decides it by **Who won**; its option `On the screen` can make it `Fireworks`, `A calm light` for everybody, or `Nothing`. A game that doesn't say who won shows nothing.
 - **Restart**: the host can start over at any time from the `Host` box.
 - **Change options**: in a game with options the host also gets `Change options` on the win card: it goes back to the lobby to choose them again before the next game.
-- **Leave Room**: Use the `Leave Room` button to exit when finished.
+- **Leave**: the `Leave` button in the top bar takes you out of the room. When the host leaves, the room closes for everybody.
 - **Your seat**: when you leave during a game, your seat is kept: join again and you play on.
 
 ---

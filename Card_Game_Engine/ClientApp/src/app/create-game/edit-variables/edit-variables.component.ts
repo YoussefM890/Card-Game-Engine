@@ -37,6 +37,7 @@ import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive
 import {FormulaSwitchComponent} from "../../shared/components/formula-switch/formula-switch.component";
 import {Takes} from "../../shared/services/missing-name.service";
 import {MadeForYouComponent} from "../../shared/components/made-for-you/made-for-you.component";
+import {WholeTextDirective} from "../../shared/directives/whole-text.directive";
 
 export interface EditVariablesData {
   /** The game, player and team variables (the ones that belong to each card are edited on the Deck page). */
@@ -59,7 +60,7 @@ export interface EditVariablesResult {
 @Component({
   selector: 'app-edit-variables',
   imports: [
-    ReactiveFormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatError, MatHint, MatLabel, MatInput, MatSelect,
+    WholeTextDirective, ReactiveFormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatError, MatHint, MatLabel, MatInput, MatSelect,
     MatOption, MatTooltip, MatSuffix, DialogHeaderComponent, DragDropModule, MatCheckbox, UsedInComponent, MadeForYouComponent, NameFormDirective,
     FormulaInkDirective, FormulaSwitchComponent,
   ],
@@ -256,11 +257,16 @@ export class EditVariablesComponent implements DraftPage {
     const ids = [...this.variablesArray.value.map((v: VariableDefinition) => v.id), ...(this.data.takenIds ?? [])];
     const id = ids.length > 0 ? Math.max(...ids) + 1 : 1;
     // (the same blank a variable made where its name is typed starts from, v0.49)
-    const group = this.variableGroup({...blankVariable('Variable ' + id), id});
+    const group = this.variableGroup({...blankVariable(copyName('Variable', this.namesTaken())), id});
     this.lastAudiences.set(group.get('visibility.audiences'), [AudienceEnum.All]);
     this.variablesArray.push(group);
     this.opened = group;
     this.filter = '';
+  }
+
+  /** The names another variable can't have: those of this page's list and of everything else in the game. */
+  private namesTaken(): string[] {
+    return [...this.variablesArray.value.map((v: VariableDefinition) => v.name), ...this.uses.namesInUse(game => this.draftGame(game))];
   }
 
   removeVariable(index: number) {
@@ -275,8 +281,7 @@ export class EditVariablesComponent implements DraftPage {
     const value = JSON.parse(JSON.stringify(this.definitionOf(this.variablesArray.at(index)))) as VariableDefinition;
     const ids = [...this.variablesArray.value.map((v: VariableDefinition) => v.id), ...(this.data.takenIds ?? [])];
     value.id = Math.max(0, ...ids) + 1;
-    value.name = copyName(value.name, [...this.variablesArray.value.map((v: VariableDefinition) => v.name),
-      ...this.uses.namesInUse(game => this.draftGame(game))]);
+    value.name = copyName(value.name, this.namesTaken());
     // A copy is the person's own: never made for you (nor its choices)
     delete value.madeForYou;
     for (const option of value.options ?? []) delete option.madeForYou;

@@ -71,8 +71,16 @@ public enum AnswerEndEnum
 /// <param name="Game">The answer holds a game.</param>
 /// <param name="Payer">Whose key paid: "own" (the person's) or "ours" (null: a provider without one). Never the key.</param>
 /// <param name="Usage">What the provider told of the model and its tokens.</param>
+/// <param name="Mark">A random number only the page that asked is told: with it, it can say whether the answer helped.</param>
 public sealed record AnswerRow(long Id, long Chat, long At, double Seconds, string Phase, string Provider, string? Payer, Models.Ai.AiUsage Usage, AnswerEndEnum End, bool Game, string? Error, string? Said,
-    byte[]? Sent, byte[]? Reply);
+    byte[]? Sent, byte[]? Reply, long? Mark = null, ThumbRow? Thumb = null);
+
+/// <summary>Whether an answer helped.</summary>
+/// <param name="Reasons">Why it didn't (AnswerThumbs.Reasons). <paramref name="Note"/>: in the person's own words.</param>
+public sealed record ThumbRow(long At, bool Up, IReadOnlyList<string> Reasons, string? Note);
+
+/// <summary>How many answers of one AI helped, and how many didn't: those somebody gave a thumb.</summary>
+public sealed record HelpfulCount(string Provider, string? Model, int Up, int Down);
 
 /// <summary>A saved chat, for the list.</summary>
 /// <param name="Until">When its last answer ended.</param>
@@ -80,8 +88,9 @@ public sealed record AnswerRow(long Id, long Chat, long At, double Seconds, stri
 /// <param name="Game">A game came out of it. <paramref name="Hash"/> and <paramref name="Title"/>: the one that was put at a table last.</param>
 /// <param name="Failed">Its last answer failed.</param>
 /// <param name="First">How the person began.</param>
+/// <param name="Up">So many of its answers were said to be helpful, <paramref name="Down"/>: not helpful.</param>
 public sealed record SavedChat(long Id, long At, long Until, int Said, int Answers, int Failures, string Provider, string? Model, string? Payer, long? In, long? Out, long? CacheWritten, long? CacheRead,
-    bool Game, bool Failed, string? Hash, string? Title, int Played, string? First);
+    bool Game, bool Failed, string? Hash, string? Title, int Played, string? First, int Up, int Down);
 
 /// <param name="App">The version of the app it was written in.</param>
 public sealed record NoteRow(long Id, long At, string Text, string Page, string? Game, bool Phone, string App, bool Done);
@@ -96,7 +105,8 @@ public sealed record PlayedGame(string Title, bool Library, int Started, int Fin
 public sealed record PeopleCount(int Visits, int People, int New, int Phones, int Built, int[] Steps);
 
 /// <summary>
-/// v0.62: what happens in the app, for its owner's page: numbers, never a name. A file of its own beside the Library's, because it is
+/// v0.62: what happens in the app, for its owner's page: numbers, never a name. (v0.63: only who learns with Sam is kept by name, in a
+/// table of its own that nothing else points to, and after the page has said so.) A file of its own beside the Library's, because it is
 /// written all the time and must never hurt the Library. Every time in it is in seconds since 1970 (UTC).
 /// </summary>
 public sealed class StatsDatabase : SqliteFile
@@ -155,6 +165,19 @@ public sealed class StatsDatabase : SqliteFile
         """
         ALTER TABLE note ADD COLUMN account INTEGER;
         ALTER TABLE answer ADD COLUMN account INTEGER;
+        """,
+        // Whether an answer helped, one row for each that has a thumb. It goes with its answer, also when an earlier version of the app deletes that.
+        """
+        ALTER TABLE answer ADD COLUMN mark INTEGER;
+        CREATE INDEX answer_mark ON answer (mark);
+        CREATE TABLE thumb (
+            answer INTEGER PRIMARY KEY REFERENCES answer (id) ON DELETE CASCADE, at INTEGER NOT NULL, up INTEGER NOT NULL, reasons TEXT NOT NULL, note TEXT);
+        """,
+        // Who learns with Sam, one row for each browser (its random number), and how far they came. earlier: other names used there, one on each line.
+        """
+        CREATE TABLE learner (
+            id TEXT PRIMARY KEY, name TEXT, first INTEGER NOT NULL, last INTEGER NOT NULL, chapter TEXT NOT NULL, step INTEGER NOT NULL, steps INTEGER NOT NULL,
+            finished TEXT NOT NULL, earlier TEXT NOT NULL DEFAULT '') WITHOUT ROWID;
         """,
     };
 
@@ -300,26 +323,44 @@ public sealed class StatsDatabase : SqliteFile
         if (answers >= MostAnswers || bytes >= MostChatBytes) return;
         var usage = answer.Usage;
         Run("""
-            INSERT INTO answer (chat, at, seconds, phase, provider, model, payer, tokens_in, tokens_out, cache_written, cache_read, state, game, error, said, sent, reply)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+            INSERT INTO answer (chat, at, seconds, phase, provider, model, payer, tokens_in, tokens_out, cache_written, cache_read, state, game, error, said, sent, reply, mark)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
             """, answer.Chat, answer.At, answer.Seconds, answer.Phase, answer.Provider, usage.Model, answer.Payer, usage.In, usage.Out, usage.CacheWritten, usage.CacheRead, (int)answer.End, answer.Game,
-            answer.Error, answer.Said, answer.Sent, answer.Reply);
+            answer.Error, answer.Said, answer.Sent, answer.Reply, answer.Mark);
     }
 
-    /// <summary>How a chat ended: with a game, with an answer that failed, or neither.</summary>
-    public const string WithGame = "game", WithError = "failed", WithNothing = "nothing";
+    /// <summary>Whether an answer helped (null: nobody says so any more). False: this chat has no such answer.</summary>
+    public bool Set(long chat, long mark, ThumbRow? thumb)
+    {
+        if (One("SELECT id FROM answer WHERE mark = $1 AND chat = $2", mark, chat) is not long answer) return false;
+        if (thumb == null) Run("DELETE FROM thumb WHERE answer = $1", answer);
+        else
+            Run("INSERT INTO thumb (answer, at, up, reasons, note) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (answer) DO UPDATE SET at = $2, up = $3, reasons = $4, note = $5",
+                answer, thumb.At, thumb.Up, JsonSerializer.Serialize(thumb.Reasons), thumb.Note);
+        return true;
+    }
 
-    /// <summary>The chats and what came out of them. $1: only those that ended this way.</summary>
+    /// <summary>How many answers of each AI helped, those with the most thumbs first. (For as long as their chats are kept.)</summary>
+    public List<HelpfulCount> Helpful() => Rows(
+        """
+        SELECT answer.provider, answer.model, SUM(up), SUM(NOT up) FROM thumb JOIN answer ON answer.id = thumb.answer GROUP BY 1, 2 ORDER BY COUNT(*) DESC, 1, 2
+        """, r => new HelpfulCount(r.GetString(0), Text(r, 1), r.GetInt32(2), r.GetInt32(3)));
+
+    /// <summary>How a chat ended: with a game, with an answer that failed, or neither. Or: with an answer in it that didn't help, however it ended.</summary>
+    public const string WithGame = "game", WithError = "failed", WithNothing = "nothing", Unhelpful = "unhelpful";
+
+    /// <summary>The chats and what came out of them. $1: only those of which this is so.</summary>
     private const string Chats = """
         WITH one AS (
-            SELECT chat, MIN(at) AS at, MAX(at + seconds) AS until, SUM(said IS NOT NULL) AS said, COUNT(*) AS answers, SUM(state = 3) AS failures, MAX(id) AS last, MAX(game) AS game,
-                SUM(tokens_in) AS tokens_in, SUM(tokens_out) AS tokens_out, SUM(cache_written) AS cache_written, SUM(cache_read) AS cache_read
-            FROM answer GROUP BY chat),
+            SELECT chat, MIN(answer.at) AS at, MAX(answer.at + seconds) AS until, SUM(said IS NOT NULL) AS said, COUNT(*) AS answers, SUM(state = 3) AS failures, MAX(id) AS last, MAX(game) AS game,
+                SUM(tokens_in) AS tokens_in, SUM(tokens_out) AS tokens_out, SUM(cache_written) AS cache_written, SUM(cache_read) AS cache_read,
+                COUNT(CASE WHEN up THEN 1 END) AS up, COUNT(CASE WHEN NOT up THEN 1 END) AS down
+            FROM answer LEFT JOIN thumb ON thumb.answer = answer.id GROUP BY chat),
         ended AS (
             SELECT one.*, answer.provider, answer.model, answer.payer, (SELECT id FROM made WHERE made.chat = one.chat ORDER BY made.at DESC, made.id DESC LIMIT 1) AS made,
                 answer.state = 3 AS failed FROM one JOIN answer ON answer.id = one.last),
         found AS (
-            SELECT * FROM ended WHERE $1 IS NULL OR $1 = CASE WHEN game OR made IS NOT NULL THEN 'game' WHEN failed THEN 'failed' ELSE 'nothing' END)
+            SELECT * FROM ended WHERE $1 IS NULL OR $1 = 'unhelpful' AND down > 0 OR $1 = CASE WHEN game OR made IS NOT NULL THEN 'game' WHEN failed THEN 'failed' ELSE 'nothing' END)
         """;
 
     public int CountChats(string? ended) => (int)Number($"{Chats} SELECT COUNT(*) FROM found", ended);
@@ -331,21 +372,23 @@ public sealed class StatsDatabase : SqliteFile
         SELECT found.chat, found.at, found.until, found.said, found.answers, found.failures, found.provider, found.model, found.payer, found.tokens_in, found.tokens_out, found.cache_written,
             found.cache_read, found.game OR found.made IS NOT NULL, found.failed, made.hash, made.title,
             (SELECT COUNT(*) FROM play WHERE play.made IN (SELECT id FROM made WHERE made.chat = found.chat)),
-            (SELECT SUBSTR(said, 1, 300) FROM answer WHERE answer.chat = found.chat AND said IS NOT NULL ORDER BY id LIMIT 1)
+            (SELECT SUBSTR(said, 1, 300) FROM answer WHERE answer.chat = found.chat AND said IS NOT NULL ORDER BY id LIMIT 1), found.up, found.down
         FROM found LEFT JOIN made ON made.id = found.made ORDER BY found.until DESC, found.last DESC LIMIT $2
         """, r => new SavedChat(r.GetInt64(0), r.GetInt64(1), (long)r.GetDouble(2), r.GetInt32(3), r.GetInt32(4), r.GetInt32(5), r.GetString(6), Text(r, 7), Text(r, 8), Whole(r, 9), Whole(r, 10), Whole(r, 11),
-            Whole(r, 12), r.GetBoolean(13), r.GetBoolean(14), Text(r, 15), Text(r, 16), r.GetInt32(17), Text(r, 18)), ended, most);
+            Whole(r, 12), r.GetBoolean(13), r.GetBoolean(14), Text(r, 15), Text(r, 16), r.GetInt32(17), Text(r, 18), r.GetInt32(19), r.GetInt32(20)), ended, most);
 
     /// <summary>One chat, from its first answer to its last (what the AI was sent is looked up one by one: <see cref="SentFor"/>).</summary>
     public List<AnswerRow> Chat(long chat) => Rows(
         """
-        SELECT id, at, seconds, phase, provider, payer, model, tokens_in, tokens_out, cache_written, cache_read, state, game, error, said, reply FROM answer WHERE chat = $1 ORDER BY id
+        SELECT id, answer.at, seconds, phase, provider, payer, model, tokens_in, tokens_out, cache_written, cache_read, state, game, error, said, reply, thumb.at, up, reasons, note
+        FROM answer LEFT JOIN thumb ON thumb.answer = answer.id WHERE chat = $1 ORDER BY id
         """, r => new AnswerRow(r.GetInt64(0), chat, r.GetInt64(1), r.GetDouble(2), r.GetString(3), r.GetString(4), Text(r, 5), new(Text(r, 6), Whole(r, 7), Whole(r, 8), Whole(r, 9), Whole(r, 10)),
-            (AnswerEndEnum)r.GetInt32(11), r.GetBoolean(12), Text(r, 13), Text(r, 14), null, r.IsDBNull(15) ? null : r.GetFieldValue<byte[]>(15)), chat);
+            (AnswerEndEnum)r.GetInt32(11), r.GetBoolean(12), Text(r, 13), Text(r, 14), null, r.IsDBNull(15) ? null : r.GetFieldValue<byte[]>(15),
+            Thumb: r.IsDBNull(16) ? null : new ThumbRow(r.GetInt64(16), r.GetBoolean(17), Words(r.GetString(18)), Text(r, 19))), chat);
 
     public byte[]? SentFor(long chat, long answer) => One("SELECT sent FROM answer WHERE id = $1 AND chat = $2", answer, chat) as byte[];
 
-    /// <summary>Its words are gone; a game that came out of it stays.</summary>
+    /// <summary>Its words are gone, and the thumbs and notes under them; a game that came out of it stays.</summary>
     public void DeleteChat(long chat)
     {
         Run("UPDATE made SET chat = NULL WHERE chat = $1", chat);
@@ -399,6 +442,28 @@ public sealed class StatsDatabase : SqliteFile
 
     public int OpenNotes() => (int)Number("SELECT COUNT(*) FROM note WHERE done = 0");
 
+    // ---- Learn with Sam ----
+
+    /// <summary>People that are kept; those who weren't there for the longest time go first.</summary>
+    public const int MostLearners = 2000;
+
+    /// <summary>How far somebody is now. Chapters that were finished stay finished, a name stays until there is another one, and then it is an earlier one.</summary>
+    public void Save(Learner who, long at)
+    {
+        var before = Rows("SELECT finished, name, earlier FROM learner WHERE id = $1", r => (Finished: r.GetString(0), Name: Text(r, 1), Earlier: r.GetString(2)), who.Id).FirstOrDefault();
+        Run("""
+            INSERT INTO learner (id, name, first, last, chapter, step, steps, finished, earlier) VALUES ($1, $2, $3, $3, $4, $5, $6, $7, $8)
+            ON CONFLICT (id) DO UPDATE SET name = COALESCE($2, name), last = $3, chapter = $4, step = $5, steps = $6, finished = $7, earlier = $8
+            """, who.Id, who.Name, at, who.Chapter, who.Step, who.Steps, Learner.Both(before.Finished ?? "", who.Finished), Learner.Earlier(before.Earlier ?? "", before.Name, who.Name));
+        if (before.Finished == null) Run("DELETE FROM learner WHERE id NOT IN (SELECT id FROM learner ORDER BY last DESC LIMIT $1)", MostLearners);
+    }
+
+    /// <summary>Everybody who learned with Sam, who was there last first.</summary>
+    public List<LearnerRow> Learners() => Rows("SELECT id, name, first, last, chapter, step, steps, finished, earlier FROM learner ORDER BY last DESC, first DESC, id",
+        r => new LearnerRow(r.GetString(0), Text(r, 1), r.GetInt64(2), r.GetInt64(3), r.GetString(4), r.GetInt32(5), r.GetInt32(6), Learner.Keys(r.GetString(7)), Learner.Names(r.GetString(8))));
+
+    public void DeleteLearner(string id) => Run("DELETE FROM learner WHERE id = $1", id);
+
     // ---- Tidying up ----
 
     /// <summary>What is big goes (games and chats), the oldest first, until the file isn't bigger than this.</summary>
@@ -431,7 +496,7 @@ public sealed class StatsDatabase : SqliteFile
     {
         foreach (var table in new[] { "visit", "room", "play", "made", "note" }) Run($"DELETE FROM {table} WHERE at < $1", before);
         Run("DELETE FROM game WHERE NOT EXISTS (SELECT 1 FROM made WHERE made.hash = game.hash)");
-        Run("DELETE FROM problem WHERE last < $1", before);
+        foreach (var table in new[] { "problem", "learner" }) Run($"DELETE FROM {table} WHERE last < $1", before);
     }
 
     /// <summary>How big the file is, without the room it could give back.</summary>

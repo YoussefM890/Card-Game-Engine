@@ -1,5 +1,6 @@
 // Felt Lounge: a card room. Walnut and felt, one gold accent.
-body.theme-felt {
+// (in-theme-...: a box that shows this theme on a page that has another one, v0.63)
+body.theme-felt, .in-theme-felt {
   // Roles
   --surface-0: #140e0a;
   --surface-1: #1e1510;
@@ -46,6 +47,10 @@ body.theme-felt {
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'Inter', 'Segoe UI', Roboto, sans-serif;
   --radius-control: 20px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --table-default: green-felt;
 
   --chip-bg: #2a1e16;

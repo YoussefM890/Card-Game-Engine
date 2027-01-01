@@ -27,18 +27,25 @@ public sealed record OpenRoom(long Number, DateTime Since, string? Title, string
 /// <summary>
 /// v0.62: counts what goes on: who is here (how many, never who), the rooms, the games. It is told by the places where things happen and
 /// only looks: a few comparisons in memory, and a line laid down for the writer (<see cref="StatsStore"/>). Nobody waits for it.
+/// (v0.63: only of who learns with Sam it knows the name, when their page has told them so: <see cref="Learns"/>.)
 /// </summary>
 public sealed class AppCounts : BackgroundService
 {
     /// <summary>The pages of the app. Who is only on the owner's page (manage) isn't counted.</summary>
-    public static readonly string[] Pages = { "home", "join", "create", "play", "keep", Manage };
-    private const string Manage = "manage", Builder = "create";
+    public static readonly string[] Pages = { "home", "join", Builder, Table, "keep", Manage };
+    private const string Manage = "manage", Builder = "create", Table = "play";
 
     /// <summary>library: a ready-made game as it is; copy: made from one; ai, built (by hand), import (from a file).</summary>
-    public static readonly string[] Sources = { "library", "copy", "ai", "built", "import", Look };
+    public static readonly string[] Sources = { "library", "copy", "ai", "built", "import", Look, Tutorial };
 
     /// <summary>The owner looks at a game somebody made: neither counted nor kept once more.</summary>
     private const string Look = "look";
+
+    /// <summary>v0.63: a game of the tutorial, which is ours: neither counted nor kept.</summary>
+    private const string Tutorial = "tutorial";
+
+    /// <summary>Neither counted among the games played nor kept as one somebody made.</summary>
+    private static bool LeftOut(string? source) => source is Look or Tutorial;
 
     /// <summary>Somebody who is gone for longer begins another visit.</summary>
     private static readonly TimeSpan SameVisit = TimeSpan.FromMinutes(30);
@@ -57,9 +64,21 @@ public sealed class AppCounts : BackgroundService
         public StepEnum Step;
     }
 
-    private sealed class RoomCount(long id, DateTime since)
+    /// <param name="practice">v0.63: somebody learns with Sam there. It is counted apart, never among the rooms where people play.</param>
+    /// <param name="host">The tab that made it.</param>
+    private sealed class RoomCount(long id, DateTime since, bool practice, string host)
     {
+        public readonly string Host = host;
+
+        /// <summary>v0.63: how far its host is in a chapter (null: their page said nothing yet, or that they left it), and since when in this one.</summary>
+        public Learner? Learner;
+        public DateTime LearnsSince = since;
+
+        /// <summary>The number under which that is kept (null: not yet, or too many from there).</summary>
+        public string? KeptAs;
+
         public readonly long Id = id;
+        public readonly bool Practice = practice;
         public readonly DateTime Since = since;
         public int Most = 1, Games;
         public GameOrigin? Coming, From;
@@ -90,7 +109,7 @@ public sealed class AppCounts : BackgroundService
     private readonly LibraryStore? _library;
     private readonly AppProblems? _problems;
     private readonly TimeProvider _clock;
-    private readonly PerAddress _visitsFrom;
+    private readonly PerAddress _visitsFrom, _learnersFrom;
     private readonly Dictionary<string, Visit> _visits = new(); // by the tab's user id, only in memory
     private readonly Dictionary<string, RoomCount> _open = new(); // by the room's id
     private readonly object _sync = new(); // held for a moment only, never while anything is written or sent
@@ -101,7 +120,7 @@ public sealed class AppCounts : BackgroundService
     public AppCounts(RoomsService rooms, StatsStore stats, LibraryStore? library = null, TimeProvider? clock = null, AppProblems? problems = null)
     {
         (_rooms, _stats, _library, _clock, _problems) = (rooms, stats, library, clock ?? TimeProvider.System, problems);
-        _visitsFrom = new PerAddress(120, TimeSpan.FromHours(1), _clock);
+        (_visitsFrom, _learnersFrom) = (new PerAddress(120, TimeSpan.FromHours(1), _clock), new PerAddress(120, TimeSpan.FromHours(1), _clock));
         // (numbers that go on after a new start of the server, without asking the file)
         _lastId = new DateTimeOffset(Now).ToUnixTimeSeconds() << 20;
         rooms.Opened += Opened;
@@ -189,11 +208,11 @@ public sealed class AppCounts : BackgroundService
     {
         lock (_sync)
         {
-            var open = _open[room.Id] = new RoomCount(++_lastId, Now);
+            var open = _open[room.Id] = new RoomCount(++_lastId, Now, room.Practice, room.Users[0].Id);
             Came(room.Users.Select(u => u.Id), StepEnum.Room, host: true);
             Peak();
             var at = Unix(open.Since);
-            _stats.Later(d => d.AddRoom(open.Id, at));
+            if (!open.Practice) _stats.Later(d => d.AddRoom(open.Id, at));
         }
     }
 
@@ -204,7 +223,7 @@ public sealed class AppCounts : BackgroundService
             if (!_open.Remove(room.Id, out var open)) return;
             Over(open.Play);
             var (seconds, most, games) = (Seconds(Now - open.Since), open.Most, open.Games);
-            _stats.Later(d => d.RoomClosed(open.Id, seconds, most, games));
+            if (!open.Practice) _stats.Later(d => d.RoomClosed(open.Id, seconds, most, games));
         }
     }
 
@@ -218,7 +237,7 @@ public sealed class AppCounts : BackgroundService
     /// <summary>Whether the game that is about to be loaded is one somebody made (so its text is wanted).</summary>
     public bool IsMade(Room room)
     {
-        lock (_sync) return _open.TryGetValue(room.Id, out var open) && open.Coming?.Source is not ("library" or Look);
+        lock (_sync) return _open.TryGetValue(room.Id, out var open) && open.Coming?.Source is not "library" && !LeftOut(open.Coming?.Source);
     }
 
     /// <summary>Another game is at the table. Returns where it comes from when somebody made it.</summary>
@@ -228,7 +247,7 @@ public sealed class AppCounts : BackgroundService
         {
             if (!_open.TryGetValue(room.Id, out var open)) return null;
             (open.From, open.Coming, open.Made, open.Notes) = (open.Coming, null, null, 0);
-            if (open.From?.Source is "library" or Look) return null;
+            if (open.From?.Source is "library" || LeftOut(open.From?.Source)) return null;
             var game = open.From?.Game is { Length: > 0 and <= 60 } same ? same : room.GameName ?? "";
             if (!open.MadeHere.TryGetValue(game, out var id))
             {
@@ -272,7 +291,7 @@ public sealed class AppCounts : BackgroundService
                 Peak();
                 var row = new PlayRow(play.Id, Unix(play.Since), title, SourceOf(open), library, WayOf(room), play.People, play.Bots, open.Made);
                 var id = open.Id;
-                if (row.Source != Look) _stats.Later(d => d.Add(row, id));
+                if (!LeftOut(row.Source)) _stats.Later(d => d.Add(row, id));
             }
 
             if (play.Ended == room.Ended) return;
@@ -293,7 +312,7 @@ public sealed class AppCounts : BackgroundService
     {
         var from = open.Notes > room.Notes.Count ? 0 : open.Notes; // (another game: its notes begin anew)
         open.Notes = room.Notes.Count;
-        if (_problems == null || open.From?.Source == Look) return;
+        if (_problems == null || LeftOut(open.From?.Source)) return;
         foreach (var note in room.Notes.Skip(from).Where(n => !n.Check)) _problems.Add(AppProblems.Rule, note.Text, game: title, library: library, names: room.Users.Select(u => u.Name).ToList());
     }
 
@@ -325,6 +344,44 @@ public sealed class AppCounts : BackgroundService
 
     [return: NotNullIfNotNull(nameof(text))]
     private static string? Short(string? text) => text is { Length: > LongestTitle } ? text[..LongestTitle] : text;
+
+    // ---- Learn with Sam (v0.63) ----
+
+    /// <summary>The tutorial's page in this room says how far its host is (null: they left the chapter). It is known while the room is open, and kept when it has a number.</summary>
+    /// <param name="address">Only to stop somebody who makes up people.</param>
+    public void Learns(Room room, string address, LearnReport? report)
+    {
+        var who = report == null ? null : Learner.Of(report);
+        if (who == null && report != null) return;
+        lock (_sync)
+        {
+            if (!_open.TryGetValue(room.Id, out var open) || open.Learner == who) return; // (nothing new)
+            if (who?.Chapter != open.Learner?.Chapter) open.LearnsSince = Now;
+            open.Learner = who;
+            if (who?.Id == null || open.KeptAs != who.Id && !_learnersFrom.Allows(address)) return;
+            open.KeptAs = who.Id;
+            var at = Unix(Now);
+            _stats.Later(d => d.Save(who, at), 200 + who.Finished.Length);
+        }
+    }
+
+    /// <summary>
+    /// Who is in a chapter at this moment, the newest first: on its two pages, in a room to practise in (also when their page said nothing yet)
+    /// or, in the last chapter, in a real one.
+    /// </summary>
+    public List<LearnsNow> LearnHere()
+    {
+        List<(string Room, string Host, Learner? Who, long Since)> all;
+        lock (_sync)
+            all = _open.Where(o => (o.Value.Practice || o.Value.Learner != null) && (!_visits.TryGetValue(o.Value.Host, out var visit) || visit.Page is Builder or Table))
+                .OrderByDescending(o => o.Value.Id).Select(o => (o.Key, o.Value.Host, o.Value.Learner, Unix(o.Value.LearnsSince))).ToList();
+        // (not under the lock, as in Seen)
+        return all.Where(o => _rooms.GetRoomById(o.Room) is { } room && _rooms.IsHere(room, o.Host))
+            .Select(o => new LearnsNow(o.Who?.Id, o.Who?.Name, o.Who?.Chapter, o.Who?.Step ?? 0, o.Who?.Steps ?? 0, o.Since)).ToList();
+    }
+
+    /// <summary>How many that are.</summary>
+    public int Learning() => LearnHere().Count;
 
     // ---- AI chats ----
 
@@ -359,7 +416,7 @@ public sealed class AppCounts : BackgroundService
 
     private Moment Count()
     {
-        int people = 0, building = 0, playing = 0;
+        int people = 0, building = 0, rooms = 0, playing = 0;
         foreach (var visit in _visits.Values)
         {
             if (!visit.Here || visit.Page == Manage) continue;
@@ -367,8 +424,13 @@ public sealed class AppCounts : BackgroundService
             if (visit.Page == Builder) building++;
         }
 
-        foreach (var open in _open.Values) if (open.Play is { Ended: false }) playing++;
-        return new Moment(Unix(Now), people, _open.Count, playing, building, _chats);
+        foreach (var open in _open.Values.Where(o => !o.Practice))
+        {
+            rooms++;
+            if (open.Play is { Ended: false }) playing++;
+        }
+
+        return new Moment(Unix(Now), people, rooms, playing, building, _chats);
     }
 
     /// <summary>The most at once since the last row, so a short visit is seen too.</summary>
@@ -384,7 +446,7 @@ public sealed class AppCounts : BackgroundService
     {
         List<(string Id, OpenRoom Room)> open;
         lock (_sync)
-            open = _open.OrderByDescending(o => o.Value.Since).Select(o => (o.Key, new OpenRoom(o.Value.Id, o.Value.Since, o.Value.Table.Title, o.Value.Table.Way, 0,
+            open = _open.Where(o => !o.Value.Practice).OrderByDescending(o => o.Value.Since).Select(o => (o.Key, new OpenRoom(o.Value.Id, o.Value.Since, o.Value.Table.Title, o.Value.Table.Way, 0,
                 o.Value.Table.Seated, o.Value.Table.Bots, o.Value.Play is { Ended: false }, o.Value.Table.Ended, o.Value.Games))).ToList();
         return open.Select(o => _rooms.GetRoomById(o.Id) is { } room ? o.Room with { People = _rooms.PeopleOf(room).Here } : null).OfType<OpenRoom>().ToList();
     }

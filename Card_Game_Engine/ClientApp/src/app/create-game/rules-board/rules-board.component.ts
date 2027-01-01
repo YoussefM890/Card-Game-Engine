@@ -1,4 +1,4 @@
-import {Component, EventEmitter, HostBinding, inject, Input, Output, signal} from '@angular/core';
+import {afterNextRender, Component, DestroyRef, ElementRef, EventEmitter, HostBinding, inject, Input, Output, signal} from '@angular/core';
 import {MatIcon} from "@angular/material/icon";
 import {MatTooltip} from "@angular/material/tooltip";
 import {GridComponent} from "../../_reusable-components/grid/grid.component";
@@ -8,13 +8,13 @@ import {CssStyleEnum} from "../../shared/models/enums/css-style.enum";
 import {cellAreas} from "../../shared/functions/cell-areas";
 import {BoardHighlightService} from "../../shared/services/board-highlight.service";
 import {cellText, GameTable, rowKey, TableColumn, TableRow} from "../namespace/classes/game-table";
-import {columnKey} from "../../shared/functions/formula-cells";
+import {columnKey, tableLights} from "../../shared/functions/formula-cells";
 import {FormulaWalkerComponent} from "../formula-walker/formula-walker.component";
 import {FormulaFocusService} from "../../shared/services/formula-focus.service";
 
 /**
- * The small board beside the rules: which cell a position is. It shows the board with its numbers and names, and
- * the cells of the value the creator points at light up.
+ * The small board beside the rules and (v0.63) the lines of Move permissions: which cell a position is. It shows the board
+ * with its numbers and names, and the cells of the value or line the creator points at light up.
  */
 @Component({
   selector: 'app-rules-board',
@@ -37,6 +37,8 @@ export class RulesBoardComponent {
   @Input() unusedCells: number[] = [];
   /** The AI panel is open beside the rules: the board floats, left of the panel. */
   @HostBinding('class.beside-ai') @Input() besideAi = false;
+  /** v0.63: what is pointed at on this page, as the board says it: "a position" of a rule, "a line". */
+  @Input() pointAt = 'a position';
   /** v0.50: the game's tables, shown read-only under the board while rules are written. */
   @Input() tables: GameTable[] = [];
   @Output() closed = new EventEmitter<void>();
@@ -44,6 +46,23 @@ export class RulesBoardComponent {
   @Output() openTables = new EventEmitter<void>();
   /** v0.53: "Whole map": the Game map page opens. */
   @Output() openMap = new EventEmitter<void>();
+
+  constructor() {
+    // v0.63: floating, the panel stays clear of the bars over and under the page (the app's, and Apply), as high as this screen makes them
+    const host: HTMLElement = inject(ElementRef).nativeElement;
+    const destroyed = inject(DestroyRef);
+    afterNextRender(() => {
+      const page = host.closest('main'), apply = page?.querySelector<HTMLElement>('.apply-bar');
+      if (!page) return;
+      const measure = new ResizeObserver(() => {
+        host.style.setProperty('--over', `${Math.round(page.getBoundingClientRect().top)}px`);
+        host.style.setProperty('--under', `${apply?.offsetHeight ?? 0}px`);
+      });
+      measure.observe(page);
+      if (apply) measure.observe(apply);
+      destroyed.onDestroy(() => measure.disconnect());
+    });
+  }
 
   /** Open (true) or folded into a small tab (false). Only matters while the board floats over the page. */
   readonly open = signal(false);
@@ -71,9 +90,10 @@ export class RulesBoardComponent {
     if (field.takes === 'cells' && /^\s*(\d+(\s*,\s*\d+)*\s*,?\s*)?$/.test(text)) return 'board';
     const caret = field.input.selectionStart ?? text.length;
     if (text.slice(0, caret).trimEnd().endsWith('.')) return 'map';
-    const lit = this.boardHighlight.columns();
+    // (read from the box itself: what lights up may be another value, the one the mouse is on)
+    const read = tableLights(text, this.tables, field.table, Object.fromEntries((field.locals ?? []).map(l => l.split(':') as [string, string]))).columns;
     const table = (this.tables ?? []).findIndex(t =>
-      (t.columns ?? []).some(c => lit.has(columnKey(t.name ?? '', c.name ?? ''))));
+      (t.columns ?? []).some(c => read.has(columnKey(t.name ?? '', c.name ?? ''))));
     return table >= 0 ? table : 'map';
   }
 

@@ -5,7 +5,7 @@ export enum ActionEnum {
   SetVariable = 6,
   ChangeVariable = 7,
   SortCards = 13,
-  TurnCards = 14,
+  ChangeVisibility = 14,
   SwapCards = 17,
   /** v0.60 */
   StartTimer = 30,

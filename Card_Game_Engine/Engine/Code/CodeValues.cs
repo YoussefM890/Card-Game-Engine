@@ -22,6 +22,9 @@ internal sealed class CodeValues : GameWalker
     /// <summary>The code for each place, by its JSON pointer.</summary>
     public Dictionary<string, string> Code { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>v0.63: the same for a list of players or sides with more than one part: each part's code.</summary>
+    public Dictionary<string, List<string>> Lists { get; } = new(StringComparer.Ordinal);
+
     private readonly Lazy<List<Timers.TimerDefinition>> _timers;
 
     public CodeValues(JsonObject game, GameNames names) : base(game)
@@ -173,10 +176,14 @@ internal sealed class CodeValues : GameWalker
                 }
 
                 var parts = Parts(text).Select(p => Part(p.Part.Trim())).ToList();
+                if (parts.Count > 1) Lists[Pointer] = parts;
                 Code[Pointer] = parts.Count == 1 ? parts[0] : "[" + string.Join(", ", parts) + "]";
                 break;
         }
     }
+
+    /// <summary>v0.63: every part of this list is one of the game's teams, by id or by name (no formula).</summary>
+    public bool NamesTeams(string? text) => text != null && Parts(text).All(p => Tables.TableCells.TeamOf(p.Part, TeamList) != null);
 
     /// <summary>A formula place: Python when it reads back the same, a plain text in quotes, or formula("...").</summary>
     public string FormulaCode(string text)

@@ -2,7 +2,7 @@ import {normalizeFiles} from '../../shared/files/file-rules';
 import {keepPartsOf} from '../../shared/files/kept-parts';
 import {normalizeEffects} from '../../shared/effects/own-effects';
 import {isNothingPicked} from '../../shared/functions/picked-value';
-import {goalLines, goalToSave} from "../edit-modules/what-counts/what-counts";
+import {goalLines, goalToSave} from "../what-counts/what-counts";
 import {normalizeBoard} from "../../shared/functions/board-size";
 import {Appearance} from "../../shared/services/theme.service";
 import {normalizeCardColumns} from "../namespace/classes/card-columns";
@@ -204,8 +204,10 @@ export function applyGameToForm(form: FormGroup, fb: FormBuilder, data: any, sam
   form.get('startingPosition').setValue(Number.isInteger(data.startingPosition) ? data.startingPosition : 0);
   form.get('height').setValue(data.height);
   form.setControl('grid', fb.control(data.grid));
-  // Modules the rules use are added on top by the builder and the server, so a missing list is fine.
-  form.get('modules').setValue(Array.isArray(data.modules) ? data.modules : []);
+  // What the game uses is added on top by the builder and the server, so a missing list is fine. v0.63: a changed version
+  // of the same game keeps what its maker switched on (an AI's answer doesn't know of it)
+  const modules: string[] = Array.isArray(data.modules) ? data.modules : [];
+  form.get('modules').setValue(sameGame ? [...new Set([...(form.get('modules').value ?? []), ...modules])] : modules);
   form.get('teams').setValue(Array.isArray(data.teams) ? data.teams.filter(t => !t?.solo) : []);
   form.get('cardColumns').setValue(normalizeCardColumns(data.cardColumns));
   form.get('pictures').setValue(normalizePictures(data.pictures));

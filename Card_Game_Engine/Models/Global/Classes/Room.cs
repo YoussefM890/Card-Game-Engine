@@ -23,6 +23,7 @@ public class Room
         RuleService = new RuleService(this);
         PlayerService = new PlayerService(this);
         Table = new TableSteps(this);
+        KnownCards = new KnownCards(this);
     }
 
     public string Id { get; private set; }
@@ -247,6 +248,45 @@ public class Room
         Bots.Add(new BotSeat(playerId) { Level = BotLevel });
         Seats.PlayedByBot(playerId);
         return null;
+    }
+
+    /// <summary>
+    /// v0.63: a room to practise in (the tutorial's), from the moment it is made until it closes. Nobody but its owner ever comes
+    /// in (<see cref="Card_Game_Engine.Services.RoomsService.JoinRoom"/>). So only here the app may play a guest and know the cards.
+    /// </summary>
+    public bool Practice { get; init; }
+
+    /// <summary>v0.63: what lies on top of the deck, in a room to practise in.</summary>
+    public KnownCards KnownCards { get; }
+
+    /// <summary>v0.63: guests the app plays, with or without a seat; only in a room to practise in.</summary>
+    public List<AppGuest> Guests { get; } = new();
+
+    /// <summary>A guest comes in. Returns why not, or null.</summary>
+    public string? LetGuestIn(string name)
+    {
+        if (!Practice) return "Guests only come to a practice table.";
+        if (Guests.Count >= AppGuest.Most) return "The room is full.";
+        Guests.Add(AppGuest.Called(name));
+        return null;
+    }
+
+    /// <summary>Where a guest sits (null: nowhere, also while a person plays from that seat).</summary>
+    public Player? SeatOf(AppGuest guest) =>
+        Bots.FirstOrDefault(b => b.Guest == guest) is { } seat && GetUserIdForPlayer(seat.PlayerId) == null ? GetPlayer(seat.PlayerId) : null;
+
+    /// <summary>The host gives a guest a seat (null: takes it away). False when this is no guest of the room.</summary>
+    public bool SeatGuest(string guestId, int? playerId)
+    {
+        if (Guests.Find(g => g.Id == guestId) is not { } guest) return false;
+        if (Bots.Find(b => b.Guest == guest)?.PlayerId == playerId) return true;
+        Bots.RemoveAll(b => b.Guest == guest);
+        if (playerId is not { } id) return true;
+        if (GetUserIdForPlayer(id) is { } holder) UnassignPlayerFromUser(holder);
+        Bots.RemoveAll(b => b.PlayerId == id);
+        Bots.Add(new BotSeat(id) { Guest = guest, Mode = BotModeEnum.Paused });
+        Seats.PlayedByBot(id);
+        return true;
     }
 
     /// <summary>A person who left the game is here again: their seat is theirs, and the bot that played on goes. Their player, or null.</summary>
@@ -720,6 +760,7 @@ public class Room
         {
             setupProblems.Add($"The deck can't be set up, so the game has no cards: {e.Message}");
         }
+        KnownCards.SetUp(createGame.StartingPosition);
 
         LayLastCards();
         GameNumber++;
@@ -1609,17 +1650,17 @@ public class Room
             Player? assignedPlayer = playerId.HasValue ? GetPlayer(playerId.Value) : null;
             return new RoomParticipant(user.Id, user.Name, user.IsRoomOwner, assignedPlayer)
                 { IsConnected = user.DisconnectedAt == null };
-        }).ToList();
+        }).Concat(Guests.Select(guest => new RoomParticipant(guest.Id, guest.Name, false, SeatOf(guest)))).ToList();
 
-        var assignedPlayerIds = UserPlayerAssociations.Select(a => a.PlayerId).ToHashSet();
+        var assignedPlayerIds = participants.Where(p => p.AssignedPlayer != null).Select(p => p.AssignedPlayer!.Id).ToHashSet();
         var availablePlayers = Players.Where(p => !assignedPlayerIds.Contains(p.Id)).ToList();
 
         return new RoomState(Id, participants, availablePlayers)
         {
-            BotPlayerIds = Bots.Select(b => b.PlayerId).ToList(),
+            BotPlayerIds = Bots.Where(b => b.Guest == null).Select(b => b.PlayerId).ToList(),
             KeptSeats = Seats.All.Select(s => new KeptSeatView(s.PlayerId, s.Name, s.ByBot)).ToList(),
             SeatsOpen = SeatsOpen,
-            BotLevels = Bots.ToDictionary(b => b.PlayerId, b => Card_Game_Engine.Engine.Bots.BotLevels.Get(b.Level).Name),
+            BotLevels = Bots.Where(b => b.Guest == null).ToDictionary(b => b.PlayerId, b => Card_Game_Engine.Engine.Bots.BotLevels.Get(b.Level).Name),
         };
     }
 }

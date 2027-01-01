@@ -30,12 +30,6 @@ export function filterDictBySize<K extends number | string, V>(dict: Record<K, V
   ) as Record<K, V>;
 }
 
-export function clearFormArray(formArray: FormArray) {
-  while (formArray.length) {
-    formArray.removeAt(0);
-  }
-}
-
 /**
  * Replaces all controls in the given FormArray with new ones built from the provided array.
  * Ensures that valueChanges only emits once by suppressing intermediate emissions.

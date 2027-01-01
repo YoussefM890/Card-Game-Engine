@@ -1,0 +1,103 @@
+// Only the theme's roles (src/themes), never the page's: each is set again on this box by its class in-theme-...
+:host {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-0);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+.bar,
+.player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+}
+
+.bar {
+  border-bottom: 1px solid var(--border);
+  background: var(--header-bg);
+}
+
+.logo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: 700 15px var(--font-display);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: 700 17px var(--font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quiet,
+.press {
+  flex: none;
+  padding: 7px 14px;
+  border-radius: var(--radius-control);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.quiet {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+}
+
+.press {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.room {
+  padding: 12px;
+}
+
+.player {
+  margin: 0 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+}
+
+.seat {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.who {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+
+  small {
+    display: block;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+}

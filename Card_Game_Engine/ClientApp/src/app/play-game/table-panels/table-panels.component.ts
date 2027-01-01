@@ -9,6 +9,7 @@ import {MatTooltip} from '@angular/material/tooltip';
 import {TablePanelComponent} from './table-panel.component';
 import {PANEL_MODES, PANEL_ORDER, PanelId, TablePanelsService, TEXT_SIZES, WidgetId, WIDGETS} from '../../shared/services/table-panels.service';
 import {TableWidgetComponent} from './table-widget.component';
+import {Box, freeSpot} from './free-spot';
 import {SignalRService} from '../../shared/services/signalr.service';
 
 /** One panel's content, written where the play screen has its data: `<ng-template tablePanel="log" title="...">`. */
@@ -26,6 +27,9 @@ const MIN_H = 48;
 const SNAP = 10;
 /** A finger dragged this far (px) on a grip opens it; on the open panel or bar, closes it. */
 const DRAG = 24;
+
+/** What a copy doesn't cover where it first lies. */
+const TAKEN = '[data-cell-id], .corner, .dock, .turn-banner, app-seat-plates > *';
 
 const share = (value: number, room: number) => room <= 0 ? 0 : Math.min(1, Math.max(0, value / room));
 
@@ -113,6 +117,11 @@ export class TablePanelsComponent implements OnDestroy {
   /** A copy being moved or sized: where and how big it is now (saved when it is let go). */
   readonly live = signal<{ id: WidgetId, at: { x: number, y: number }, size: { w: number, h: number } | null } | null>(null);
 
+  /** v0.63: where the copies lie that the player hasn't moved himself, on a desktop: inside the table, where nothing else is. */
+  private readonly found = signal<Partial<Record<WidgetId, { x: number, y: number }>>>({});
+  /** The table, or the board on it, has another size: they look for their place again. */
+  private readonly resized = new ResizeObserver(() => this.seek());
+
   /** The side panel (when it is hidden until asked for) is open. */
   readonly open = signal(false);
   private stopDrag: (() => void) | null = null;
@@ -122,18 +131,49 @@ export class TablePanelsComponent implements OnDestroy {
   constructor() {
     // The text size reaches the panels, the copies and the game's messages through one variable on the page.
     effect(() => document.documentElement.style.setProperty('--text-scale', String(this.panels.textScale())));
+    effect(onCleanup => {
+      this.widgets();
+      const drawn = setTimeout(() => {
+        const stage = this.stage().nativeElement;
+        this.resized.disconnect();
+        for (const it of [stage, stage.querySelector('app-grid')]) if (it) this.resized.observe(it);
+      });
+      onCleanup(() => clearTimeout(drawn));
+    });
   }
 
   ngOnDestroy(): void {
     document.documentElement.style.removeProperty('--text-scale');
     this.stopDrag?.();
+    this.resized.disconnect();
     this.panels.arranging.set(false);
   }
 
   /** Where a copy is: shares of the room around it, so it keeps its corner when the table changes size. */
   place(id: WidgetId): { x: number, y: number } {
     const live = this.live();
-    return live?.id === id ? live.at : this.panels.widgetAt(id);
+    return live?.id === id ? live.at : this.panels.widget(id).at ?? this.found()[id] ?? this.panels.widgetAt(id);
+  }
+
+  private seek() {
+    const stage = this.stage().nativeElement, room = stage.getBoundingClientRect(), table = stage.querySelector('.play-table');
+    if (this.panels.phone() || !table || !room.width) return this.found.set({});
+    const boxOf = (it: Element): Box => {
+      const {left, top, right, bottom} = it.getBoundingClientRect();
+      return {left: left - room.left, top: top - room.top, right: right - room.left, bottom: bottom - room.top};
+    };
+    const taken = [...stage.querySelectorAll(TAKEN)].map(boxOf).filter(it => it.right > it.left), found: Partial<Record<WidgetId, { x: number, y: number }>> = {};
+    const size = {w: room.width, h: room.height, round: parseFloat(getComputedStyle(table).borderTopLeftRadius) || 0};
+    for (const {id, bare} of this.widgets()) {
+      const it = this.boxOf(id);
+      if (!it || bare) continue;
+      const at = this.panels.widgetAt(id), free = [room.width - it.width, room.height - it.height];
+      const spot = this.panels.widget(id).at ? null : freeSpot(size, {w: it.width, h: it.height}, {left: at.x * free[0], top: at.y * free[1]}, taken);
+      if (spot) found[id] = {x: share(spot.left, free[0]), y: share(spot.top, free[1])};
+      const {left, top} = spot ?? {left: at.x * free[0], top: at.y * free[1]};
+      taken.push({left, top, right: left + it.width, bottom: top + it.height});
+    }
+    if (JSON.stringify(found) !== JSON.stringify(this.found())) this.found.set(found);
   }
 
   sizeOf(id: WidgetId): { w: number, h: number } | null {

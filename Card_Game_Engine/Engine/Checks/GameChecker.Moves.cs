@@ -14,7 +14,7 @@ public static partial class GameChecker
 {
     private static void CheckTakeAndDrop(Context c, MovePermissionSettings settings, List<GameCheck> checks)
     {
-        if (c.Game.Modules is { Count: > 0 } modules && !modules.Contains(Modules.Permissions)) return;
+        if (settings.IsEmpty) return;
         var cells = Enumerable.Range(0, c.CellCount).Where(cell => !(c.Game.Grid.GetValueOrDefault(cell)?.Unused ?? false)).ToList();
         if (cells.Count == 0 || c.Game.Players.Count == 0) return;
 
@@ -26,26 +26,7 @@ public static partial class GameChecker
             lineOf[i] = line;
         }
 
-        // The line that may let the player do it on this cell (-1: the default "allow every move"), or null: never
-        int? MayBy(Player player, int cell, PermissionDirectionEnum direction)
-        {
-            for (var i = settings.Entries.Count - 1; i >= 0; i--)
-            {
-                var entry = settings.Entries[i];
-                if (!entry.Covers(direction)) continue;
-                var workedOutWho = entry.PlayerIds.Texts.Count > 0 || entry.TeamIds.Texts.Count > 0;
-                if (!entry.IsAbout(player.Id, player.TeamId) && !workedOutWho) continue;
-                var workedOutCells = entry.Cells.Texts.Count > 0;
-                if (Tables.RefLists.Names(entry.Cells) && !entry.Cells.Contains(cell) && !workedOutCells) continue;
-                if (entry.Effect == PermissionEffectEnum.Allow) return i;
-                // A deny decides only when it surely holds: always, about this player, on this cell
-                var sure = string.IsNullOrWhiteSpace(entry.When) && entry.IsAbout(player.Id, player.TeamId) &&
-                           (!Tables.RefLists.Names(entry.Cells) || entry.Cells.Contains(cell));
-                if (sure) return null;
-            }
-
-            return settings.DenyByDefault ? null : -1;
-        }
+        int? MayBy(Player player, int cell, PermissionDirectionEnum direction) => GameChecker.MayBy(settings, player, cell, direction);
 
         string Line(int index) => $"Move permission {lineOf[index] + 1}" +
                                   (string.IsNullOrWhiteSpace(settings.Entries[index].Description) ? "" : $" ({settings.Entries[index].Description.Trim()})");
@@ -88,5 +69,26 @@ public static partial class GameChecker
                 $"can't move any card by hand: no move permission line allows {(nothing.Count == 1 ? "them" : "these players")} " +
                 "anything, while other players move cards. Add their lines (or one for every player), unless they " +
                 "only watch or play with player actions.", "/permissions"));
+    }
+
+    /// <summary>The line that may let the player do it on this cell (-1: the default "allow every move"), or null: never.</summary>
+    private static int? MayBy(MovePermissionSettings settings, Player player, int cell, PermissionDirectionEnum direction)
+    {
+        for (var i = settings.Entries.Count - 1; i >= 0; i--)
+        {
+            var entry = settings.Entries[i];
+            if (!entry.Covers(direction)) continue;
+            var workedOutWho = entry.PlayerIds.Texts.Count > 0 || entry.TeamIds.Texts.Count > 0;
+            if (!entry.IsAbout(player.Id, player.TeamId) && !workedOutWho) continue;
+            var workedOutCells = entry.Cells.Texts.Count > 0;
+            if (Tables.RefLists.Names(entry.Cells) && !entry.Cells.Contains(cell) && !workedOutCells) continue;
+            if (entry.Effect == PermissionEffectEnum.Allow) return i;
+            // A deny decides only when it surely holds: always, about this player, on this cell
+            var sure = string.IsNullOrWhiteSpace(entry.When) && entry.IsAbout(player.Id, player.TeamId) &&
+                       (!Tables.RefLists.Names(entry.Cells) || entry.Cells.Contains(cell));
+            if (sure) return null;
+        }
+
+        return settings.DenyByDefault ? null : -1;
     }
 }

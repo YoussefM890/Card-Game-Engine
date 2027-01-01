@@ -6,8 +6,8 @@ namespace Card_Game_Engine.Tests.Rooms;
 /// <summary>Who stays in a room through dropped connections, and when rooms close.</summary>
 public class RoomsServiceTests
 {
-    private static RoomsService Service(int maxRooms = 30) => new(new ConfigurationBuilder()
-        .AddInMemoryCollection(new Dictionary<string, string?> { ["Rooms:Max"] = maxRooms.ToString() })
+    private static RoomsService Service(int maxRooms = 30, int? maxPractice = null) => new(new ConfigurationBuilder()
+        .AddInMemoryCollection(new Dictionary<string, string?> { ["Rooms:Max"] = maxRooms.ToString(), ["Rooms:MaxPractice"] = maxPractice?.ToString() })
         .Build());
 
     [Fact]
@@ -123,6 +123,47 @@ public class RoomsServiceTests
         rooms.CreateRoom("a", null);
         rooms.CreateRoom("b", null);
         Assert.Throws<Card_Game_Engine.Exceptions.MaxRoomsReachedException>(() => rooms.CreateRoom("c", null));
+    }
+
+    [Fact]
+    public void Rooms_to_practise_in_have_a_limit_of_their_own()
+    {
+        var rooms = Service(maxRooms: 2, maxPractice: 3);
+        foreach (var learner in new[] { "l1", "l2", "l3" }) rooms.CreateRoom(learner, null, practice: true);
+        Assert.Throws<Card_Game_Engine.Exceptions.MaxRoomsReachedException>(() => rooms.CreateRoom("l4", null, practice: true));
+        rooms.CreateRoom("a", null);
+        rooms.CreateRoom("b", null);
+        Assert.Throws<Card_Game_Engine.Exceptions.MaxRoomsReachedException>(() => rooms.CreateRoom("c", null));
+
+        rooms.RemoveUserIfInRoom("l1");
+        rooms.CreateRoom("l4", null, practice: true);
+        Assert.Throws<Card_Game_Engine.Exceptions.MaxRoomsReachedException>(() => rooms.CreateRoom("c", null));
+    }
+
+    [Fact]
+    public void There_are_sixty_of_them_unless_it_is_set()
+    {
+        var rooms = Service(maxRooms: 1);
+        for (var i = 0; i < 60; i++) rooms.CreateRoom("l" + i, null, practice: true);
+        Assert.Throws<Card_Game_Engine.Exceptions.MaxRoomsReachedException>(() => rooms.CreateRoom("one more", null, practice: true));
+    }
+
+    [Fact]
+    public void Who_finds_no_place_keeps_the_room_they_have()
+    {
+        var rooms = Service(maxRooms: 1, maxPractice: 1);
+        var practice = rooms.CreateRoom("learner", null, practice: true);
+        var played = rooms.CreateRoom("a", null);
+        Assert.Throws<Card_Game_Engine.Exceptions.MaxRoomsReachedException>(() => rooms.CreateRoom("learner", null));
+        Assert.Equal(practice, rooms.GetRoomByUserId("learner")!.Id);
+
+        // Their own room closes as they leave it, so it is no reason to refuse another one; a guest's stays open
+        var again = rooms.CreateRoom("a", null);
+        Assert.NotEqual(played, again);
+        Assert.Null(rooms.GetRoomById(played));
+        rooms.JoinRoom(again, "guest", null);
+        Assert.Throws<Card_Game_Engine.Exceptions.MaxRoomsReachedException>(() => rooms.CreateRoom("guest", null));
+        Assert.Equal(again, rooms.GetRoomByUserId("guest")!.Id);
     }
 
     [Fact]

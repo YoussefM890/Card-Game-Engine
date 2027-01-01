@@ -2,6 +2,7 @@ import {ActionParameterEnum, TriggerParameterEnum} from "../enums/parameter.enum
 import {ParameterValueTypeEnum} from "../enums/parameter-value-type.enum";
 import {FilterEnum} from "../../filter-modal/_namespace/enums/filter.enum";
 import {SelectOption} from "../../../../shared/models/classes/select-option";
+import {OneField} from "../../../../shared/models/classes/engine-catalog";
 
 export class Parameter {
   id: ActionParameterEnum | TriggerParameterEnum;
@@ -43,6 +44,9 @@ export class Parameter {
   takesPlayers?: boolean;
   /** v0.57: what such a setting is when nothing is picked ("No icon"). */
   whenLeftOut?: string | null;
+  /** v0.63: an entry that is one field for several settings of the file (`parts`: those that are offered); its id is the first one's. */
+  field?: OneField;
+  parts?: Parameter[];
 
   constructor(
     id: ActionParameterEnum | TriggerParameterEnum,

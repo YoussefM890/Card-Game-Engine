@@ -3,6 +3,7 @@ import {rowTableMark} from '../../shared/functions/row-table';
 import {Component, DoCheck, inject, OnDestroy, signal} from '@angular/core';
 import {CheckSeverityEnum, GameCheck, GameCheckService} from '../../shared/services/game-check.service';
 import {MissingNameService} from '../../shared/services/missing-name.service';
+import {HandedOutService} from '../../shared/places/handed-out.service';
 import {FormsModule} from "@angular/forms";
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
 import {MatButton, MatIconButton} from "@angular/material/button";
@@ -31,7 +32,12 @@ import {
 } from "../namespace/classes/move-permission";
 import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive";
 import {FormulaSwitchComponent} from "../../shared/components/formula-switch/formula-switch.component";
+import {listLights} from "../../shared/functions/formula-cells";
+import {BoardHighlightService} from "../../shared/services/board-highlight.service";
+import {FormulaFocusService} from "../../shared/services/formula-focus.service";
+import {GameTable} from "../namespace/classes/game-table";
 import {listParts, Pickable, pickedAsWritten, writtenAsPicked} from "../../shared/functions/pick-or-formula";
+import {WholeTextDirective} from "../../shared/directives/whole-text.directive";
 
 /** A line's boxes that may be picked or written as a formula. */
 type Box = 'players' | 'teams' | 'cells';
@@ -49,6 +55,8 @@ export interface EditPermissionsData {
   unusedCells: number[];
   /** Merged cells (cell id → the corner they reach), drawn as one cell. */
   merges?: Record<number, number>;
+  /** The game's tables: what a line's row.Hand reads lights up on the board beside. */
+  tables?: GameTable[];
 }
 
 /**
@@ -58,7 +66,7 @@ export interface EditPermissionsData {
  */
 @Component({
   selector: 'app-edit-permissions',
-  imports: [FormulaInkDirective, FormulaSwitchComponent, EachRowComponent,
+  imports: [WholeTextDirective, FormulaInkDirective, FormulaSwitchComponent, EachRowComponent,
     FormsModule, MatButton, MatIconButton, MatIcon, MatFormField, MatHint, MatLabel, MatSuffix, MatInput, MatSelect,
     MatOption, MatTooltip, MatButtonToggleModule, DragDropModule, DialogHeaderComponent,
     GridComponent,
@@ -80,6 +88,7 @@ export class EditPermissionsComponent implements DoCheck, OnDestroy {
 
   private checker = inject(GameCheckService);
   private missingNames = inject(MissingNameService);
+  private handedOut = inject(HandedOutService);
   readonly severities = CheckSeverityEnum;
   /**
    * v0.51 (layer 3): what the engine's checks say about these lines as they are now (a player who may pick cards
@@ -88,6 +97,12 @@ export class EditPermissionsComponent implements DoCheck, OnDestroy {
   readonly findings = signal<GameCheck[]>([]);
   private asked = '';
   private timer: any;
+
+  private boardLights = inject(BoardHighlightService);
+  private followed = inject(FormulaFocusService);
+  /** v0.63: the line the mouse is on, and the one written in: the cells of the first, else the second, light up on the board beside. */
+  private pointed: MovePermission | null = null;
+  private writtenIn: MovePermission | null = null;
 
   /** The line whose cell picker is open (null = none). */
   pickingCellsFor: MovePermission | null = null;
@@ -101,12 +116,34 @@ export class EditPermissionsComponent implements DoCheck, OnDestroy {
     const now = JSON.stringify(this.settings);
     if (now === this.asked) return;
     this.asked = now;
+    this.light();
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.recheck(now), 500);
   }
 
   ngOnDestroy() {
     clearTimeout(this.timer);
+    this.boardLights.hide(this);
+  }
+
+  point(entry: MovePermission | null) {
+    this.pointed = entry;
+    if (entry) this.followed.letGo();
+    this.light();
+  }
+
+  writeIn(entry: MovePermission | null) {
+    this.writtenIn = entry;
+    this.light();
+  }
+
+  private light() {
+    const line = this.pointed ?? this.writtenIn;
+    if (!line || !this.settings.entries.includes(line)) return this.boardLights.hide(this);
+    const {cells, columns} = listLights(line.cells, this.data.tables, line.each ?? null);
+    // (nothing picked: the line is about every cell)
+    if (!line.cells.length) for (let cell = 0; cell < this.data.width * this.data.height; cell++) if (!this.data.unusedCells.includes(cell)) cells.add(cell);
+    this.boardLights.show(this, cells, columns, line.each ?? null);
   }
 
   private async recheck(asked: string) {
@@ -151,6 +188,11 @@ export class EditPermissionsComponent implements DoCheck, OnDestroy {
     setTimeout(() => element.classList.remove('place-flash'), 2800);
   }
 
+  /** These lines, as they are now, in the game (DraftPage). */
+  draftGame(game: any) {
+    game.permissions = JSON.parse(JSON.stringify(this.settings));
+  }
+
   addEntry() {
     const entry: MovePermission = {
       effect: PermissionEffectEnum.Deny, playerIds: [], teamIds: [], cells: [],
@@ -167,7 +209,9 @@ export class EditPermissionsComponent implements DoCheck, OnDestroy {
   }
 
   duplicateEntry(index: number) {
-    this.settings.entries.splice(index + 1, 0, JSON.parse(JSON.stringify(this.settings.entries[index])));
+    // (a line of its own: the number a variant knows the other one by stays with that one)
+    const {id, ...copy} = JSON.parse(JSON.stringify(this.settings.entries[index]));
+    this.settings.entries.splice(index + 1, 0, copy);
   }
 
   drop(event: CdkDragDrop<MovePermission[]>) {
@@ -212,7 +256,8 @@ export class EditPermissionsComponent implements DoCheck, OnDestroy {
   }
 
   sentence(entry: MovePermission): string {
-    return describePermission(entry,
+    // (in the tutorial the visibility comes later, on the page and in these words)
+    return describePermission(this.handedOut.has('permissions.visibility') ? entry : {...entry, visibilities: []},
       id => typeof id === 'string' ? id : this.data.players.find(p => p.id === id)?.role ?? `player ${id}`,
       id => typeof id === 'string' ? id : this.data.teams.find(t => t.value === id)?.display ?? `team ${id}`,
       id => typeof id === 'string' ? id : this.data.labels[id] ? `${this.data.labels[id]} (${id})` : `${id}`);

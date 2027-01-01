@@ -31,7 +31,7 @@ public static class SoundCatalog
     /// </summary>
     public static readonly IReadOnlyList<AppSound> Moments = new AppSound[]
     {
-        new("card.deal", "Cards are dealt"), new("card.turn", "A card turns over"), new("card.sort", "Cards are put in order"),
+        new("card.deal", "Cards are dealt"), new("card.turn", "Change Visibility: a card turns over"), new("card.sort", "Cards are put in order"),
         new("card.value", "A number on a card changes"),
     };
 

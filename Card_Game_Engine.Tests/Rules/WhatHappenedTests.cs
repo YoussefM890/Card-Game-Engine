@@ -130,6 +130,19 @@ public class WhatHappenedTests
         Assert.Equal("South", game.Shown("Who"));
     }
 
+    /// <summary>v0.63: the builder puts Equal To there when the trigger is picked: left empty it is no 0.</summary>
+    [Fact]
+    public void An_empty_comparison_is_none()
+    {
+        var game = new TestGame(Game(ScoreWatched("0", """, {"id": 7, "value": ""}""")));
+        SetScore(game, "3", "South");
+        SetScore(game, "0", "South");
+        Assert.Equal("0", game.Shown("Changes"));
+        game = new TestGame(Game(ScoreWatched("0", """, {"id": 7, "value": ""}, {"id": 6, "value": "2"}""")));
+        SetScore(game, "3", "South");
+        Assert.Equal("1", game.Shown("Changes"));
+    }
+
     [Fact]
     public void For_players_may_be_worked_out()
     {

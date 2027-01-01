@@ -67,64 +67,33 @@ public class ClaudeProvider : IAiProvider
                 response.StatusCode);
         }
 
-        await using var stream = await response.Content.ReadAsStreamAsync(ct);
-        using var reader = new StreamReader(stream);
-
-        // ReadLineAsync returns null at the end of the stream (EndOfStream would block a thread waiting for data).
-        string? line;
-        while (!ct.IsCancellationRequested && (line = await reader.ReadLineAsync()) != null)
+        // v0.63: an answer is whole when Claude says why it stopped: a stream that just ends broke off
+        string? stop = null;
+        await foreach (JsonElement? said in AnswerStream.Events(response, Label, ct))
         {
-            if (!line.StartsWith("data: ")) continue;
-
-            var data = line["data: ".Length..];
-            if (data == "[DONE]") break;
-
-            JsonDocument? doc = null;
-            try
-            {
-                doc = JsonDocument.Parse(data);
-            }
-            catch (JsonException)
-            {
-                continue;
-            }
-
-            using (doc)
-            {
-                var root = doc.RootElement;
-
-                if (!root.TryGetProperty("type", out var typeProp)) continue;
-                if (UsageIn(root, typeProp.GetString()) is { } usage) yield return AiChunk.Took(usage);
-                if (typeProp.GetString() != "content_block_delta") continue;
-
-                if (!root.TryGetProperty("delta", out var delta)) continue;
-                if (!delta.TryGetProperty("type", out var deltaTypeProp)) continue;
-                if (deltaTypeProp.GetString() != "text_delta") continue;
-
-                if (!delta.TryGetProperty("text", out var textProp)) continue;
-                var text = textProp.GetString();
-                if (!string.IsNullOrEmpty(text))
-                    yield return AiChunk.FromText(text);
-            }
+            var type = said.Word("type");
+            if (type == "error") throw ProviderErrors.InTheMiddle(Label, said.In("error"));
+            if (UsageIn(said, type) is { } usage) yield return AiChunk.Took(usage);
+            var delta = said.In("delta");
+            if (type == "content_block_delta" && delta.Word("type") == "text_delta" && delta.Word("text") is { Length: > 0 } text) yield return AiChunk.FromText(text);
+            if (type == "message_delta") stop = delta.Word("stop_reason") ?? stop;
+            if (type == "message_stop") stop ??= "end_turn";
         }
+
+        if (stop == null) throw new HttpRequestException(ProviderErrors.BrokeOff(Label));
+        if (stop == "refusal") throw ProviderErrors.Refused(Label, stop);
+        if (stop is "max_tokens" or "model_context_window_exceeded") yield return AiChunk.HitLengthLimit();
     }
 
     /// <summary>
     /// v0.62: the tokens of the answer: "message_start" tells what was read (and the model), each "message_delta" what was written so
     /// far (its counts are totals, not steps). Any of them may be missing.
     /// </summary>
-    private static AiUsage? UsageIn(JsonElement root, string? type)
+    private static AiUsage? UsageIn(JsonElement? said, string? type)
     {
-        var holder = type switch
-        {
-            "message_start" => root.TryGetProperty("message", out var message) && message.ValueKind == JsonValueKind.Object ? message : default,
-            "message_delta" => root,
-            _ => default,
-        };
-        if (holder.ValueKind != JsonValueKind.Object) return null;
-        var model = holder.TryGetProperty("model", out var named) && named.ValueKind == JsonValueKind.String ? named.GetString() : null;
-        if (!holder.TryGetProperty("usage", out var usage) || usage.ValueKind != JsonValueKind.Object) return model == null ? null : new AiUsage(model);
-        long? Count(string name) => usage.TryGetProperty(name, out var count) && count.ValueKind == JsonValueKind.Number && count.TryGetInt64(out var tokens) ? tokens : null;
-        return new AiUsage(model, Count("input_tokens"), Count("output_tokens"), Count("cache_creation_input_tokens"), Count("cache_read_input_tokens"));
+        var holder = type switch { "message_start" => said.In("message"), "message_delta" => said, _ => null };
+        var (model, usage) = (holder.Word("model"), holder.In("usage"));
+        return model == null && usage == null ? null
+            : new AiUsage(model, usage.Count("input_tokens"), usage.Count("output_tokens"), usage.Count("cache_creation_input_tokens"), usage.Count("cache_read_input_tokens"));
     }
 }

@@ -60,7 +60,7 @@ export const SOUND_NAMES: Record<SoundEvent, string> = {
 export type CardMoment = 'card.deal' | 'card.turn' | 'card.sort' | 'card.value';
 export const CARD_MOMENTS: Record<CardMoment, string> = {
   'card.deal': 'Cards are dealt',
-  'card.turn': 'A card turns over',
+  'card.turn': 'Change Visibility: a card turns over',
   'card.sort': 'Cards are put in order',
   'card.value': 'A number on a card changes',
 };
@@ -238,6 +238,7 @@ export class SoundService {
   private next = new Map<string, number>();
   private lastAt = new Map<string, number>();
   private voices = new Set<Voice>();
+  private made: Voice | null = null;
 
   private music: HTMLAudioElement | null = null;
   private musicUrl = '';
@@ -417,6 +418,36 @@ export class SoundService {
     return this.start(name, delayMs, this.files.atTable(), {exact});
   }
 
+  /** The page may make sound from now on, when this is asked for in a click or a tap. */
+  async wake(): Promise<void> {
+    await this.audio()?.resume();
+  }
+
+  /**
+   * v0.63: a sound the page worked out itself (Sam's voice: tutorial/toon.ts), with the app's volume and its switch. Of these
+   * only one is heard at a time: it ends the one before, or waits for its turn, up to so many milliseconds (else it isn't
+   * heard at all).
+   */
+  playMade(samples: Float32Array<ArrayBuffer>, rate: number, longestWait: number | null = null) {
+    const context = this.context;
+    if (!this.settings().sounds || this.settings().muted || context?.state !== 'running') return;
+    if (longestWait === null) this.endMade();
+    const now = context.currentTime, at = Math.max(now, this.made?.end ?? 0);
+    if (at - now > (longestWait ?? 0) / 1000) return;
+    const buffer = context.createBuffer(1, samples.length, rate);
+    buffer.copyToChannel(samples, 0);
+    this.made = this.voice('made', buffer, {at, from: 0, moment: at, cut: false}, 1, 1);
+  }
+
+  endMade() {
+    const made = this.made, now = this.context?.currentTime ?? 0;
+    this.made = null;
+    if (!made || made.end <= now) return;
+    if (made.at > now) return made.node.stop();
+    made.gain.gain.setTargetAtTime(0, now, 0.008);
+    made.node.stop(now + 0.05);
+  }
+
   /** v0.57: the builder's play button: heard also with sounds switched off, because it was asked for. */
   async listen(name: string, files: GameFiles | null | undefined) {
     this.hush(true);
@@ -540,7 +571,7 @@ export class SoundService {
     return onTime(sound, at - Math.min(0.2, context.outputLatency || 0), context.currentTime, rate);
   }
 
-  private voice(event: string, buffer: AudioBuffer, start: SoundStart, volume: number, rate: number, lasts?: number) {
+  private voice(event: string, buffer: AudioBuffer, start: SoundStart, volume: number, rate: number, lasts?: number): Voice {
     const context = this.context!, {at, from, moment} = start;
     const node = context.createBufferSource();
     node.buffer = buffer;
@@ -567,6 +598,7 @@ export class SoundService {
       this.voices.delete(voice);
       gain.disconnect();
     };
+    return voice;
   }
 
   private fromSet(event: string, entry: SoundEntry | undefined, delayMs: number, {exact, lasts}: Hearing) {

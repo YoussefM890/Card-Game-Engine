@@ -405,7 +405,7 @@ public static class NameChanges
                 if (int.TryParse(part, out _)) return part;
                 if (Is(part))
                 {
-                    if (_kind != kind) return part;
+                    if (_kind != kind && !(TeamsToo && _kind == NameKinds.Team)) return part;
                     Changed++;
                     return _to;
                 }

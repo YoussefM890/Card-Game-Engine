@@ -47,13 +47,13 @@ def battle():
     if cards(P1_Battle) > 0:
         "The last cards of a war slam down"
         with at_the_same_time():
-            move_cards(P1_Deck, P1_Battle, visibility=visible, lands=slams_down)
-            move_cards(P2_Deck, P2_Battle, visibility=visible, lands=slams_down)
+            move_cards(P1_Deck, P1_Battle, visible_to=everyone, lands=slams_down)
+            move_cards(P2_Deck, P2_Battle, visible_to=everyone, lands=slams_down)
     else:
         "An ordinary battle: both turn over their top card"
         with at_the_same_time():
-            move_cards(P1_Deck, P1_Battle, visibility=visible)
-            move_cards(P2_Deck, P2_Battle, visibility=visible)
+            move_cards(P1_Deck, P1_Battle, visible_to=everyone)
+            move_cards(P2_Deck, P2_Battle, visible_to=everyone)
     pause(1.2)
     game.Cards_up = Yes
 
@@ -88,21 +88,21 @@ def compare_the_top_cards():
         "Same strength: war"
         show_message(f"War! Two {P1_Battle.top.Rank}s", style=strip, color="#a5342a", icon="swords", sound="drumroll")
         with at_the_same_time():
-            move_cards(P1_Deck, P1_Battle, count=3, visibility=hidden)
-            move_cards(P2_Deck, P2_Battle, count=3, visibility=hidden)
+            move_cards(P1_Deck, P1_Battle, count=3, visible_to=nobody)
+            move_cards(P2_Deck, P2_Battle, count=3, visible_to=nobody)
         pause(1.6)
         game.Cards_up = No
 
 @when(cards(P1_Deck) == 0 and cards(P1_Won_cards) > 0)
 def player_1_reuses_won_cards():
     "Player 1 reuses won cards"
-    move_cards(P1_Won_cards, P1_Deck, count=all, visibility=hidden)
+    move_cards(P1_Won_cards, P1_Deck, count=all, visible_to=nobody)
     shuffle(P1_Deck)
 
 @when(cards(P2_Deck) == 0 and cards(P2_Won_cards) > 0)
 def player_2_reuses_won_cards():
     "Player 2 reuses won cards"
-    move_cards(P2_Won_cards, P2_Deck, count=all, visibility=hidden)
+    move_cards(P2_Won_cards, P2_Deck, count=all, visible_to=nobody)
     shuffle(P2_Deck)
 
 @when(game.Cards_up == No and cards(P2_Deck, P2_Won_cards) == 0 and cards(P1_Deck, P1_Won_cards) > 0)

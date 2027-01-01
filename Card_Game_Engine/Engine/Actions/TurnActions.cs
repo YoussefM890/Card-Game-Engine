@@ -154,6 +154,15 @@ public class ChangePlayerListAction : IActionHandler
     {
         Id = (int)ActionEnum.ChangePlayerList, Key = "changePlayerList", Display = "Change List",
         Required = new() { new[] { (int)P.Variable } },
+        ComesWith = new() { new[] { (int)P.Operation } },
+        NeedsWith = new()
+        {
+            new((int)P.Operation, (int)P.Player)
+            {
+                With = new[] { Operation.Remove, Operation.Add, Operation.AddAtStart }.Select(o => ((int)o).ToString()).ToList(),
+                Without = "nothing changes",
+            },
+        },
         Description = "Changes a list variable (a Player list such as the turn order, or a Cards variable): reverses, " +
                       "rotates, shuffles or empties it, or adds or removes items.",
         Module = Modules.Variables,

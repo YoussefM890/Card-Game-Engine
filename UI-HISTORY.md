@@ -5,6 +5,29 @@ Up to v0.28 the screens come in light and dark; from v0.29 the app has themes an
 Midnight stage table.
 
 <details open>
+<summary><b>v0.63</b>: Learn with Sam, and an Easy Start</summary>
+
+
+## Home: Learn with Sam, a chapter for each card
+![Home](screenshots/v0.63/home.png)
+## Learn with Sam: he lights up what comes next in the builder, and checks the work
+![Learn with Sam](screenshots/v0.63/sam-builder.png)
+## Learn with Sam: a match against him
+![Learn with Sam](screenshots/v0.63/sam-table.png)
+## Builder: the short menu and its features
+![Builder](screenshots/v0.63/features.png)
+## Show in guide, beside the builder
+![Show in guide](screenshots/v0.63/show-in-guide.png)
+## Builder: Change Visibility, one box for who sees the cards
+![Builder](screenshots/v0.63/visible-to.png)
+## Builder: Move permissions with the board beside the lines
+![Builder](screenshots/v0.63/permissions-board.png)
+## Ask AI: a thumb under each answer, with reasons and a note
+![Ask AI](screenshots/v0.63/ai-thumbs.png)
+
+</details>
+
+<details>
 <summary><b>v0.62</b>: Keys, a Library That Changes Live and the Owner's Page</summary>
 
 

@@ -159,8 +159,8 @@ reorder a hand. `"botsPress": 1` (2.6) works on player actions too.
     or 47 (`draw`, `nobody`): the card shows it and bots play to win by it. Words in the message don't count.
 
 **Delivery**
-20. Parameter values are strings. Leave out parameters that only repeat their default (Card Count 1, Visibility
-    Cell, Behavior On Change, Steps 1, Amount 1).
+20. Parameter values are strings. Leave out parameters that only repeat their default (Card Count 1, Visible to
+    1, Behavior On Change, Steps 1, Amount 1).
 21. **Keep the JSON short; long answers get cut off.** Use the short forms everywhere: grid keys that name several
     cells (`"43-47"`, `"7,14,21"`) with no `id` and no empty lists; parameters as an object
     (`"parameters": {"12": "4", "9": "Spades"}`); leave out empty `"rules"`, `"actions"` and `"parameters"`.
@@ -258,9 +258,9 @@ whose cards can touch come close then (pile or scatter beside pile or scatter): 
 table. So leave a row or column of `"unused"` squares between that board and the piles that are not part of it.
 `"freeSpace": false` keeps the whole board tight in the middle instead, hands too.
 
-Cards take their cell's visibility when they land (Move Cards' default "Cell"). A Move Cards action can give the
-moved cards their own visibility instead: `"visibleTo"` players and/or `"visibleToTeams"` teams (they add up), e.g.
-a shared Vault whose cards only Gold sees this round.
+Cards take their cell's visibility when they land (Move Cards' default, Visible to 1). A Move Cards action can say
+who sees the moved cards instead: one choice (4), or players (11) and/or teams (17), which add up, e.g. a shared Vault
+whose cards only Gold sees this round.
 
 ## 2.3 Variables
 
@@ -353,7 +353,7 @@ choice, player or team (`game.Phase = Bidding`), `yes`/`no`; quote one with spac
   - is there one: `cell(43).cards.any(c => c.rank = Ace)`; are they all: `game.Taken.all(c => c.suit = game.Trump)`
 - **`this`**: the card a condition is about, one card at a time: the card being taken in a permission `when` (on a
   direction 1 line, dropping, the card already on top of that cell, not the one moving: judge the moving card on
-  its taking line), the card a pick may take (`which`), Move Cards' and Turn Cards' **which cards** (23), Sort Cards' keys,
+  its taking line), the card a pick may take (`which`), Move Cards' and Change Visibility's **which cards** (23), Sort Cards' keys,
   a card variable's formula. `this.rank = Ace`, `this.suit = game.Lead_Suit`. **`here`** is the cell it lies in or is
   dropped on: `here.cards.count < 4`. A rule's condition has no `this`.
 - **Operators**: `+ - * /` (division rounds down), `= <> < > <= >=`, `and or not`, parentheses. Yes/No counts as
@@ -410,8 +410,8 @@ Common actions (full list and every parameter in the catalog):
 
 | action | id | key parameters |
 |---|---|---|
-| Move Cards | 2 | 1 from cell / 7 from cells (also Cards variables: 1 `game.Played`, 7 `game.Played, game.Taken`: those cards wherever they lie, all of them), 2 to cell / 8 to cells (also a Cell variable `game.Pile`, or `game.Played.first.cell`) (Card Count goes to **each**, in order: a deck that runs short leaves the last cells one short; count 0 with several to cells deals every card out evenly: 51 cards to 4 hands give 13, 13, 13, 12), 0 count (0 = all; or a formula such as `game.To_Draw`, where a result of 0 moves nothing), 23 which cards (a condition on each card: `this.rank = game.Asked_For`), 22 leave on top (that many top cards stay), 4 visibility, 11 visible to players, 17 visible to teams |
-| Turn Cards | 14 | 5 cells or Cards variables (`game.Card`), 23 which cards, 4 visibility (2 visible, 3 hidden, 1 as the cell says, 4 only the mover, 5 the mover's team), 11 visible to players: who sees the cards changes, they don't move (flip a card; a peek = Turn Cards 4, Pause, Turn Cards 1; the others see that somebody looked, never the card: 36 `0` keeps it secret) |
+| Move Cards | 2 | 1 from cell / 7 from cells (also Cards variables: 1 `game.Played`, 7 `game.Played, game.Taken`: those cards wherever they lie, all of them), 2 to cell / 8 to cells (also a Cell variable `game.Pile`, or `game.Played.first.cell`) (Card Count goes to **each**, in order: a deck that runs short leaves the last cells one short; count 0 with several to cells deals every card out evenly: 51 cards to 4 hands give 13, 13, 13, 12), 0 count (0 = all; or a formula such as `game.To_Draw`, where a result of 0 moves nothing), 23 which cards (a condition on each card: `this.rank = game.Asked_For`), 22 leave on top (that many top cards stay); who sees them there: 4 visible to (1 as the cell says, the default; 2 all players, 3 no players, 0 as before, 4 the player who did it, 5 their team), or in place of it 11 players (ids, names, or a formula such as `game.Dealer`) and 17 teams |
+| Change Visibility | 14 | 5 cells or Cards variables (`game.Card`), 23 which cards, 4 visible to (2 all players, the default; 3 no players, 1 as the cell says, 4 the player who did it, 5 their team), or in place of it 11 players and 17 teams: who sees the cards changes, they don't move (flip a card; a peek = Change Visibility 4, Pause, Change Visibility 1; the others see that somebody looked, never the card: 36 `0` keeps it secret) |
 | Swap Cards | 17 | 34 first, 35 second (a cell: its top card; or `game.Card`), 0 count: each takes the other's place |
 | Shuffle | 3 | 5 cell |
 | Sort Cards | 13 | 5 cells, 24 sort by (a formula per card: `this.suit`), 25 then by (for ties: `this.Strength`), 26 direction (0 low to high: lowest at the left of a fan, highest on top; 1 high to low) |

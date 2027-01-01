@@ -1,0 +1,811 @@
+{
+ "name": "High Card",
+ "description": "A small card game for two. Both play a card, and the higher card gets the point.",
+ "width": 3,
+ "height": 3,
+ "startingPosition": 0,
+ "startingDeck": [
+  {
+   "value": 1,
+   "suit": 1
+  },
+  {
+   "value": 2,
+   "suit": 1
+  },
+  {
+   "value": 3,
+   "suit": 1
+  },
+  {
+   "value": 4,
+   "suit": 1
+  },
+  {
+   "value": 5,
+   "suit": 1
+  },
+  {
+   "value": 6,
+   "suit": 1
+  },
+  {
+   "value": 7,
+   "suit": 1
+  },
+  {
+   "value": 8,
+   "suit": 1
+  },
+  {
+   "value": 9,
+   "suit": 1
+  },
+  {
+   "value": 10,
+   "suit": 1
+  },
+  {
+   "value": 11,
+   "suit": 1
+  },
+  {
+   "value": 12,
+   "suit": 1
+  },
+  {
+   "value": 13,
+   "suit": 1
+  },
+  {
+   "value": 1,
+   "suit": 2
+  },
+  {
+   "value": 2,
+   "suit": 2
+  },
+  {
+   "value": 3,
+   "suit": 2
+  },
+  {
+   "value": 4,
+   "suit": 2
+  },
+  {
+   "value": 5,
+   "suit": 2
+  },
+  {
+   "value": 6,
+   "suit": 2
+  },
+  {
+   "value": 7,
+   "suit": 2
+  },
+  {
+   "value": 8,
+   "suit": 2
+  },
+  {
+   "value": 9,
+   "suit": 2
+  },
+  {
+   "value": 10,
+   "suit": 2
+  },
+  {
+   "value": 11,
+   "suit": 2
+  },
+  {
+   "value": 12,
+   "suit": 2
+  },
+  {
+   "value": 13,
+   "suit": 2
+  },
+  {
+   "value": 1,
+   "suit": 3
+  },
+  {
+   "value": 2,
+   "suit": 3
+  },
+  {
+   "value": 3,
+   "suit": 3
+  },
+  {
+   "value": 4,
+   "suit": 3
+  },
+  {
+   "value": 5,
+   "suit": 3
+  },
+  {
+   "value": 6,
+   "suit": 3
+  },
+  {
+   "value": 7,
+   "suit": 3
+  },
+  {
+   "value": 8,
+   "suit": 3
+  },
+  {
+   "value": 9,
+   "suit": 3
+  },
+  {
+   "value": 10,
+   "suit": 3
+  },
+  {
+   "value": 11,
+   "suit": 3
+  },
+  {
+   "value": 12,
+   "suit": 3
+  },
+  {
+   "value": 13,
+   "suit": 3
+  },
+  {
+   "value": 1,
+   "suit": 4
+  },
+  {
+   "value": 2,
+   "suit": 4
+  },
+  {
+   "value": 3,
+   "suit": 4
+  },
+  {
+   "value": 4,
+   "suit": 4
+  },
+  {
+   "value": 5,
+   "suit": 4
+  },
+  {
+   "value": 6,
+   "suit": 4
+  },
+  {
+   "value": 7,
+   "suit": 4
+  },
+  {
+   "value": 8,
+   "suit": 4
+  },
+  {
+   "value": 9,
+   "suit": 4
+  },
+  {
+   "value": 10,
+   "suit": 4
+  },
+  {
+   "value": 11,
+   "suit": 4
+  },
+  {
+   "value": 12,
+   "suit": 4
+  },
+  {
+   "value": 13,
+   "suit": 4
+  }
+ ],
+ "rules": [
+  {
+   "description": "Play a card",
+   "finishFirst": false,
+   "triggers": [
+    {
+     "id": -1,
+     "parameters": []
+    }
+   ],
+   "actions": [
+    {
+     "id": 2,
+     "parameters": [
+      {
+       "id": 1,
+       "value": "0"
+      },
+      {
+       "id": 2,
+       "value": "7"
+      }
+     ]
+    }
+   ],
+   "id": 1
+  },
+  {
+   "description": "Sam plays",
+   "finishFirst": false,
+   "triggers": [
+    {
+     "id": -2,
+     "parameters": []
+    }
+   ],
+   "actions": [
+    {
+     "id": 2,
+     "parameters": [
+      {
+       "id": 1,
+       "value": "0"
+      },
+      {
+       "id": 2,
+       "value": "1"
+      }
+     ]
+    }
+   ],
+   "id": 2
+  },
+  {
+   "description": "Shuffle the deck",
+   "finishFirst": false,
+   "triggers": [
+    {
+     "id": 0,
+     "parameters": []
+    }
+   ],
+   "actions": [
+    {
+     "id": 3,
+     "parameters": [
+      {
+       "id": 5,
+       "value": "0"
+      }
+     ]
+    }
+   ],
+   "id": 3
+  },
+  {
+   "description": "Who gets the point?",
+   "finishFirst": false,
+   "triggers": [
+    {
+     "id": 8,
+     "parameters": [
+      {
+       "id": 13,
+       "value": "cards(7) = 1 and cards(1) = 1"
+      }
+     ]
+    }
+   ],
+   "actions": [
+    {
+     "rule": {
+      "description": "My card is higher",
+      "finishFirst": false,
+      "triggers": [
+       {
+        "id": 8,
+        "parameters": [
+         {
+          "id": 13,
+          "value": "cell(7).top.rank > cell(1).top.rank"
+         }
+        ]
+       }
+      ],
+      "actions": [
+       {
+        "id": 7,
+        "parameters": [
+         {
+          "id": 12,
+          "value": "1"
+         },
+         {
+          "id": 10,
+          "value": "-1"
+         },
+         {
+          "id": 9,
+          "value": "1"
+         }
+        ]
+       }
+      ],
+      "id": 5
+     }
+    },
+    {
+     "rule": {
+      "description": "Sam’s card is higher",
+      "finishFirst": false,
+      "triggers": [
+       {
+        "id": 8,
+        "parameters": [
+         {
+          "id": 13,
+          "value": "cell(1).top.rank > cell(7).top.rank"
+         }
+        ]
+       }
+      ],
+      "actions": [
+       {
+        "id": 7,
+        "parameters": [
+         {
+          "id": 12,
+          "value": "1"
+         },
+         {
+          "id": 10,
+          "value": "-2"
+         }
+        ]
+       }
+      ],
+      "id": 6
+     }
+    },
+    {
+     "id": 11,
+     "parameters": [
+      {
+       "id": 20,
+       "value": "2"
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "parameters": [
+      {
+       "id": 1,
+       "value": "7"
+      },
+      {
+       "id": 2,
+       "value": "0"
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "parameters": [
+      {
+       "id": 1,
+       "value": "1"
+      },
+      {
+       "id": 2,
+       "value": "0"
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "parameters": [
+      {
+       "id": 5,
+       "value": "0"
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "parameters": [
+      {
+       "id": 12,
+       "value": "2"
+      }
+     ]
+    }
+   ],
+   "id": 4
+  },
+  {
+   "description": "First to 3 wins",
+   "finishFirst": false,
+   "triggers": [
+    {
+     "id": 7,
+     "parameters": [
+      {
+       "id": 19,
+       "value": "1"
+      },
+      {
+       "id": 7,
+       "value": "3"
+      }
+     ]
+    }
+   ],
+   "actions": [
+    {
+     "id": 12,
+     "parameters": [
+      {
+       "id": 45,
+       "value": "changed"
+      }
+     ]
+    }
+   ],
+   "id": 7
+  }
+ ],
+ "manualTriggers": [
+  {
+   "id": -1,
+   "name": "Play a card",
+   "description": "Plays the top card of the deck",
+   "visibleTo": [
+    -1
+   ],
+   "availableWhen": "cards(7) = 0",
+   "shownWhen": "",
+   "whenUnavailable": 0,
+   "botsPress": 0
+  },
+  {
+   "id": -2,
+   "name": "Sam plays",
+   "description": "Sam plays the top card of the deck",
+   "visibleTo": [
+    -2
+   ],
+   "availableWhen": "cards(1) = 0",
+   "shownWhen": "",
+   "whenUnavailable": 0,
+   "botsPress": 0
+  }
+ ],
+ "players": [
+  {
+   "id": -1,
+   "role": "Player 1",
+   "description": "",
+   "perspective": 1
+  },
+  {
+   "id": -2,
+   "role": "Player 2",
+   "description": "",
+   "perspective": 2
+  }
+ ],
+ "teams": [],
+ "variables": [
+  {
+   "id": 1,
+   "name": "Score",
+   "type": 0,
+   "scope": 1,
+   "initialValue": "0",
+   "options": [],
+   "visibility": {
+    "audiences": [
+     0
+    ],
+    "playerIds": [],
+    "teamIds": []
+   }
+  },
+  {
+   "id": 2,
+   "name": "Round",
+   "type": 0,
+   "scope": 0,
+   "initialValue": "1",
+   "options": [],
+   "visibility": {
+    "audiences": [
+     0
+    ],
+    "playerIds": [],
+    "teamIds": []
+   }
+  }
+ ],
+ "modules": [
+  "variables",
+  "variants"
+ ],
+ "grid": {
+  "0": {
+   "id": 0,
+   "visibility": 3,
+   "visibleTo": [],
+   "visibleToTeams": []
+  },
+  "1": {
+   "id": 1,
+   "visibility": 2,
+   "visibleTo": [],
+   "visibleToTeams": []
+  },
+  "2": {
+   "id": 2,
+   "visibility": 2,
+   "visibleTo": [],
+   "visibleToTeams": [],
+   "unused": true
+  },
+  "3": {
+   "id": 3,
+   "visibility": 2,
+   "visibleTo": [],
+   "visibleToTeams": [],
+   "unused": true
+  },
+  "4": {
+   "id": 4,
+   "visibility": 2,
+   "visibleTo": [],
+   "visibleToTeams": [],
+   "unused": true
+  },
+  "5": {
+   "id": 5,
+   "visibility": 2,
+   "visibleTo": [],
+   "visibleToTeams": [],
+   "unused": true
+  },
+  "6": {
+   "id": 6,
+   "visibility": 2,
+   "visibleTo": [],
+   "visibleToTeams": [],
+   "unused": true
+  },
+  "7": {
+   "id": 7,
+   "visibility": 2,
+   "visibleTo": [],
+   "visibleToTeams": []
+  },
+  "8": {
+   "id": 8,
+   "visibility": 2,
+   "visibleTo": [],
+   "visibleToTeams": [],
+   "unused": true
+  }
+ },
+ "howToPlay": "Goal:\n- Be the first with **3 points**.\n\nA round:\n- Press **Play a card**: the top card of the deck goes to your place.\n- The other player plays a card too.\n- The higher card gets the point. The ace is the lowest card, the king is the highest.\n- Both the same? Nobody gets a point.\n\nThen the cards go back, the deck is shuffled, and the next round begins.",
+ "appearance": {
+  "theme": "felt",
+  "table": "walnut",
+  "cardBack": "sunburst"
+ },
+ "baseName": "High Card",
+ "variants": [
+  {
+   "id": "boom",
+   "name": "Boom!",
+   "description": "Both cards the same? Boom! All points are gone.",
+   "changes": {
+    "rules": [
+     {
+      "id": 4,
+      "was": "612f3f60",
+      "actions": [
+       {
+        "rule": {
+         "id": 5
+        }
+       },
+       {
+        "rule": {
+         "id": 6
+        }
+       },
+       {
+        "rule": {
+         "id": 8,
+         "description": "Twins: Boom!",
+         "finishFirst": false,
+         "triggers": [
+          {
+           "id": 8,
+           "parameters": [
+            {
+             "id": 13,
+             "value": "cell(7).top.rank = cell(1).top.rank"
+            }
+           ]
+          }
+         ],
+         "actions": [
+          {
+           "id": 6,
+           "parameters": [
+            {
+             "id": 12,
+             "value": "1"
+            },
+            {
+             "id": 9,
+             "value": "0"
+            }
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "id": 11,
+        "parameters": [
+         {
+          "id": 20,
+          "value": "2"
+         }
+        ]
+       },
+       {
+        "id": 2,
+        "parameters": [
+         {
+          "id": 1,
+          "value": "7"
+         },
+         {
+          "id": 2,
+          "value": "0"
+         }
+        ]
+       },
+       {
+        "id": 2,
+        "parameters": [
+         {
+          "id": 1,
+          "value": "1"
+         },
+         {
+          "id": 2,
+          "value": "0"
+         }
+        ]
+       },
+       {
+        "id": 3,
+        "parameters": [
+         {
+          "id": 5,
+          "value": "0"
+         }
+        ]
+       },
+       {
+        "id": 7,
+        "parameters": [
+         {
+          "id": 12,
+          "value": "2"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "three-cards",
+   "name": "Three cards",
+   "description": "You hold three cards, and you choose which one you play.",
+   "changes": {
+    "description": "A small card game for two. You hold three cards, and you choose which one you play. The higher card gets the point.",
+    "rules": [
+     {
+      "id": 1,
+      "was": "08d5d987",
+      "description": "Draw a card",
+      "actions": [
+       {
+        "id": 2,
+        "parameters": [
+         {
+          "id": 1,
+          "value": "0"
+         },
+         {
+          "id": 2,
+          "value": "8"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 2,
+      "was": "10f5c28d",
+      "description": "Sam draws",
+      "actions": [
+       {
+        "id": 2,
+        "parameters": [
+         {
+          "id": 1,
+          "value": "0"
+         },
+         {
+          "id": 2,
+          "value": "2"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "manualTriggers": [
+     {
+      "id": -1,
+      "was": "657cd042",
+      "name": "Draw a card",
+      "description": "Takes the top card of the deck into your hand",
+      "availableWhen": "cards(8) < 3"
+     },
+     {
+      "id": -2,
+      "was": "d37c04b1",
+      "name": "Sam draws",
+      "description": "Sam takes the top card of the deck into his hand",
+      "availableWhen": "cards(2) < 3"
+     }
+    ],
+    "grid": {
+     "2": {
+      "unused": null,
+      "visibility": 4,
+      "visibleTo": [
+       -2
+      ],
+      "layout": "fan",
+      "take": "any"
+     },
+     "8": {
+      "unused": null,
+      "visibility": 4,
+      "visibleTo": [
+       -1
+      ],
+      "layout": "fan",
+      "take": "any"
+     }
+    },
+    "howToPlay": "Goal:\n- Be the first with **3 points**.\n\nA round:\n- Press **Draw a card** until you hold three cards. Only you see them.\n- Choose one, and put it on your place.\n- The other player does the same.\n- The higher card gets the point. The ace is the lowest card, the king is the highest.\n- Both the same? Nobody gets a point.\n\nThen both cards go back, and the deck is shuffled. The other cards stay in your hand."
+   }
+  }
+ ]
+}

@@ -10,9 +10,11 @@ import {NameUsesService} from "../services/name-uses.service";
 import {NamedThing} from "../services/game-variants.service";
 import {MissingName, MissingNameService, Takes} from "../services/missing-name.service";
 import {Completion, Completions, FormulaCompleteService} from "../services/formula-complete.service";
+import {HandedOutService} from '../places/handed-out.service';
 import {FormulaWord, FormulaWordsService, WordGroup} from "../services/formula-words.service";
 import {FormulaReadService, ReadPart, partsOfReading} from "../services/formula-read.service";
 import {FormulaPart} from "../functions/formula-parts";
+import {BuilderFeaturesService} from "../../create-game/features/builder-features.service";
 
 /**
  * Colours the game's own names inside a formula field (an input can't colour part of its text): a see-through
@@ -61,6 +63,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
   private uses = inject(NameUsesService);
   private missingNames = inject(MissingNameService);
   private complete = inject(FormulaCompleteService);
+  private handedOut = inject(HandedOutService);
   /** v0.53: the side panel's Map follows the formula field last written in */
   private followed = inject(FormulaFocusService);
   /** v0.51: the Formula words page (the list's foot, the pill on a language word) */
@@ -68,6 +71,7 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
   /** The language word at the caret the pill tells about, when it is on one and on no name of the game's */
   private aboutWord: FormulaWord | undefined;
   private read = inject(FormulaReadService);
+  private features = inject(BuilderFeaturesService);
   private shownRead = -1;
   private shownWords = -1;
   /** The last text whose reading came, and its parts (drawn for the letters not changed while the next one comes). */
@@ -397,7 +401,13 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
         if (found?.why) return this.showWhy(found.why);
         return this.closeMenu();
       }
-      this.offered = found;
+      // v0.63: a word whose feature is off is not offered (written out it works, and switches the feature on). The engine's
+      // words only: a function's input may be called "team" ("tables" comes as a value, and nothing of a game can have that name)
+      const later = (item: Completion) => ['word', 'list', 'function'].includes(item.kind) || item.text === 'tables'
+        ? this.features.wordLeftOut(item.text) : undefined;
+      this.offered = {...found, items: found.items.filter(item => !later(item))};
+      if (!this.offered.items.length) return this.closeMenu();
+      this.moreInFeatures = this.offered.items.length < found.items.length;
       this.picked = 0;
       this.showMenu();
       this.offer(); // v0.50: the name being typed is not "missing" while the list can finish it
@@ -445,7 +455,8 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
       }
       row.addEventListener('click', () => this.take(item));
       return row;
-    }), this.menuFoot(offered.items[this.picked]));
+    }), ...this.moreInFeatures ? [this.footButton('More in Features', () => this.features.showList(this.input), 'features.more-in-features')] : [],
+      ...this.handedOut.has('bar.words') ? [this.menuFoot(offered.items[this.picked])] : []);
     this.menu.querySelector('.picked')?.scrollIntoView({block: 'nearest'});
     this.placeMenu();
     // v0.50: the field's own tooltip (its hint) would lie over the list on a phone: hidden while the list is open
@@ -504,14 +515,22 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
   private menuFoot(item: Completion | undefined): HTMLElement {
     const from = this.offered?.from ?? 0;
     const word = item && ['function', 'list', 'word', 'value'].includes(item.kind) ? this.aboutAt(item.text, from) : undefined;
+    return this.footButton(word ? `More about ${word.word} in Formula words` : 'All formula words', () =>
+      this.formulaWords.open(word ? {word: word.word, of: word.group} : {}, {input: this.input, caret: this.input.selectionStart ?? this.input.value.length}));
+  }
+
+  /** v0.63: words were left out of the list, because their feature is off: a quiet line says where they are. */
+  private moreInFeatures = false;
+
+  private footButton(text: string, press: () => void, guide = 'formulas/every-word-in-one-list'): HTMLElement {
     const foot = document.createElement('button');
     foot.type = 'button';
     foot.className = 'formula-complete-foot';
-    foot.textContent = word ? `More about ${word.word} in Formula words` : 'All formula words';
+    foot.textContent = text;
+    foot.dataset['guide'] = guide;
     foot.addEventListener('click', () => {
       this.closeMenu();
-      this.zone.run(() => this.formulaWords.open(word ? {word: word.word, of: word.group} : {},
-        {input: this.input, caret: this.input.selectionStart ?? this.input.value.length}));
+      this.zone.run(press);
     });
     return foot;
   }
@@ -567,6 +586,8 @@ export class FormulaInkDirective implements AfterViewInit, DoCheck, OnDestroy {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       this.picked = (this.picked + (event.key === 'ArrowDown' ? 1 : count - 1)) % count;
       this.showMenu();
+    } else if (event.key === 'Tab' && this.picked === 0 && this.input.value.trim() === '') {
+      return false; // v0.63: nothing typed and nothing chosen: Tab goes on to the next box
     } else if ((event.key === 'Tab' && !event.shiftKey) || (event.key === 'Enter' && !event.altKey)) {
       this.take(offered.items[this.picked]);
     } else if (event.key === 'Escape') {

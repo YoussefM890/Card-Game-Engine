@@ -16,8 +16,11 @@ export interface GameCheck {
   message: string;
   /** v0.49: where it is (a JSON pointer of the thing or the field, "/rules/2/actions/0/parameters/1/value"). */
   at?: string | null;
-  /** v0.49: "approve" on a "made for you" warning (only the person can approve it: never sent to the AI). */
-  fix?: 'approve' | null;
+  /**
+   * v0.49: "approve" on a "made for you" warning (only the person can approve it: never sent to the AI). v0.63: "shuffle" on a
+   * deck nobody shuffles: the Deck page makes the rule (edit-deck/not-shuffled.component.ts).
+   */
+  fix?: 'approve' | 'shuffle' | null;
   /** v0.53: one of the checker's suspicions (a loop that may not end...): the person may mark it as safe. */
   markable?: boolean;
   /** v0.53: marked as safe in the game: shown apart and not counted. */
@@ -27,7 +30,7 @@ export interface GameCheck {
 /** v0.49: the checks the AI may be told about: one the person fixes (a "made for you" warning) is for them only. */
 export function checksForAi<T extends { fix?: string | null, safe?: boolean }>(checks: T[]): T[] {
   // v0.53: nor one the person marked as safe
-  return checks.filter(check => !check.fix && !check.safe);
+  return checks.filter(check => check.fix !== 'approve' && !check.safe);
 }
 
 /** Mirrors the backend CardValuesResult (POST api/check/card-values). */

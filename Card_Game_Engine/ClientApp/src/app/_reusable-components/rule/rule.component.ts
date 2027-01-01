@@ -16,6 +16,7 @@ import {TriggerService} from '../trigger/namespace/trigger.service';
 import {RuleItemsComponent} from './rule-items.component';
 import {innerRulesOf, renameRowUses, stepsOf, turnOtherwiseOff} from './namespace/rule-items';
 import {EachRowComponent} from '../each-row/each-row.component';
+import {BuilderFeaturesService} from '../../create-game/features/builder-features.service';
 import {Trigger} from '../trigger/namespace/classes/trigger';
 import {cellLabelsOf, renderSentence} from '../_namespace/sentence';
 import {SignalRService} from '../../shared/services/signalr.service';
@@ -49,6 +50,7 @@ export class RuleComponent implements OnInit, OnDestroy, AfterViewInit {
   }
   private fb = inject(FormBuilder);
   dragDropService = inject(RuleDragDropService);
+  readonly features = inject(BuilderFeaturesService);
   private cdr = inject(ChangeDetectorRef);
   private triggerService = inject(TriggerService);
   private signalr = inject(SignalRService);

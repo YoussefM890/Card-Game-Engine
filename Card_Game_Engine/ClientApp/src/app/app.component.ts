@@ -19,16 +19,23 @@ import {ThemeService} from "./shared/services/theme.service";
 import {OwnerService} from "./shared/services/owner.service";
 import {InstallService} from "./shared/services/install.service";
 import {VisitService} from "./shared/services/visit.service";
+import {SamsRoomService} from "./tutorial/sams-room.service";
+import {TutorialComponent} from "./tutorial/tutorial.component";
+import {GuideMenuComponent} from "./guide/guide-menu.component";
+import {GuidePanelComponent} from "./guide/guide-panel.component";
+import {GuideService} from "./guide/guide.service";
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ReactiveFormsModule, CardZoomComponent, OwnerMessageComponent],
+  imports: [RouterOutlet, ReactiveFormsModule, CardZoomComponent, OwnerMessageComponent, TutorialComponent, GuideMenuComponent, GuidePanelComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
 })
 export class AppComponent implements OnInit{
   private fb = inject(FormBuilder);
-  private signalRService = inject(SignalRService);
+  protected signalRService = inject(SignalRService);
+  protected guide = inject(GuideService);
+  protected samsRoom = inject(SamsRoomService);
   // Created with the app, so every page (the invite page too) starts in the player's own look
   private theme = inject(ThemeService);
   // Created with the app, not with the home page: the browser offers to install once, early, on whatever page

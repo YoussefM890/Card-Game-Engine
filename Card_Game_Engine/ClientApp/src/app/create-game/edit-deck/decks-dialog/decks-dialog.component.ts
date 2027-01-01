@@ -12,6 +12,7 @@ import {DecksService} from "../../../shared/services/decks.service";
 import {toGamePictures} from "../../namespace/classes/card-pictures";
 import {Deck, GameCards, addDeck, deckOf, deckSample, replaceDeck} from "../../namespace/classes/decks";
 import {VariableScopeEnum} from "../../namespace/classes/variable";
+import {WholeTextDirective} from "../../../shared/directives/whole-text.directive";
 
 /** What the Deck page gives the gallery. */
 export interface DecksDialogData {
@@ -49,7 +50,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
  */
 @Component({
   selector: 'app-decks-dialog',
-  imports: [FormsModule, MatDialogContent, MatButton, MatIcon, MatTooltip, CardComponent, DialogHeaderComponent,
+  imports: [WholeTextDirective, FormsModule, MatDialogContent, MatButton, MatIcon, MatTooltip, CardComponent, DialogHeaderComponent,
     NgTemplateOutlet],
   templateUrl: './decks-dialog.component.html',
   styleUrl: './decks-dialog.component.scss'

@@ -32,6 +32,7 @@ import {copyName} from '../namespace/classes/name-changes';
 import {blankTimer, NAME_CREATORS} from '../namespace/classes/name-creators';
 import {TimerSampleComponent} from './timer-sample.component';
 import {TimerStageComponent} from './timer-stage.component';
+import {WholeTextDirective} from '../../shared/directives/whole-text.directive';
 
 export interface EditTimersData {
   timers: TimerDefinition[];
@@ -67,7 +68,7 @@ const PLACES: { id: TimerPlace, name: string, about: string }[] = [
  */
 @Component({
   selector: 'app-edit-timers',
-  imports: [FormsModule, MatCheckbox, MatIcon, MatTooltip, DialogHeaderComponent, LookPickComponent, UsedInComponent, FormulaInkDirective, NameFormDirective,
+  imports: [WholeTextDirective, FormsModule, MatCheckbox, MatIcon, MatTooltip, DialogHeaderComponent, LookPickComponent, UsedInComponent, FormulaInkDirective, NameFormDirective,
     FigurePickComponent, TimerSampleComponent, TimerStageComponent, DecimalPipe],
   templateUrl: './edit-timers.component.html',
   styleUrl: './edit-timers.component.scss',

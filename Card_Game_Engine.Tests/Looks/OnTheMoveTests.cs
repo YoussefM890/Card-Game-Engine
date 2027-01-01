@@ -195,7 +195,7 @@ public class OnTheMoveTests
             @when(Go)
             def go():
                 "Red looks"
-                turn_cards(Blue_pass, visibility=only_the_mover{setting})
+                change_visibility(Blue_pass, visible_to=who_did_it{setting})
             """));
         Deal(room, 5, 1);
         room.AddUser(new User("watcher", false, "Watcher"));
@@ -218,7 +218,7 @@ public class OnTheMoveTests
             @when(Go)
             def go():
                 "Red looks"
-                turn_cards({at}, visibility=only_the_mover)
+                change_visibility({at}, visible_to=who_did_it)
             """));
         Deal(room, 3, 3);
         Deal(room, 5, 3);
@@ -237,7 +237,7 @@ public class OnTheMoveTests
             @when(Go)
             def go():
                 "Red looks"
-                turn_cards(Blue_pass, which=this != Blue_pass.top, visibility=only_the_mover)
+                change_visibility(Blue_pass, which=this != Blue_pass.top, visible_to=who_did_it)
             """));
         Deal(room, 5, 3);
         room.AddUser(new User("watcher", false, "Watcher"));
@@ -253,7 +253,7 @@ public class OnTheMoveTests
     [InlineData("True", "1")]
     public void Yes_and_no_are_read_however_they_are_written(string word, string value)
     {
-        var game = Game(Code($"@when(Go)\ndef go():\n    \"Looks\"\n    turn_cards(Middle, visibility=only_the_mover, others_notice={word})"));
+        var game = Game(Code($"@when(Go)\ndef go():\n    \"Looks\"\n    change_visibility(Middle, visible_to=who_did_it, others_notice={word})"));
         var set = game["rules"]![0]!["actions"]![0]!["parameters"]!.AsArray().SingleOrDefault(p => (int)p!["id"]! == (int)ActionParameterEnum.OthersNotice);
         Assert.Equal(value, (string?)set?["value"] ?? "1"); // (yes is what counts when nothing is said)
     }
@@ -261,7 +261,7 @@ public class OnTheMoveTests
     [Fact]
     public void A_choice_there_is_not_is_noticed()
     {
-        var game = Game(Code("@when(Go)\ndef go():\n    \"Looks\"\n    turn_cards(Middle, visibility=only_the_mover, others_notice=no)"));
+        var game = Game(Code("@when(Go)\ndef go():\n    \"Looks\"\n    change_visibility(Middle, visible_to=who_did_it, others_notice=no)"));
         var set = game["rules"]![0]!["actions"]![0]!["parameters"]!.AsArray().Single(p => (int)p!["id"]! == (int)ActionParameterEnum.OthersNotice)!;
         List<string> Said() => GameChecker.Check(game.Deserialize<global::CreateGame>(Json)!).Select(c => c.Message).Where(m => m.Contains("none of its choices")).ToList();
         Assert.Empty(Said());
@@ -510,7 +510,7 @@ public class OnTheMoveTests
             @when(Go)
             def go():
                 "The pile turns"
-                turn_cards(Stock, visibility=visible)
+                change_visibility(Stock, visible_to=everyone)
             """));
         Press(room);
         var told = room.GetTransferMotions("blue").Where(m => m.Kind == CardMotionKindEnum.Flip).ToList();
@@ -579,7 +579,7 @@ public class OnTheMoveTests
                     swap_cards(Red_hand, Blue_hand, count=2)
                 for seat in at_the_same_time(Seats.where(lambda seat: seat.Player == Red)):
                     move_cards(seat.Hand, seat.next.Pass)
-                turn_cards(Middle, visibility=only_the_mover, others_notice=no)
+                change_visibility(Middle, visible_to=who_did_it, others_notice=no)
             """, Follow);
         var game = Game(code);
         var actions = game["rules"]![0]!["actions"]!.AsArray();

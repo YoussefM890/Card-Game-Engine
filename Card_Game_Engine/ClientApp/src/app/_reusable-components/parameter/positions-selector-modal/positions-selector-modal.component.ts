@@ -19,6 +19,7 @@ import {SignalRService} from "../../../shared/services/signalr.service";
   styleUrl: './positions-selector-modal.component.scss'
 })
 export class PositionsSelectorModalComponent implements OnInit, OnDestroy {
+  /** `single`: one cell, and the board closes with it; else it stays until Done (or a click beside it). */
   data = inject(MAT_DIALOG_DATA);
   dialogRef = inject<MatDialogRef<PositionsSelectorModalComponent>>(MatDialogRef);
   private service = inject(SignalRService);
@@ -27,6 +28,8 @@ export class PositionsSelectorModalComponent implements OnInit, OnDestroy {
   height: number
   gridStyles: object = {}
   selectedCells: Set<number> = new Set()
+  /** The same for the cells themselves: pressed in or not. */
+  chosen: ReadonlySet<number> = new Set()
   itemStyles: Record<number, CssStyle[]> = {}
   /** The board as the Board page shows it: labels, merged cells, squares not used, where the deck starts. */
   labels: Record<number, string> = {}
@@ -49,7 +52,7 @@ export class PositionsSelectorModalComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    this.gridStyles = generateGridDimensionsFromHeight(this.width, this.height, 0.8)
+    this.gridStyles = generateGridDimensionsFromHeight(this.width, this.height, this.data.single ? 0.8 : 0.72) // (room for Done)
     this.selectedCells = this.data.positions
     this.selectedCells.forEach(index => this.addStyle(index))
   }
@@ -77,7 +80,12 @@ export class PositionsSelectorModalComponent implements OnInit, OnDestroy {
     }
   }
 
+  protected done() {
+    this.dialogRef.close(setToCsv(this.selectedCells));
+  }
+
   addStyle(index: number) {
+    this.chosen = new Set([...this.chosen, index])
     this.itemStyles = {
       ...this.itemStyles, [index]: [
         new CssStyle(CssStyleEnum.BackgroundColor, ColorEnum.Blue),
@@ -87,6 +95,7 @@ export class PositionsSelectorModalComponent implements OnInit, OnDestroy {
   }
 
   removeStyle(index: number) {
+    this.chosen = new Set([...this.chosen].filter(cell => cell !== index))
     const {[index]: _, ...rest} = this.itemStyles
     this.itemStyles = rest
   }

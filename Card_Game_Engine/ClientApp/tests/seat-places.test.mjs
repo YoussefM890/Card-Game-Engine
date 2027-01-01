@@ -122,6 +122,12 @@ test('a corner: the seat stands in it, on the side its player looks from', () =>
   assert.deepEqual(sides(seated(board)), {1: 'right', 2: 'left'});
 });
 
+test('two face to face stand in the middle of the table, also when both hands lie at one end of the board', () => {
+  for (const board of [drawn('..B', '...', '..A'), drawn('B..', '...', 'A..'), drawn('.B.', '...', '.A.')]) {
+    for (const [least, middle] of [[3, 2], [4, 3]]) assert.deepEqual(seated(board, least).seats.map(s => [s.id, s.side, s.column]), [[2, 'top', middle], [1, 'bottom', middle]]);
+  }
+});
+
 test('a hand of one cell per card is one hand; cells of a player in several places count together', () => {
   assert.deepEqual(sides(seated(drawn('.CCC.', 'B...D', 'B.c.D', 'B...D', '.AAA.'))), {1: 'bottom', 2: 'left', 3: 'top', 4: 'right'});
   assert.deepEqual(seated(drawn('.....', '.B.B.', '.....', '.A.A.', '.....')).seats.map(s => [s.id, s.side, s.column]), [[2, 'top', 2], [1, 'bottom', 2]]);

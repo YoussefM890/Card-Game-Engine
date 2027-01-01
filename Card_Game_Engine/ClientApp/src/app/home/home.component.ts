@@ -24,6 +24,7 @@ import {GameThumbComponent} from "../shared/components/game-thumb/game-thumb.com
 import {SendNoteService} from "../shared/components/send-note/send-note.service";
 import {GAME_IS_SAVED} from "../shared/keep-words";
 import {LibraryStateComponent} from "../shared/components/library-state/library-state.component";
+import {LearnWithSamComponent} from "../tutorial/learn-with-sam.component";
 import {findInLibrary, findInSaved, GameFilter, listsShown, playerChoices, searchWords} from "../shared/functions/game-search";
 
 /**
@@ -52,6 +53,7 @@ import {findInLibrary, findInSaved, GameFilter, listsShown, playerChoices, searc
     NgTemplateOutlet,
     GameThumbComponent,
     LibraryStateComponent,
+    LearnWithSamComponent,
     RouterLink,
   ],
   templateUrl: './home.component.html',

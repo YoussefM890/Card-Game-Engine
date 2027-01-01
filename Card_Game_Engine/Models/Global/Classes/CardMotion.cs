@@ -9,14 +9,14 @@ public enum CardMotionKindEnum
     Pause = 2,
 
     /// <summary>
-    /// Turn Cards (v0.38): the card at place Index of cell From turns over where it lies. Sent only to viewers
+    /// Change Visibility (v0.38): the card at place Index of cell From turns over where it lies. Sent only to viewers
     /// whose view of it changes; FaceUp says how they see it afterwards and Card is its face (they see it now, or
     /// they saw it until now).
     /// </summary>
     Flip = 3,
 
     /// <summary>
-    /// v0.56: somebody else looked at the card at place Index of cell From (Turn Cards, Others notice). Sent only to those
+    /// v0.56: somebody else looked at the card at place Index of cell From (Change Visibility, Others notice). Sent only to those
     /// who see its face neither before nor after, so they see that it was looked at, never what it is. Without Index: at some
     /// of the cell's cards (which ones would tell what they are, or they lie under a pile's top card).
     /// </summary>

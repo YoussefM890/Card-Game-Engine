@@ -586,7 +586,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   color: var(--warning);
 }
 
-// A dialog that takes the whole window (the Guide): no rounded corners at the screen's edges
+// A dialog that takes the whole window (the formula words): no rounded corners at the screen's edges
 .full-screen-dialog .mat-mdc-dialog-container {
   --mat-dialog-container-shape: 0;
   border-radius: 0 !important;
@@ -612,6 +612,17 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   }
 }
 
+// v0.63: the guide beside the page (guide-panel.component): what stands under the top bar ends where the guide begins, and
+// dialogs open in the middle of what is left.
+:root {
+  --guide-width: clamp(360px, 31vw, 500px);
+}
+
+html.guide-beside {
+  .builder-body, .play-body, app-games-note { margin-right: var(--guide-width); }
+  .cdk-global-overlay-wrapper { width: calc(100% - var(--guide-width)) !important; }
+}
+
 /* v0.48: the place a jump went to ("used in", go to definition) lights up for a moment */
 .place-flash {
   animation: place-flash 2.6s ease-out;
@@ -625,6 +636,17 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 
 @media (prefers-reduced-motion: reduce) {
   .place-flash { animation: none; outline: 3px solid var(--mat-sys-primary, #6a5acd); }
+}
+
+/* v0.63: what few games need on a page of the builder, folded away at its end ("More") */
+.page-more {
+  margin: 20px 0 8px;
+
+  > summary { width: fit-content; padding: 6px 2px; color: var(--text-muted); font-weight: 600; cursor: pointer; }
+  > summary:hover { color: var(--text); }
+  > mat-checkbox { display: block; max-width: 720px; }
+  small { display: block; margin-top: 2px; color: var(--text-muted); font-size: 13px; line-height: 1.45; }
+  @media (pointer: coarse) { > summary { padding: 12px 2px; } }
 }
 
 /* "Used in" lists can be long: the menu scrolls, and its lines wrap on a phone */

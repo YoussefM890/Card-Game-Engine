@@ -22,15 +22,35 @@ import {MatIcon} from "@angular/material/icon";
 import {MatInput} from "@angular/material/input";
 import {MatOption} from "@angular/material/autocomplete";
 import {MatSelect} from "@angular/material/select";
+import {MatCheckbox} from "@angular/material/checkbox";
 import {perspectiveOptions} from "../namespace/constants/perspective-options";
 import {DialogHeaderComponent} from "../../_reusable-components/dialog-header/dialog-header.component";
 import {UsedInComponent} from "../../shared/components/used-in/used-in.component";
+import {HandedOutService} from "../../shared/places/handed-out.service";
 import {NameUsesService} from "../../shared/services/name-uses.service";
+import {Player} from "../namespace/classes/player";
+import {Team} from "../namespace/classes/team";
+import {WholeTextDirective} from "../../shared/directives/whole-text.directive";
+
+export interface EditPlayersData {
+  players: Player[];
+  teams: Team[];
+  /** The Teams feature is on: the teams and the Team column show. */
+  teamsEnabled: boolean;
+  settings: PlayerSettings;
+}
+
+/** v0.58, under "More" (v0.63, before on Features): what players may do besides playing. */
+export interface PlayerSettings {
+  /** Players may take back their last move or button press (the host may take back anyone's). */
+  allowUndo: boolean;
+  playersChooseSeats: boolean;
+}
 
 @Component({
   selector: 'app-edit-players',
   imports: [
-    UsedInComponent,
+    WholeTextDirective, UsedInComponent,
     FormsModule,
     MatButton,
     MatCell,
@@ -43,6 +63,7 @@ import {NameUsesService} from "../../shared/services/name-uses.service";
     MatIcon,
     MatIconButton,
     MatInput,
+    MatCheckbox,
     MatLabel,
     MatOption,
     MatRow,
@@ -57,15 +78,20 @@ import {NameUsesService} from "../../shared/services/name-uses.service";
   styleUrl: './edit-players.component.scss'
 })
 export class EditPlayersComponent {
-  data = inject(MAT_DIALOG_DATA);
+  data = inject<EditPlayersData>(MAT_DIALOG_DATA);
   private fb = inject(FormBuilder);
   private uses = inject(NameUsesService);
+  private handedOut = inject(HandedOutService);
   private dialogRef = inject<MatDialogRef<AddEditManualTriggerComponent>>(MatDialogRef);
 
   form: FormGroup;
   displayedColumns: string[] = ['role', 'description', 'side', 'delete'];
-  /** Teams module on: show the teams editor and the Team column. */
+  /** The Teams feature is on: show the teams editor and the Team column. */
   teamsEnabled = false;
+  /** (The page's host sees by this name that something here is not applied yet.) */
+  readonly settings: PlayerSettings = {...this.data.settings};
+  /** What is ticked shows without opening "More". */
+  readonly moreOpen = this.settings.allowUndo || this.settings.playersChooseSeats;
   dataSource = []
   perspectiveOptions = perspectiveOptions;
   usedIds: number[] = [];
@@ -145,14 +171,21 @@ export class EditPlayersComponent {
     this.dataSource = [...this.playersArray.controls];
   }
 
+  /** v0.63: the game with the players and teams as they stand here, not applied yet (see DraftPage). */
+  draftGame(game: any) {
+    game.players = this.playersArray.value;
+    game.teams = this.teamsArray.value;
+  }
+
   onSubmit() {
     if (!validateForm(this.form)) {
       return;
     }
-    this.dialogRef.close({players: this.playersArray.value, teams: this.teamsArray.value});
+    this.dialogRef.close({players: this.playersArray.value, teams: this.teamsArray.value, settings: {...this.settings}});
   }
 
   private getDefaultPerspective(): PerspectiveEnum {
+    if (!this.handedOut.has('players.perspective')) return PerspectiveEnum.Bottom; // (nobody could see that it is another)
     const balance = this.playersArray.controls.reduce((acc, control) => {
       const value = control.get('perspective')?.value;
       if (value === PerspectiveEnum.Bottom) return acc + 1;

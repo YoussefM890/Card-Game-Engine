@@ -54,19 +54,6 @@ h4 {
   color: var(--text-muted);
 }
 
-// (as the headings of the choices above it: appearance-picker)
-.big-card {
-  margin: 22px 0 4px;
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-
-  ~ .hint {
-    margin: 2px 0 0;
-  }
-}
-
 .hint {
   margin: 0 0 12px;
   color: var(--text-muted);
@@ -96,7 +83,8 @@ h4 {
 }
 
 .preview {
-  flex: 1 1 300px;
+  flex: 1 1 340px;
+  min-width: 0;
   max-width: 420px;
 
   .hint {

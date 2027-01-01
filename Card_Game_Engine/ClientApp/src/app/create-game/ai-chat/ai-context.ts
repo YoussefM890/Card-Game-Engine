@@ -37,6 +37,19 @@ export function holdsGame(text: string): boolean {
     /```(?:json)?\s*\n\s*\{[\s\S]*?"(?:rules|players|startingDeck|changes|variantName)"\s*:/.test(text);
 }
 
+/**
+ * v0.63: an answer that broke off. What the AI was writing for the app just then (a game, a question without its end) is nothing to
+ * read; blocks of words stay as far as they are.
+ */
+export function withoutOpenBlock(text: string): string {
+  const fences = [...text.matchAll(/```/g)];
+  if (fences.length % 2 === 0) return text;
+  const at = fences[fences.length - 1].index!;
+  const open = text.slice(at);
+  const isRead = /^```(?:say|about|play|settled|check|notes|brief|plan|commands)\b/.test(open) || /^```questions\b[\s\S]*?"question"\s*:\s*"(?:[^"\\]|\\.)*"/.test(open);
+  return isRead ? text : text.slice(0, at).trimEnd();
+}
+
 /** The app runs on the maker's own computer, not on a hosted address. */
 const ON_THIS_COMPUTER = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 

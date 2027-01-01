@@ -20,14 +20,16 @@ import {SignalRService} from "../shared/services/signalr.service";
       <div class="join-card">
         <mat-icon class="logo">style</mat-icon>
         @if (service.roomNotFound(); as problem) {
-          <h1>{{ closed(problem) ? 'This room has closed' : "Could not join this room" }}</h1>
-          <p class="muted">{{ closed(problem) ? 'Ask the host for a new invite link.' : problem }}</p>
+          <h1>{{ titles[problem.why] }}</h1>
+          <p class="muted">{{ problem.why === 'closed' ? 'Ask the host for a new invite link.' : problem.say }}</p>
           <button (click)="home()" class="wide" color="accent" mat-raised-button>
             <mat-icon>home</mat-icon>
             See the games
           </button>
-          <button (click)="join()" class="wide" mat-stroked-button>Try again</button>
-          @if (notes.offered()) { <button (click)="notes.open()" class="wide" mat-button>Send a note about it</button> }
+          @if (problem.why !== 'practice') {
+            <button (click)="join()" class="wide" mat-stroked-button>Try again</button>
+            @if (notes.offered()) { <button (click)="notes.open()" class="wide" mat-button>Send a note about it</button> }
+          }
         } @else {
         <h1>You're invited to a card game</h1>
         @if (joining()) {
@@ -69,6 +71,9 @@ export class JoinComponent implements OnInit {
   readonly service = inject(SignalRService);
   readonly notes = inject(SendNoteService);
 
+  /** Why nobody comes in: the room is gone, it is full, or (v0.63) somebody practises there. */
+  readonly titles = {closed: 'This room has closed', full: 'Could not join this room', practice: 'Your friend is still practising'};
+
   name = this.service.playerName;
   joining = signal(false);
   private roomId = '';
@@ -85,11 +90,6 @@ export class JoinComponent implements OnInit {
     }
     this.service.roomNotFound.set(null);
     if (this.name.trim()) this.join();
-  }
-
-  /** The room is gone (as opposed to full). */
-  closed(message: string): boolean {
-    return /exist/i.test(message);
   }
 
   home() {

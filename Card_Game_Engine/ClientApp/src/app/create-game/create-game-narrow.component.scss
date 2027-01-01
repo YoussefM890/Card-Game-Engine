@@ -237,6 +237,13 @@
   }
 }
 
+// v0.63: a phone upright with the side panel open over the page (rules-board): every line can be scrolled clear of it
+@media (max-width: 600px) {
+  .rules-layout:has(> app-rules-board:not(.folded)) {
+    padding-bottom: 36vh;
+  }
+}
+
 // ---------- a phone on its side: the menu is a rail of icons down the left ----------
 @media (max-height: 500px) and (orientation: landscape) {
   .builder-body {
@@ -287,6 +294,25 @@
     --pad-x: 16px;
     --pad-b: 24px;
     padding: 12px var(--pad-x) var(--pad-b);
+  }
+
+  // v0.63: the lines of Move permissions stand beside the open panel (rules-board: half the screen), not under it
+  .page:has(app-rules-board[data-beside="permissions"]:not(.folded)) {
+    margin-right: 50vw;
+
+    // (one row while there is nothing to apply: the lines need the height)
+    .apply-bar {
+      gap: 4px;
+    }
+
+    .apply-note:not(.shown) {
+      position: absolute;
+      opacity: 0;
+    }
+
+    .apply-bar button {
+      padding-inline: 12px;
+    }
   }
 
   .page-header {

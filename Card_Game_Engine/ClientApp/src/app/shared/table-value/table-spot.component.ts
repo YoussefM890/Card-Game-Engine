@@ -1,4 +1,5 @@
 import {Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal} from '@angular/core';
+import {betweenCells} from './between-cells';
 
 /** The smallest a thing on the table is worth drawing in, and the room in the middle of a table (px). */
 const LEAST = 30, MIDDLE = {w: 0.34, h: 0.3, most: 150};
@@ -83,9 +84,12 @@ export class TableSpotComponent {
     // (in the middle of its cell, but never over the board's edge)
     const inside = (middle: number, start: number, room: number, size: number) =>
       size >= room ? start + room / 2 : Math.min(Math.max(middle, start + size / 2), start + room - size / 2);
+    const x = inside(box.left + box.width / 2, board.left, board.width, offsetWidth), middle = box.top + box.height / 2;
+    const beside = cell !== null ? [] : [...all.querySelectorAll('.grid-item[data-cell-id]')].map(it => it.getBoundingClientRect())
+      .filter(it => it.width && it.height && it.right > x - offsetWidth / 2 && it.left < x + offsetWidth / 2);
     const at = {
-      x: inside(box.left + box.width / 2, board.left, board.width, offsetWidth) - from.left,
-      y: inside(this.stands() === 'foot' ? box.bottom - offsetHeight / 2 - box.height * FOOT : box.top + box.height / 2, board.top, board.height, offsetHeight) - from.top,
+      x: x - from.left,
+      y: inside(this.stands() === 'foot' ? box.bottom - offsetHeight / 2 - box.height * FOOT : betweenCells(middle, offsetHeight, beside), board.top, board.height, offsetHeight) - from.top,
     };
     const room = cell === null ? {w: Math.min(box.width * MIDDLE.w, MIDDLE.most), h: Math.min(box.height * MIDDLE.h, MIDDLE.most)} : {w: box.width * 0.9, h: box.height * 0.9};
     const was = this.at(), had = this.room(), whole = this.board();

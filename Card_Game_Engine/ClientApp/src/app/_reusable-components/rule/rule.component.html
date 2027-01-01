@@ -90,7 +90,7 @@
       <app-rule-items #doList [items]="actions" [place]="place()"></app-rule-items>
     </div>
 
-    <div aria-label="Add a step" class="add-steps" role="group">
+    <div aria-label="Add a step" class="add-steps" data-focus="add-steps" role="group">
       <button (click)="addTrigger()" class="add-step-btn cat-trigger" type="button">
         <mat-icon>add</mat-icon>
         {{ inner() ? 'Condition' : 'When' }}
@@ -104,16 +104,18 @@
         <mat-icon>add</mat-icon>
         If (inner rule)
       </button>
-      <button (click)="doList.add('block')" class="add-step-btn cat-block" type="button"
-              matTooltip="Steps written once, run for every row of a table (only the rows where a condition holds)">
-        <mat-icon>add</mat-icon>
-        For each row
-      </button>
-      <button (click)="doList.add('together')" class="add-step-btn cat-block" type="button"
-              matTooltip="Steps that play together on the table, such as two players passing a card to each other">
-        <mat-icon>add</mat-icon>
-        At the same time
-      </button>
+      @if (features.isOn('repeat')) {
+        <button (click)="doList.add('block')" class="add-step-btn cat-block" type="button"
+                matTooltip="Steps written once, run for every row of a table (only the rows where a condition holds)">
+          <mat-icon>add</mat-icon>
+          For each row
+        </button>
+        <button (click)="doList.add('together')" class="add-step-btn cat-block" type="button"
+                matTooltip="Steps that play together on the table, such as two players passing a card to each other">
+          <mat-icon>add</mat-icon>
+          At the same time
+        </button>
+      }
     </div>
   </div>
   }

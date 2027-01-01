@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Card_Game_Engine.Models.Ai;
@@ -60,6 +61,9 @@ public sealed partial class SavedChats
         return _stats.Change(d => d.DeleteChat(chat));
     }
 
+    /// <summary>Whether something of this chat may be kept now.</summary>
+    public bool Keeps(long chat) => _switches.Saving != null && !IsRefused(chat);
+
     private bool IsRefused(long chat)
     {
         lock (_refused) return _refused.Contains(chat);
@@ -92,6 +96,8 @@ public sealed partial class SavedChats
         private AiUsage _usage;
         private AnswerEndEnum? _end;
         private string? _error;
+        private bool _done;
+        private long? _mark;
 
         internal SavedAnswer(SavedChats chats, AiChatRequest request, AiChatPart chat, IAiProvider? provider, object saving)
         {
@@ -113,20 +119,26 @@ public sealed partial class SavedChats
         public void Stopped() => _end = AnswerEndEnum.Stopped;
         public void Failed(string error) => (_end, _error) = (AnswerEndEnum.Failed, error);
 
-        public void Dispose()
+        public void Dispose() => Keep();
+
+        /// <summary>Saves it, once. The number the page may name it by from now on (null: it isn't saved).</summary>
+        public long? Keep()
         {
+            if (_done) return _mark;
+            _done = true;
             if (_end is not { } end) (end, _error) = (AnswerEndEnum.Failed, "The server broke off.");
             // (switched off meanwhile, even if it is on again by now: this chat ends here)
             if (!ReferenceEquals(_chats._switches.Saving, _saving)) _chats.Refuse(_chat.Id);
-            if (_chats.IsRefused(_chat.Id)) return;
+            if (_chats.IsRefused(_chat.Id)) return null;
             var reply = Kept(_reply.ToString(), LongestReply);
             var said = string.IsNullOrWhiteSpace(_chat.Said) ? null : Kept(_chat.Said.Trim(), LongestSaid);
             var sent = Kept(_request.Messages.LastOrDefault(m => m.Role == "user")?.Content ?? "", LongestSent);
             var phase = Phases.Contains(_request.Phase) ? _request.Phase : "?";
+            var mark = Math.Max(1, BitConverter.ToInt64(RandomNumberGenerator.GetBytes(8)) & HighestId);
             var row = new AnswerRow(0, _chat.Id, _at, Math.Round(Stopwatch.GetElapsedTime(_started).TotalSeconds, 1), phase, AppProblems.Cut(_request.Provider, 40), _payer, _usage, end,
-                phase is "gathering" or "confirming" or "greeting" or "generating" && Game().IsMatch(reply), _error == null ? null : AppProblems.Cut(AppProblems.Clean(_error, null), AppProblems.LongestText),
-                said, sent.Length == 0 || sent == said ? null : SqliteFile.Pack(sent), reply.Length == 0 ? null : SqliteFile.Pack(reply));
-            _chats._stats.LaterBig(d => d.Add(row), (row.Sent?.Length ?? 0) + (row.Reply?.Length ?? 0) + 2 * (row.Said?.Length ?? 0) + 500);
+                end == AnswerEndEnum.Whole && phase is "gathering" or "confirming" or "greeting" or "generating" && Game().IsMatch(reply), _error == null ? null : AppProblems.Cut(AppProblems.Clean(_error, null), AppProblems.LongestText),
+                said, sent.Length == 0 || sent == said ? null : SqliteFile.Pack(sent), reply.Length == 0 ? null : SqliteFile.Pack(reply), mark);
+            return _chats._stats.LaterBig(d => d.Add(row), (row.Sent?.Length ?? 0) + (row.Reply?.Length ?? 0) + 2 * (row.Said?.Length ?? 0) + 500) ? _mark = mark : null;
         }
 
         private string Kept(string text, int most) => AppProblems.Cut(AppProblems.WithoutKeys(text, _request.ApiKey), most);

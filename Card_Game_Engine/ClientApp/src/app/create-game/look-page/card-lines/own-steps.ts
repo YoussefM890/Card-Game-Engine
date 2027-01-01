@@ -11,7 +11,7 @@ export interface OwnPlace {
 /** The line of Animations & sounds a step's cards belong to, by the step's action (a step that deals: card.move too). */
 export const LINE_OF_STEP: Partial<Record<number, string>> = {
   [ActionEnum.MoveCard]: 'card.move', [ActionEnum.SwapCards]: 'card.swap', [ActionEnum.ShuffleDeck]: 'card.shuffle',
-  [ActionEnum.TurnCards]: 'card.turn', [ActionEnum.SortCards]: 'card.sort',
+  [ActionEnum.ChangeVisibility]: 'card.turn', [ActionEnum.SortCards]: 'card.sort',
 };
 const {CardAnimation, Leaves, Travels, Lands, Sound} = ActionParameterEnum;
 const LOOKS: unknown[] = [CardAnimation, Leaves, Travels, Lands];

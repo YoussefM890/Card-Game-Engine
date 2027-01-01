@@ -1,0 +1,71 @@
+<aside #panel (keydown.escape)="onEscape($event)" [class.wide]="wide()" aria-label="Guide" class="guide" popover="manual">
+  <header>
+    <button (click)="toggleContents()" [attr.aria-pressed]="showsContents()" [class.on]="showsContents()" aria-label="Contents" class="tool"
+            matTooltip="Contents" type="button">
+      <mat-icon>toc</mat-icon>
+    </button>
+    @if (guide.canGoBack()) {
+      <button (click)="guide.back()" aria-label="Back to what you read before" class="tool" matTooltip="Back" type="button">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+    }
+    <label class="search">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      <input #search (input)="asked.set(search.value)" (keydown.enter)="firstHit()" [value]="asked()" aria-label="Search the guide" autocomplete="off"
+             placeholder="Search the guide" type="text">
+      @if (asked()) {
+        <button (click)="asked.set(''); search.focus()" aria-label="Clear the search" class="clear" type="button"><mat-icon>close</mat-icon></button>
+      }
+    </label>
+    <button (click)="wide.set(!wide())" [attr.aria-label]="wide() ? 'Beside the page' : 'As wide as the screen'" [attr.aria-pressed]="wide()" class="tool widen"
+            [matTooltip]="wide() ? 'Beside the page' : 'As wide as the screen'" type="button">
+      <mat-icon>{{ wide() ? 'close_fullscreen' : 'open_in_full' }}</mat-icon>
+    </button>
+    <button (click)="guide.close()" aria-label="Close the guide" class="tool" matTooltip="Close" type="button">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  @if (guide.failed()) {
+    <div class="note" role="alert">
+      <p>The guide couldn't be loaded. Is there a connection?</p>
+      <button (click)="retry()" type="button">Try again</button>
+    </div>
+  } @else if (!guide.guide()) {
+    <div class="note"><p>Loading…</p></div>
+  }
+
+  @if (searching()) {
+    <div class="results" role="list">
+      @for (hit of hits(); track hit.part.at) {
+        <button (click)="go(hit.part)" class="hit" role="listitem" type="button">
+          <b>{{ hit.name }}</b>
+          @if (hit.above) { <small>{{ hit.above }}</small> }
+          @if (hit.text.length) {
+            <span class="piece">@for (piece of hit.text; track $index) {@if (piece.on) {<mark>{{ piece.text }}</mark>} @else {{{ piece.text }}}}</span>
+          }
+        </button>
+      } @empty {
+        <p class="none">Nothing in the guide says all of these words. Try fewer or other words.</p>
+      }
+    </div>
+  } @else if (showsContents()) {
+    <nav aria-label="Contents of the guide" class="contents">
+      @for (part of contents(); track part.at) {
+        <button (click)="go(part)" [class]="'level-' + part.level" [class.now]="isReading(part)" type="button">{{ part.name }}</button>
+      }
+    </nav>
+  }
+
+  <div [hidden]="searching() || showsContents() || !guide.guide()" class="reading">
+    @if (path().length) {
+      <div aria-label="Where you are in the guide" class="path" role="navigation">
+        @for (part of path(); track part.at; let last = $last) {
+          <button (click)="go(part)" type="button">{{ part.name }}</button>
+          @if (!last) { <span aria-hidden="true">›</span> }
+        }
+      </div>
+    }
+    <div #text (scroll)="read()" [innerHTML]="html()" class="guide-text" tabindex="-1"></div>
+  </div>
+</aside>

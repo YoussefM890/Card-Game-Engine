@@ -25,22 +25,31 @@ public class RoomsService
     private readonly ConcurrentDictionary<string, Room> _rooms = new();
     private readonly ConcurrentDictionary<string, int> _connections = new(); // user id → open connections
     private readonly object _sync = new();
-    private readonly int _maxRooms;
+    private readonly int _maxRooms, _maxPractice;
 
     public RoomsService(IConfiguration config)
     {
         _maxRooms = config.GetValue("Rooms:Max", 30);
+        _maxPractice = config.GetValue("Rooms:MaxPractice", 60);
     }
 
-    public string CreateRoom(string userId, string? name)
+    /// <summary>A new room with this person as its host. They leave the one they are in, but only when there is a place for the new one.</summary>
+    /// <param name="practice">
+    /// v0.63: a room to practise in (<see cref="Room.Practice"/>): nobody else can join it. These have a limit of their own, so who
+    /// learns never takes a room from people who play.
+    /// </param>
+    public string CreateRoom(string userId, string? name, bool practice = false)
     {
         lock (_sync)
         {
-            if (_rooms.Count >= _maxRooms) throw new MaxRoomsReachedException(
-                "All rooms are in use right now. Try again in a few minutes.");
+            // (the one they are in, when it closes as they leave)
+            var mine = GetRoomByUserId(userId) is { } now && (now.GetUser(userId)!.IsRoomOwner || now.Users.Count == 1) ? now : null;
+            if (_rooms.Values.Count(room => room != mine && room.Practice == practice) >= (practice ? _maxPractice : _maxRooms))
+                throw new MaxRoomsReachedException("All rooms are in use right now. Try again in a few minutes.");
+            RemoveUserIfInRoom(userId);
 
             var roomId = Guid.NewGuid().ToString();
-            var room = new Room(roomId);
+            var room = new Room(roomId) { Practice = practice };
             room.AddUser(new User(userId, true, CleanName(name, 1)));
             _rooms[roomId] = room;
             Opened?.Invoke(room);
@@ -53,12 +62,27 @@ public class RoomsService
     {
         lock (_sync)
         {
-            if (!_rooms.TryGetValue(roomId, out var room)) throw new RoomDoesNotExistException(
-                "This room doesn't exist any more. Ask the host for a new invite.");
+            var room = RoomFor(roomId, userId);
             if (room.GetUser(userId) != null) return;
-            if (room.Users.Count >= MaxUsersPerRoom) throw new MaxUsersPerRoomException();
 
             room.AddUser(new User(userId, false, CleanName(name, room.Users.Count + 1)));
+        }
+    }
+
+    /// <summary>
+    /// The room, when this person is in it or may come in; else an exception says why not. (v0.63: asked before they leave the
+    /// room they are in, which would close when it is their own.)
+    /// </summary>
+    public Room RoomFor(string roomId, string userId)
+    {
+        lock (_sync)
+        {
+            if (!_rooms.TryGetValue(roomId, out var room)) throw new RoomDoesNotExistException(
+                "This room doesn't exist any more. Ask the host for a new invite.");
+            if (room.GetUser(userId) != null) return room;
+            if (room.Practice) throw new PracticeRoomException();
+            if (room.Users.Count >= MaxUsersPerRoom) throw new MaxUsersPerRoomException();
+            return room;
         }
     }
 
@@ -184,6 +208,12 @@ public class RoomsService
         lock (_sync) return (room.Users.Select(u => u.Id).ToArray(), room.Users.Count(u => u.DisconnectedAt == null));
     }
 
+    /// <summary>v0.63: whether this person is in the room and has a page open.</summary>
+    public bool IsHere(Room room, string userId)
+    {
+        lock (_sync) return room.GetUser(userId) is { DisconnectedAt: null };
+    }
+
     /// <summary>v0.62: what the people in this room are called.</summary>
     public string[] NamesIn(Room room)
     {
@@ -221,10 +251,13 @@ public class RoomsService
     }
 
     /// <summary>The name a person typed, trimmed and shortened; "Player N" when they gave none.</summary>
-    private static string CleanName(string? name, int number)
+    public static string CleanName(string? name, int number) => NameIn(name) ?? $"Player {number}";
+
+    /// <summary>... and null when they gave none.</summary>
+    public static string? NameIn(string? name)
     {
         var clean = new string((name ?? "").Where(c => !char.IsControl(c)).ToArray()).Trim();
         if (clean.Length > NameMaxLength) clean = clean[..NameMaxLength].TrimEnd();
-        return clean.Length > 0 ? clean : $"Player {number}";
+        return clean.Length > 0 ? clean : null;
     }
 }

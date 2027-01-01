@@ -2,10 +2,10 @@
   <app-nav [guard]="guardLeaving" [parentComponent]="'create-game'">
     <div class="builder-bar">
       <label class="visually-hidden" for="game-name">Game name</label>
-      <input [formControl]="nameControl" class="game-name" id="game-name" maxlength="60" placeholder="Untitled game">
+      <input appWholeText [formControl]="nameControl" class="game-name" data-place="builder.name" id="game-name" maxlength="60" placeholder="Untitled game">
       <button (click)="openSection('checks')" [class.bad]="hasCheckErrors" [class.ok]="checks && checkProblems === 0"
               [class.warn]="checkProblems > 0 && !hasCheckErrors" [attr.aria-label]="checkProblems > 0 ? checkSummary : 'Game checks'"
-              class="check-pill hide-mobile">
+              class="check-pill hide-mobile" data-place="builder.checks">
         <mat-icon>{{ checking ? 'hourglass_empty' : checkProblems === 0 ? 'check_circle' : hasCheckErrors ? 'error' : 'warning' }}</mat-icon>
         <span class="pill-text">
           @if (checking && !checks) {
@@ -27,33 +27,33 @@
         }
       </button>
       <span class="flex-spacer"></span>
-      <button (click)="toggleAi()" [class.active]="aiOpen" class="bar-btn">
+      <button (click)="toggleAi()" [class.active]="aiOpen" class="bar-btn" data-place="builder.ai">
         <mat-icon>auto_awesome</mat-icon>
         <span class="hide-mobile">Ask AI</span>
       </button>
-      <button (click)="openLibrary()" class="bar-btn" matTooltip="Load a ready-made game into this room">
+      <button (click)="openLibrary()" class="bar-btn" data-place="builder.library" matTooltip="Load a ready-made game into this room">
         <mat-icon>collections_bookmark</mat-icon>
         <span class="hide-mobile">Library</span>
       </button>
       @if (owner.signedIn()) {
-        <button (click)="addToLibrary()" aria-label="Put this game in the Library" class="bar-btn owner-only" matTooltip="Put this game in the Library: update one, or add it (only you see this)">
+        <button (click)="addToLibrary()" aria-label="Put this game in the Library" class="bar-btn owner-only" data-place="builder.to-library" matTooltip="Put this game in the Library: update one, or add it (only you see this)">
           <mat-icon>library_add</mat-icon>
         </button>
       }
-      <button (click)="onSubmit()" class="bar-btn primary" matTooltip="Send this game to the table and play it">
+      <button (click)="onSubmit()" class="bar-btn primary" data-place="builder.save" matTooltip="Send this game to the table and play it">
         <mat-icon>save</mat-icon>
         <span class="save-text"><span class="save-word">Save &amp; </span>play</span>
       </button>
     </div>
   </app-nav>
-  <app-games-note/>
+  @if (!signalrService.practice()) { <app-games-note/> }
 
   <div class="builder-body">
     <nav aria-label="Game sections" class="sections">
       @for (group of sectionGroups; track group.title) {
         <div class="group-title">{{ group.title }}</div>
         @for (link of group.links; track link.id) {
-          <button (click)="chooseSection(link.id)" [attr.aria-current]="section === link.id ? 'page' : null" [attr.aria-label]="link.label" [title]="link.label"
+          <button (click)="chooseSection(link.id)" [attr.data-place]="'menu:' + link.id" [attr.aria-current]="section === link.id ? 'page' : null" [attr.aria-label]="link.label" [title]="link.label"
                   [class.active]="section === link.id" class="section-link">
             <mat-icon>{{ link.icon }}</mat-icon>
             <span class="label">{{ link.label }}</span>
@@ -68,7 +68,7 @@
       }
       <span class="flex-spacer"></span>
       @for (link of bottomLinks; track link.id) {
-        <button (click)="chooseSection(link.id)" [attr.aria-current]="section === link.id ? 'page' : null" [attr.aria-label]="link.label" [title]="link.label"
+        <button (click)="chooseSection(link.id)" [attr.data-place]="'menu:' + link.id" [attr.aria-current]="section === link.id ? 'page' : null" [attr.aria-label]="link.label" [title]="link.label"
                 [class.active]="section === link.id" [class.warn-link]="link.id === 'checks' && checkProblems > 0"
                 class="section-link">
           <mat-icon>{{ link.icon }}</mat-icon>
@@ -85,16 +85,31 @@
       }
     </nav>
 
-    <main [class.with-ai]="aiOpen" class="page">
+    <main [attr.data-guide-page]="section" [class.with-ai]="aiOpen" cdkScrollable class="page">
       <!-- v0.43: which game is being edited: the game itself or one of its variants -->
       <app-variants-bar #variantsBar (followed)="onVariantShown(false)" (shown)="onVariantShown()" [form]="gameForm"></app-variants-bar>
+      <!-- v0.63: what was just switched on, and where it is on this page -->
+      <app-feature-note/>
       <header class="page-header">
-        <h1>{{ sectionTitle }}</h1>
+        <div class="page-name"><h1>{{ sectionTitle }}</h1><app-guide-button [part]="section"/></div>
         @switch (section) {
+          @case ('features') {
+            <p>A new game starts small. Switch on what your game needs; what it already uses is on by itself. You can change this at any time.</p>
+          }
+          @case ('goals') {
+            <p>What a bot should want in this game. It helps bots that think ahead.</p>
+          }
           @case ('rules') {
             <p>Each rule runs when its trigger happens, top to bottom. Drag a rule to reorder it.</p>
-            <button (click)="toggleRulesBoard()" [attr.aria-pressed]="showRulesBoard" [class.on]="showRulesBoard"
+            <button (click)="toggleRulesBoard()" [attr.aria-pressed]="showRulesBoard" [class.on]="showRulesBoard" data-place="rules.panel"
                     class="ghost-btn" matTooltip="A panel beside the rules: the board, your tables, and the Map of where each name leads from the box you write in">
+              <mat-icon>{{ showRulesBoard ? 'view_sidebar' : 'grid_off' }}</mat-icon>
+              Side panel: {{ showRulesBoard ? 'open' : 'closed' }}
+            </button>
+          }
+          @case ('permissions') {
+            <button (click)="toggleRulesBoard()" [attr.aria-pressed]="showRulesBoard" [class.on]="showRulesBoard" data-place="permissions.panel"
+                    class="ghost-btn" matTooltip="A panel beside the lines: the board, where the cells of a line light up, your tables, and the Map of where each name leads from the box you write in">
               <mat-icon>{{ showRulesBoard ? 'view_sidebar' : 'grid_off' }}</mat-icon>
               Side panel: {{ showRulesBoard ? 'open' : 'closed' }}
             </button>
@@ -136,6 +151,7 @@
           <form [formGroup]="gameForm" class="rules-page">
             <div #topLevelRuleDropList="cdkDropList"
                  (cdkDropListDropped)="onRuleDrop($event)"
+                 [cdkDropListAutoScrollStep]="10"
                  [cdkDropListConnectedTo]="getConnectedRuleLists()"
                  [cdkDropListData]="rules"
                  cdkDropList
@@ -150,11 +166,11 @@
                   <div class="rule-content">
                     <app-rule [ruleForm]="convertToFormGroup(ruleCtrl)" [place]="'/rules/' + i"></app-rule>
                     <div class="rule-action-buttons">
-                      <button (click)="duplicateRule(i)" aria-label="Duplicate rule" class="row-icon-btn" mat-icon-button
+                      <button (click)="duplicateRule(i)" [attr.data-place]="'rules.duplicate:' + i" aria-label="Duplicate rule" class="row-icon-btn" mat-icon-button
                               matTooltip="Duplicate rule">
                         <mat-icon>content_copy</mat-icon>
                       </button>
-                      <button (click)="removeRule(i)" aria-label="Delete rule" class="remove-btn row-icon-btn remove" mat-icon-button
+                      <button (click)="removeRule(i)" [attr.data-place]="'rules.delete:' + i" aria-label="Delete rule" class="remove-btn row-icon-btn remove" mat-icon-button
                               matTooltip="Delete rule">
                         <mat-icon>delete_outline</mat-icon>
                       </button>
@@ -166,35 +182,16 @@
               @if (rules.controls.length === 0) {
                 <div class="empty-hint">
                   <mat-icon>rule</mat-icon>
-                  <span>No rules yet. Add one, or ask the AI to make the game for you.</span>
+                  <span>No rules yet. Add one{{ handedOut.has('builder.ai') ? ', or ask the AI to make the game for you' : '' }}.</span>
                 </div>
               }
             </div>
-            <button (click)="addRule()" class="add-rule-btn add-pill" type="button">
+            <button (click)="addRule()" class="add-rule-btn add-pill" data-place="rules.add" type="button">
               <mat-icon>add</mat-icon>
               New rule
             </button>
           </form>
-          @if (showRulesBoard) {
-            <app-rules-board
-              (closed)="toggleRulesBoard()"
-              (openTables)="openSection('tables')"
-              (openMap)="openSection('map')"
-              [tables]="gameForm.value.tables ?? []"
-              [besideAi]="aiOpen"
-              [class.tucked]="variantsBar.panelOpen"
-              [cols]="widthControl.value"
-              [deckCell]="gameForm.get('startingPosition').value ?? 0"
-              [grid]="gameForm.get('grid').value"
-              [itemStyles]="itemStyles"
-              [labels]="cellLabels"
-              [merges]="cellMerges"
-              [rows]="heightControl.value"
-              [unusedCells]="unusedCellIds"
-              aria-label="The board"
-              role="complementary"
-            ></app-rules-board>
-          }
+          <ng-container [ngTemplateOutlet]="sidePanel"/>
           </div>
         }
 
@@ -206,7 +203,7 @@
 
         @case ('deck') {
           @if (deckData) {
-            <app-edit-deck (changed)="onDeckChanged($event)" [data]="deckData"
+            <app-edit-deck (changed)="onDeckChanged($event)" [checks]="checks" [data]="deckData" [game]="gameForm"
                            [problemsWith]="deckProblems" [shownBy]="shownOnCards"></app-edit-deck>
           }
         }
@@ -217,6 +214,14 @@
 
         @case ('look') {
           <app-look-page [form]="gameForm"></app-look-page>
+        }
+
+        @case ('features') {
+          <app-features-page/>
+        }
+
+        @case ('goals') {
+          <app-goals-page [form]="gameForm"/>
         }
 
         @case ('import') {
@@ -240,10 +245,15 @@
 
         @default {
           @if (sectionComponents[section] && sectionData) {
-            <div [class.whole-width]="section === 'tables'" class="section-page">
-              <app-section-host #sectionHost (closed)="onSectionClosed($event)" (dirty)="sectionDirty = $event" (blocked)="sectionBlocked = $event"
-                                [component]="sectionComponents[section]" [data]="sectionData"
-                                [track]="applyPages.includes(section)"></app-section-host>
+            <div [class.rules-layout]="section === 'permissions'">
+              <div [class.whole-width]="section === 'tables'" class="section-page">
+                <app-section-host #sectionHost (closed)="onSectionClosed($event)" (dirty)="sectionDirty = $event" (blocked)="sectionBlocked = $event"
+                                  [component]="sectionComponents[section]" [data]="sectionData"
+                                  [track]="applyPages.includes(section)"></app-section-host>
+              </div>
+              @if (section === 'permissions') {
+                <ng-container [ngTemplateOutlet]="sidePanel"/>
+              }
             </div>
           } @else {
             <div class="empty-hint">
@@ -253,6 +263,32 @@
           }
         }
       }
+
+      <!-- Beside the rules and (v0.63) the lines of Move permissions; leaving them asks about what isn't applied yet -->
+      <ng-template #sidePanel>
+        @if (showRulesBoard) {
+          <app-rules-board
+            (closed)="toggleRulesBoard()"
+            (openTables)="chooseSection('tables')"
+            (openMap)="chooseSection('map')"
+            [attr.data-beside]="section"
+            [tables]="gameForm.value.tables ?? []"
+            [besideAi]="aiOpen"
+            [pointAt]="section === 'rules' ? 'a position' : 'a line'"
+            [class.tucked]="variantsBar.panelOpen"
+            [cols]="widthControl.value"
+            [deckCell]="gameForm.get('startingPosition').value ?? 0"
+            [grid]="gameForm.get('grid').value"
+            [itemStyles]="itemStyles"
+            [labels]="cellLabels"
+            [merges]="cellMerges"
+            [rows]="heightControl.value"
+            [unusedCells]="unusedCellIds"
+            aria-label="The board"
+            role="complementary"
+          ></app-rules-board>
+        }
+      </ng-template>
 
       @if (hasApplyBar) {
         <div class="apply-bar" role="group" aria-label="Apply or discard this page's changes">
@@ -265,12 +301,12 @@
               Nothing to apply
             }
           </span>
-          <button (click)="discardSection()" [disabled]="!sectionDirty" class="ghost-btn"
+          <button (click)="discardSection()" [disabled]="!sectionDirty" class="ghost-btn" data-place="builder.discard"
                   matTooltip="Undo the changes you made on this page and not applied yet">
             <mat-icon>undo</mat-icon>
             Discard changes
           </button>
-          <button (click)="pressApply()" [disabled]="!sectionDirty || sectionBlocked" class="bar-btn primary apply-main">
+          <button (click)="pressApply()" [disabled]="!sectionDirty || sectionBlocked" class="bar-btn primary apply-main" data-place="builder.apply">
             <mat-icon>check</mat-icon>
             <span>Apply</span>
           </button>

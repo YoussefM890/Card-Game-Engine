@@ -1,0 +1,380 @@
+// v0.63: the guide beside the page. How much room the page leaves for it stands in styles.scss (html.guide-beside).
+.guide {
+  position: fixed;
+  // Under the page's top bar, so every button of the bar stays in reach (its Guide button closes it again)
+  inset: var(--guide-top, 0px) 0 auto auto;
+  width: var(--guide-width);
+  height: calc(var(--vh100, 100vh) - var(--guide-top, 0px));
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--border-strong);
+  background: var(--surface-0);
+  color: var(--text);
+  font-family: var(--font-body);
+  overflow: hidden;
+
+  &:popover-open {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &.wide {
+    width: 100%;
+    border-left: 0;
+  }
+
+  @media (max-width: 1199px) {
+    box-shadow: var(--shadow-xl);
+  }
+
+  @media (max-width: 700px), (max-height: 500px) {
+    --guide-top: 0px !important;
+    width: 100%;
+    border-left: 0;
+    padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
+    box-sizing: border-box;
+
+    .widen {
+      display: none;
+    }
+  }
+}
+
+header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 10px;
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border);
+}
+
+.tool {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+
+  &.on {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+}
+
+button:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-0);
+  color: var(--text-muted);
+
+  &:focus-within {
+    border-color: var(--accent);
+  }
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: none;
+    color: var(--text);
+    // (16 px: an iPhone zooms into a field with smaller letters)
+    font: 400 16px var(--font-body);
+    outline: none;
+
+    &::placeholder {
+      color: var(--text-faint);
+    }
+  }
+
+  .clear {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+}
+
+.note, .none {
+  margin: 0;
+  padding: 24px;
+  color: var(--text-muted);
+
+  button {
+    padding: 8px 16px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-control);
+    background: var(--surface-2);
+    color: var(--text);
+    font: 600 14px var(--font-body);
+    cursor: pointer;
+  }
+}
+
+.results, .contents {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 8px calc(24px + var(--safe-bottom));
+
+  > button {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--surface-2);
+    }
+  }
+}
+
+.wide .results, .wide .contents {
+  width: min(900px, 100%);
+  margin: 0 auto;
+}
+
+.hit {
+  padding: 10px 12px;
+  font: 400 14px/1.45 var(--font-body);
+
+  b, small, .piece {
+    display: block;
+  }
+
+  b {
+    font-size: 15px;
+  }
+
+  small {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .piece {
+    margin-top: 3px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  mark {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-radius: 3px;
+  }
+}
+
+.contents {
+  > button {
+    padding: 7px 12px 7px 28px;
+    font: 500 14px/1.35 var(--font-body);
+    color: var(--text-muted);
+  }
+
+  > .level-2 {
+    margin-top: 10px;
+    padding-left: 12px;
+    font: 700 15px/1.35 var(--font-display);
+    color: var(--text);
+  }
+
+  > .level-4 {
+    padding-left: 46px;
+    font-size: 13px;
+  }
+
+  > .now {
+    color: var(--accent);
+  }
+
+  @media (pointer: coarse) {
+    > button {
+      padding-top: 11px;
+      padding-bottom: 11px;
+    }
+  }
+}
+
+.reading {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.path {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: 12px;
+
+  button {
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font: 500 12px var(--font-body);
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--accent);
+    }
+  }
+}
+
+.guide-text {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 22px calc(60px + var(--safe-bottom));
+  outline: none;
+  line-height: 1.6;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+
+  @media (max-width: 700px) {
+    padding-inline: 16px;
+  }
+}
+
+.wide .guide-text {
+  padding-inline: max(22px, calc(50% - 450px));
+}
+
+// The text itself, readable in every theme.
+:host ::ng-deep .guide-text {
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    color: var(--text);
+    margin: 1.5em 0 0.5em;
+    line-height: 1.25;
+  }
+
+  h1 { font-size: 26px; margin-top: 0.8em; }
+  h2 { font-size: 23px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 19px; }
+  h4 { font-size: 16px; }
+
+  ul, ol { padding-left: 22px; }
+  li { margin: 5px 0; }
+  p, li { color: var(--text); }
+  a { color: var(--accent); }
+  strong { color: var(--text); }
+
+  code {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--accent);
+    font-size: 0.9em;
+  }
+
+  table {
+    display: block;
+    overflow-x: auto;
+    width: 100%;
+    margin: 1em 0;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+
+  th { background: var(--surface-2); }
+  hr { border-color: var(--border); }
+
+  // The part that was asked for: a line beside it stays, the light goes out
+  .here {
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 auto 0 -10px;
+      width: 4px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+  }
+
+  // (the bullet of a line stands where a heading has its bar)
+  li.here::before { left: -6px; width: 3px; }
+
+  [data-part] {
+    border-radius: 4px;
+    transition: background-color .8s ease, box-shadow .8s ease;
+  }
+
+  .lit {
+    --light: color-mix(in srgb, var(--accent) 26%, transparent);
+    background-color: var(--light);
+    box-shadow: 0 0 0 5px var(--light);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .lit { animation: guide-light .9s ease 2; }
+  }
+}
+
+@keyframes guide-light {
+  50% { background-color: transparent; box-shadow: 0 0 0 5px transparent; }
+}

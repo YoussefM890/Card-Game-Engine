@@ -1,5 +1,6 @@
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {SelectSearchDirective} from '../../shared/directives/select-search.directive';
+import {HandedOutService} from '../../shared/places/handed-out.service';
 import {Component, OnInit, input, inject, DestroyRef, ElementRef} from '@angular/core';
 
 import {ParameterComponent} from "../parameter/parameter.component";
@@ -13,8 +14,10 @@ import {TriggerParameterEnum} from "../parameter/namespace/enums/parameter.enums
 import {TriggerEnum} from "./namespace/enums/trigger.enum";
 import {VariableDefinition, VariableScopeEnum, VariableTypeEnum} from "../../create-game/namespace/classes/variable";
 import {getAvailableParameters} from "../_namespace/functions";
-import {clearFormArray, ListToObject} from "../../shared/functions/global";
+import {followChoice, meaningsIn, putSettings, Setting, settingsFor} from "../_namespace/needed-options";
+import {ListToObject} from "../../shared/functions/global";
 import {TriggerService} from "./namespace/trigger.service";
+import {BuilderFeaturesService} from "../../create-game/features/builder-features.service";
 import {cellLabelsOf, renderSentence, valueOfVariable} from "../_namespace/sentence";
 import {SignalRService} from "../../shared/services/signalr.service";
 import {ClampedSentenceComponent} from "../rule/clamped-sentence.component";
@@ -39,6 +42,8 @@ const CONTINUOUS = '1';
 const NEW_BUTTON = 'new-player-action';
 /** v0.60: the end of one of the game's timers, by its name ("timer:3"), so much time left of it ("left:3"), and a new timer. */
 const TIMER = 'timer:', LEFT = 'left:', NEW_TIMER = 'new-timer';
+/** v0.63: the list's quiet last line while it leaves out triggers whose feature is off. */
+export const MORE_FEATURES = 'more-features';
 
 @Component({
   selector: 'app-trigger',
@@ -64,12 +69,13 @@ export class TriggerComponent implements OnInit {
   private host: HTMLElement = inject(ElementRef).nativeElement;
   readonly newButton = NEW_BUTTON;
   readonly newTimer = NEW_TIMER;
-  /** The trigger before the list was opened ("+ New player action…" puts it back while its form is open). */
-  private triggerBefore: unknown = null;
-
-  rememberTrigger(opened: boolean) {
-    if (opened) this.triggerBefore = this.triggerForm().get('id')?.value;
-  }
+  readonly moreFeatures = MORE_FEATURES;
+  readonly features = inject(BuilderFeaturesService);
+  readonly handedOut = inject(HandedOutService);
+  /** The trigger that is picked, to know the one before when another is ("+ New player action…" puts it back while its form is open). */
+  private picked: unknown = null;
+  /** Its options as they were before the last change, to know which choice was changed. */
+  private settings: readonly Setting[] = [];
 
   readonly triggerForm = input<FormGroup>(undefined);
   triggers: Trigger[] = [];
@@ -89,9 +95,9 @@ export class TriggerComponent implements OnInit {
    */
   get timers(): { value: string, display: string }[] {
     return this.gameTimers.filter(t => t?.name?.trim()).flatMap(t => [
-      {value: TIMER + t.id, display: `${t.name.trim()} ends (Timer)`},
-      {value: LEFT + t.id, display: `${t.name.trim()} has so much time left (Timer)`},
-    ]);
+      {value: TIMER + t.id, display: `${t.name.trim()} ends (Timer)`, piece: 'timerEnds'},
+      {value: LEFT + t.id, display: `${t.name.trim()} has so much time left (Timer)`, piece: 'timeLeft'},
+    ]).filter(row => this.handedOut.has('piece:' + row.piece));
   }
 
   private get gameTimers(): TimerDefinition[] {
@@ -102,16 +108,30 @@ export class TriggerComponent implements OnInit {
     this.runWhen(TriggerEnum.TimerEnds, [[TriggerParameterEnum.Timer, timer]]);
   }
 
-  private runWithTimeLeft(timer: string | number) {
-    this.runWhen(TriggerEnum.TimeLeft, [[TriggerParameterEnum.Timer, timer],
-      [TriggerParameterEnum.TimeLeft, usualLeft(timerNamed(this.gameTimers, String(timer)))], [TriggerParameterEnum.TimeUnit, SECONDS]]);
+  /** (No timer named: the one of the trigger before stays.) */
+  private runWithTimeLeft(timer?: string | number) {
+    const of = timer ?? this.parametersArray.value.find((p: any) => Number(p?.id) === TriggerParameterEnum.Timer)?.value;
+    this.runWhen(TriggerEnum.TimeLeft, [...timer == null ? [] : [[TriggerParameterEnum.Timer, timer] as [TriggerParameterEnum, string | number]],
+      [TriggerParameterEnum.TimeLeft, usualLeft(timerNamed(this.gameTimers, String(of)))], [TriggerParameterEnum.TimeUnit, SECONDS]]);
   }
 
-  private runWhen(trigger: TriggerEnum, settings: [TriggerParameterEnum, string | number][]) {
-    this.triggerForm().get('id')!.setValue(trigger);
-    clearFormArray(this.parametersArray);
-    for (const [id, value] of settings)
-      this.parametersArray.push(this.fb.group({id: [id, Validators.required], value: [value, Validators.required]}));
+  /**
+   * v0.63: starts with this trigger: its needed options come, empty, and what fits from the one before stays (needed-options.ts).
+   * `given`: what the row of the list says already (which timer).
+   */
+  private runWhen(trigger: any, given: [TriggerParameterEnum, string | number][] = []) {
+    const id = this.triggerForm().get('id')!;
+    const settings = settingsFor(this.triggersObject[trigger], this.triggersObject[String(this.picked)], this.parametersArray.value,
+      meaningsIn(this.signalr.createGameForm?.value));
+    for (const [option, value] of given) {
+      if (!this.triggersObject[trigger]?.parameters.some(p => p.id === option)) continue; // (not handed out in this lesson)
+      const at = settings.findIndex(s => Number(s.id) === option);
+      settings.splice(at < 0 ? settings.length : at, at < 0 ? 0 : 1, {id: option, value});
+    }
+    if (id.value !== trigger) id.setValue(trigger);
+    this.picked = trigger;
+    this.settings = settings;
+    putSettings(this.parametersArray, settings, this.fb);
     this.updateParameters();
   }
 
@@ -126,6 +146,16 @@ export class TriggerComponent implements OnInit {
 
   convertToFormGroup(control: AbstractControl): FormGroup {
     return control as FormGroup;
+  }
+
+  /** v0.63: its part of the guide (GuideService.show). A player action has the maker's own name: the part about them all. */
+  get guidePart(): string | null {
+    const trigger = this.triggersObject[this.triggerForm().value.id];
+    return trigger ? this.guideOf(trigger) : null;
+  }
+
+  guideOf(trigger: { id: unknown, display: string }): string {
+    return Number(trigger.id) < 0 ? 'buttons' : 'trigger:' + trigger.display;
   }
 
   /** The trigger read as a sentence, with the values chosen so far. */
@@ -156,7 +186,7 @@ export class TriggerComponent implements OnInit {
     const start = String(variable.initialValue ?? '').trim();
     const same = start === wanted || (start !== '' && !isNaN(Number(start)) && Number(start) === Number(wanted));
     if (!same) return null;
-    const equalTo = this.triggersObject[Number(form.value.id)]?.parameters.find(d => d.id === TriggerParameterEnum.EqualTo);
+    const equalTo = this.triggersObject[Number(form.value.id)]?.known.find(d => d.id === TriggerParameterEnum.EqualTo);
     const shown = (equalTo && valueOfVariable(equalTo, wanted, params, this.signalr.createGameForm?.value)) || wanted;
     return `${variable.name} starts as ${shown}, so this doesn't fire at the start of the game. Start it as nobody and set it at Game Start.`;
   }
@@ -219,7 +249,7 @@ export class TriggerComponent implements OnInit {
     const form = this.triggerForm();
     const id = Number(form?.value?.id);
     const definition = this.triggersObject[id];
-    const behaviour = definition?.parameters.find(p => p.key === 'triggerBehavior');
+    const behaviour = definition?.known.find(p => p.key === 'triggerBehavior');
     if (!items || !behaviour) return null;
     const params: { id: number, value: any }[] = this.parametersArray.value;
     const valueOf = (pid: number) => params.find(p => Number(p.id) === pid)?.value;
@@ -231,7 +261,7 @@ export class TriggerComponent implements OnInit {
       const picked = variables.find(v => String(v.id) === String(valueOf(TriggerParameterEnum.Variable) ?? '').trim());
       watched = picked ? [picked] : [];
     } else {
-      const box = definition.parameters.find(p => p.key === 'condition');
+      const box = definition.known.find(p => p.key === 'condition');
       const text = String(box ? valueOf(box.id) ?? '' : '');
       watched = variables.filter(v => readsName(text, v.name));
       // a condition on the cards: a card move may change it, so only the variables are told
@@ -262,15 +292,28 @@ export class TriggerComponent implements OnInit {
     return false;
   }
 
+  /** (In the tutorial the button is only there when it has something to add.) */
+  get optionsLeft(): boolean {
+    const used = new Set(this.parametersArray.value.map((p: any) => Number(p.id)));
+    return !this.handedOut.given() || !!this.triggersObject[this.triggerForm().value.id]?.parameters.some(p => !used.has(p.id));
+  }
+
   get parametersArray(): FormArray {
     return this.triggerForm().get('parameters') as FormArray;
   }
 
   ngOnInit(): void {
+    this.picked = this.triggerForm().value.id;
+    this.settings = this.parametersArray.value;
     this.listenToTriggers()
     this.updateParameters()
     // v0.53: what the boxes offer follows the behaviour picked (a comparison is not used with Whenever It Changes)
-    this.parametersArray.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.updateParameters());
+    this.parametersArray.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      const before = this.settings;
+      this.settings = this.parametersArray.value;
+      followChoice(this.parametersArray, this.triggersObject[String(this.picked)], before, this.signalr.createGameForm?.value, this.fb);
+      this.updateParameters();
+    });
   }
 
   addParameter() {
@@ -284,7 +327,7 @@ export class TriggerComponent implements OnInit {
 
   listenToTriggers() {
     this.triggerService.triggers$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(triggers => {
-      this.triggers = triggers;
+      this.triggers = triggers.filter(trigger => trigger.offered);
       this.triggersObject = ListToObject(triggers, 'id');
       this.updateParameters()
     });
@@ -297,29 +340,27 @@ export class TriggerComponent implements OnInit {
 
   onTriggerChange() {
     const id = this.triggerForm().get('id');
+    if (id?.value === MORE_FEATURES) {
+      id.setValue(this.picked ?? null);
+      return this.features.showList(this.host);
+    }
     if (id?.value === NEW_BUTTON) {
       // v0.49: the small form (as for a name typed in a formula); the new action is this rule's trigger once made
-      id.setValue(this.triggerBefore ?? null);
+      id.setValue(this.picked ?? null);
       const anchor = this.host.querySelector<HTMLElement>('.trigger-select') ?? this.host;
-      this.missingNames.openNew('button', anchor, {}, created => {
-        id.setValue(created.item.id);
-        clearFormArray(this.parametersArray);
-        this.updateParameters();
-      });
+      this.missingNames.openNew('button', anchor, {}, created => this.runWhen(created.item.id));
       return;
     }
     if (id?.value === NEW_TIMER) {
-      id.setValue(this.triggerBefore ?? null);
+      id.setValue(this.picked ?? null);
       const anchor = this.host.querySelector<HTMLElement>('.trigger-select') ?? this.host;
       this.missingNames.openNew('timer', anchor, {}, created => this.runWhenTimerEnds(created.item.id));
       return;
     }
     if (String(id?.value).startsWith(TIMER)) return this.runWhenTimerEnds(Number(id.value.slice(TIMER.length)));
-    if (Number(id?.value) === TriggerEnum.TimerEnds) return this.runWhenTimerEnds('');
     if (String(id?.value).startsWith(LEFT)) return this.runWithTimeLeft(Number(id.value.slice(LEFT.length)));
-    if (Number(id?.value) === TriggerEnum.TimeLeft) return this.runWithTimeLeft('');
-    clearFormArray(this.parametersArray);
-    this.updateParameters();
+    if (Number(id?.value) === TriggerEnum.TimeLeft) return this.runWithTimeLeft();
+    this.runWhen(id?.value);
   }
 
   updateParameters() {

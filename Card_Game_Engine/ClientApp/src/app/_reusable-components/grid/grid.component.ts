@@ -8,7 +8,7 @@ import {CardComponent} from "../card/card.component";
 import {looksEmpty} from "../card/card-visuals";
 import {CellCardsComponent} from "../cell-cards/cell-cards.component";
 import {Facing} from "../cell-cards/cell-layouts";
-import {BoardTracks, cardOutline, closeCells, isAcross, standsClose} from "../../shared/functions/board-size";
+import {BoardTracks, cardOutline, closeCells, liesAcross, offMiddle, standsClose} from "../../shared/functions/board-size";
 import {MatGridListModule} from "@angular/material/grid-list";
 import {NgStyle} from "@angular/common";
 
@@ -57,6 +57,8 @@ export class GridComponent implements OnInit {
   readonly merges = input<Record<number, number> | null>(null);
   /** Builder preview: the first corner picked while merging (it glows). */
   readonly mergeStart = input<number | null>(null);
+  /** v0.63: a board to choose cells on: these are chosen. */
+  readonly chosenCells = input<ReadonlySet<number> | null>(null);
   /** Builder preview: a short note on cells with a layout or take setting ("Fan · any card"). */
   readonly cellBadges = input<Record<number, string> | null>(null);
 
@@ -263,10 +265,9 @@ export class GridComponent implements OnInit {
    */
   facing(item: GridItem): Facing {
     if (!item.area) return 'up';
-    const dRow = (item.area.row - 1 + item.area.rows / 2 - this.rows() / 2) / this.rows();
-    const dCol = (item.area.col - 1 + item.area.cols / 2 - this.cols() / 2) / this.cols();
-    if (Math.abs(dRow) >= Math.abs(dCol)) return dRow < 0 ? 'down' : 'up';
-    return dCol < 0 ? 'right' : 'left';
+    const {row, col} = offMiddle(item.area, this.rows(), this.cols());
+    if (Math.abs(row) >= Math.abs(col)) return row < 0 ? 'down' : 'up';
+    return col < 0 ? 'right' : 'left';
   }
 
   areaRow(item: GridItem): string | null {
@@ -287,7 +288,7 @@ export class GridComponent implements OnInit {
   /** Whether a cell's cards lie in a row across it or sideways, from the board (the same on every screen). */
   across(item: GridItem): boolean | null {
     if (!item.area) return null;
-    return isAcross(item.area.cols, item.area.rows);
+    return liesAcross(item.area, this.rows(), this.cols());
   }
 
   /** The table's one card size for a cell (your own hand has none: it fits its own space). */

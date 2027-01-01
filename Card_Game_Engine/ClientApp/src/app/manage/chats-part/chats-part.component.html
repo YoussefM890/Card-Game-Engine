@@ -9,7 +9,7 @@
     <h2>AI chats</h2>
     @if (chats()) { <span class="hint">{{ count(all(), 'chat') }}</span> }
     <span class="space"></span>
-    <div aria-label="How they ended" class="chips" role="group">
+    <div aria-label="Which chats" class="chips" role="group">
       @for (one of ends; track one.end) {
         <button (click)="show(one.end)" [attr.aria-pressed]="end() === one.end" [class.on]="end() === one.end" type="button">{{ one.name }}</button>
       }
@@ -51,6 +51,12 @@
           @if (answer.read.words) { <p>{{ answer.read.words }}</p> }
           @if (answer.read.game; as game) { <p class="made"><mat-icon aria-hidden="true">style</mat-icon>It wrote a game ({{ game.length.toLocaleString('en') }} letters).</p> }
           @if (broke(answer); as why) { <p class="broke"><mat-icon aria-hidden="true">error_outline</mat-icon><span>{{ why }}</span></p> }
+          @if (answer.thumb; as thumb) {
+            <div [class.down]="!thumb.up" class="thumb">
+              <p><mat-icon aria-hidden="true">{{ thumb.up ? 'thumb_up' : 'thumb_down' }}</mat-icon><b>{{ thumbText(thumb) }}</b></p>
+              @if (thumb.note) { <p>{{ thumb.note }}</p> }
+            </div>
+          }
           <div class="meta">
             <span>{{ whenLine(answer.at) }}, {{ seconds(answer) }}</span>
             @if (tokens(answer.usage); as used) { <span>{{ used }}</span> }
@@ -71,10 +77,24 @@
 } @else if (chats()) {
   <div class="entry switch">
     <div class="text"><h3>Save AI chats</h3>
-      <span class="hint">{{ saves() ? 'The chat tells people so before they write. No name, no key. Each is deleted after ' + days() + ' days.'
-        : 'Nothing of a chat is kept now, and the chat doesn\'t say so any more. The ones below stay until you delete them or their ' + days() + ' days are over.' }}</span></div>
+      <span class="hint">{{ saves() ? 'With the thumbs and notes under the answers. The chat tells people so before they write. No name, no key. Each is deleted after ' + days() + ' days.'
+        : 'Nothing of a chat is kept now, there are no thumbs, and the chat doesn\'t say so any more. The ones below stay until you delete them or their ' + days() + ' days are over.' }}</span></div>
     <mat-slide-toggle (change)="turn($event.checked)" [checked]="saves()" [disabled]="busy()" aria-label="Save AI chats"></mat-slide-toggle>
   </div>
+  @if (helpful().length) {
+    <section class="helpful">
+      <h3>Was it helpful?</h3>
+      <p class="hint">Answers with a thumb, of the last {{ days() }} days.</p>
+      <table>
+        <thead><tr><th scope="col">AI</th><th scope="col">Helpful</th><th scope="col">Not helpful</th></tr></thead>
+        <tbody>
+          @for (ai of helpful(); track $index) {
+            <tr><th scope="row">{{ aiName(ai.provider, ai.model) }}</th><td>{{ ai.up }}</td><td>{{ ai.down }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
   @for (chat of chats(); track chat.id) {
     <article class="entry">
       <div class="text">
@@ -84,6 +104,7 @@
           <span>{{ aiName(chat.provider, chat.model) }}</span>
           <span>{{ count(chat.said, 'message') }} in {{ took(chat) }}</span>
           @if (chat.failures) { <span>{{ count(chat.failures, 'answer') }} failed</span> }
+          @if (thumbsText(chat); as thumbs) { <span>{{ thumbs }}</span> }
           @if (chat.title) { <span>“{{ chat.title }}”, {{ chat.played ? 'played ' + (chat.played === 1 ? 'once' : chat.played + ' times') : 'not played' }}</span> }
         </div>
       </div>

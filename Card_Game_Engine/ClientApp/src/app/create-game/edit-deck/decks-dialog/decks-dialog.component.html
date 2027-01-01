@@ -36,7 +36,7 @@
       }
       <div class="ask-actions">
         <button (click)="cancelAsk()" mat-button>Back</button>
-        <button (click)="replace(tile)" color="accent" mat-raised-button>
+        <button (click)="replace(tile)" color="accent" data-place="decks.sure" mat-raised-button>
           <mat-icon>swap_horiz</mat-icon>
           Use this deck
         </button>
@@ -78,7 +78,7 @@
       </div>
       @if (saveOpen) {
         <div class="save-row">
-          <input [(ngModel)]="saveName" (keydown.enter)="save()" aria-label="Deck name" class="name-input" maxlength="60"
+          <input appWholeText [(ngModel)]="saveName" (keydown.enter)="save()" aria-label="Deck name" class="name-input" maxlength="60"
                  placeholder="Deck name">
           <button (click)="save()" [disabled]="!saveName.trim()" color="accent" mat-raised-button>
             {{ saveReplaces ? 'Update' : 'Save' }}
@@ -128,7 +128,7 @@
     <div class="about">
       <div class="name-row">
         @if (renaming !== null && renaming === tile.entryId) {
-          <input #rename [(ngModel)]="renameText" (blur)="finishRename(tile)" (keydown.enter)="rename.blur()"
+          <input appWholeText #rename [(ngModel)]="renameText" (blur)="finishRename(tile)" (keydown.enter)="rename.blur()"
                  (keydown.escape)="renaming = null" aria-label="Deck name" class="name-input" maxlength="60">
         } @else {
           <h4>{{ tile.deck.name }}</h4>
@@ -155,7 +155,7 @@
       }
     </div>
     <div class="actions">
-      <button (click)="use(tile)" color="accent" mat-raised-button
+      <button (click)="use(tile)" [attr.data-place]="'decks.use:' + tile.deck.name" color="accent" mat-raised-button
               matTooltip="The game's cards become this deck">
         Use this deck
       </button>

@@ -1,4 +1,4 @@
-import {Component, effect, inject, input, OnDestroy, signal} from '@angular/core';
+import {Component, computed, effect, inject, input, OnDestroy, signal} from '@angular/core';
 import {FormGroup} from '@angular/forms';
 import {MatCheckbox} from '@angular/material/checkbox';
 import {MatIcon} from '@angular/material/icon';
@@ -14,6 +14,10 @@ import {CARD_MOMENTS, findSound, NO_SOUND, SOUND_EVENTS, SoundService} from '../
 import {Appearance, isAppTable, ThemeService} from '../../shared/services/theme.service';
 import {isColor, PictureTone, shadeFor, toneOf} from '../../shared/table-look/table-look';
 import {TableLookDirective} from '../../shared/table-look/table-look.directive';
+import {NameUsesService} from '../../shared/services/name-uses.service';
+import {BuilderFeaturesService} from '../features/builder-features.service';
+import {WholeTextDirective} from '../../shared/directives/whole-text.directive';
+import {ThemeSampleComponent} from './theme-sample/theme-sample.component';
 
 type Tab = 'table' | 'sounds' | 'music';
 
@@ -23,10 +27,11 @@ const HEARD: string[] = [...SOUND_EVENTS, ...Object.keys(CARD_MOMENTS)];
 /**
  * v0.57: everything about how a game looks and sounds, in one place: the table and the cards, the sounds, the music. v0.61:
  * the sounds and what cards do share a page (card-lines), so what one sees and what one hears of it are chosen together.
+ * v0.63: those two and the music come with the feature "Effects and own sounds"; without it the page is the table and cards.
  */
 @Component({
   selector: 'app-look-page',
-  imports: [AppearancePickerComponent, CardLinesComponent, MatCheckbox, MatIcon, MomentPickComponent, TableLookDirective],
+  imports: [WholeTextDirective, AppearancePickerComponent, CardLinesComponent, MatCheckbox, MatIcon, MomentPickComponent, TableLookDirective, ThemeSampleComponent],
   templateUrl: './look-page.component.html',
   styleUrl: './look-page.component.scss',
 })
@@ -36,7 +41,11 @@ export class LookPageComponent implements OnDestroy {
   readonly maker = inject(MakerFilesService);
   readonly sound = inject(SoundService);
 
-  readonly tab = signal<Tab>('table');
+  private features = inject(BuilderFeaturesService);
+  private places = inject(NameUsesService);
+  readonly more = computed(() => this.features.isOn('effects'));
+  private readonly picked = signal<Tab>('table');
+  readonly tab = computed<Tab>(() => this.more() ? this.picked() : 'table');
   readonly tabs: { id: Tab, name: string, short?: string, icon: string }[] = [
     {id: 'table', name: 'Table and cards', short: 'Table', icon: 'table_restaurant'},
     {id: 'sounds', name: 'Animations & sounds', icon: 'animation'},
@@ -54,6 +63,16 @@ export class LookPageComponent implements OnDestroy {
   constructor() {
     // Which of its sounds the app has is known once they are here
     effect(() => this.tab() === 'sounds' && void this.sound.prepare());
+    // Brought here for the effects, or to a place on this page ("In use: music" on the Features page): its part opens
+    effect(() => this.features.isShown('effects') && this.open('sounds'));
+    effect(() => {
+      const [, page, part] = this.places.focus()?.pointer.split('/') ?? [];
+      if (page === 'appearance') this.open(part === 'music' ? 'music' : ['sounds', 'animations'].includes(part) ? 'sounds' : 'table');
+    });
+  }
+
+  open(tab: Tab) {
+    this.picked.set(tab);
   }
 
   ngOnDestroy() {

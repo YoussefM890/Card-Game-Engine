@@ -35,6 +35,7 @@ public class MadeGameTests : IDisposable
     [Theory]
     [InlineData("library")]
     [InlineData("look")]
+    [InlineData("tutorial")]
     public async Task A_library_game_and_a_look_of_the_owner_are_not_kept(string source)
     {
         await _bench.Playing(new(source, null));

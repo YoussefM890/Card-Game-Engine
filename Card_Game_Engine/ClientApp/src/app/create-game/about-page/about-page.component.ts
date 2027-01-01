@@ -8,18 +8,18 @@ import {RulesTextComponent} from '../../shared/components/rules-text/rules-text.
   imports: [ReactiveFormsModule, RulesTextComponent],
   template: `
     <section class="panel">
-      <label>
+      <label data-place="about.what">
         What the game is
         <textarea [formControl]="control('description')" maxlength="2000" rows="4"
                   placeholder="Two or three sentences for someone who never heard of it"></textarea>
       </label>
-      <label>
+      <label data-place="about.how">
         How to play
         <textarea [formControl]="control('howToPlay')" class="rules" maxlength="12000" rows="18" [placeholder]="example"></textarea>
       </label>
       <p class="hint">A short line ending with ":" is a heading, "- " starts a list, **two stars** make words bold.</p>
     </section>
-    <section class="panel preview">
+    <section class="panel preview" data-place="about.preview">
       <div class="title">What players see</div>
       @if (control('description').value?.trim() || control('howToPlay').value?.trim()) {
         @if (control('description').value; as words) { <p class="about">{{ words }}</p> }

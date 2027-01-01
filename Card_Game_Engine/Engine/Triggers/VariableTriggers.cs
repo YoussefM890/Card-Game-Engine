@@ -35,6 +35,12 @@ public class VariableTrigger : ITriggerHandler, IGivesWhatHappened
         Sentence = "{variable}[ of {player}][ of team {team}][ is {equalTo}][ is not {notEqualTo}][ is less than {lessThan}][ is more than {greaterThan}][ ({triggerBehavior})]",
         Description = "Matches when a variable meets a comparison (=, <>, <, >), or whenever it changes.",
         Module = Modules.Variables,
+        ComesWith = new() { new[] { (int)P.Variable } },
+        NeedsWith = new()
+        {
+            new((int)P.TriggerBehavior, Comparisons.Select(c => (int)c).ToArray())
+                { Unless = new() { ((int)TriggerBehaviourOptionEnum.WheneverItChanges).ToString() } },
+        },
         Gives = new() { new("changed", "the player, side or card whose variable changed", "changed.Score") },
         Parameters = new()
         {
@@ -109,7 +115,8 @@ public class VariableTrigger : ITriggerHandler, IGivesWhatHappened
         foreach (var op in Comparisons)
         {
             var raw = RetrievalUtils.GetStringParameterValue(parameters, op);
-            if (raw != null) comparisons.Add((op, raw));
+            // (v0.63: an empty one is not filled in yet, as the checker says; it compared with 0, No or the first choice)
+            if (!string.IsNullOrWhiteSpace(raw)) comparisons.Add((op, raw));
         }
 
         var whenever = behaviour == TriggerBehaviourOptionEnum.WheneverItChanges;

@@ -20,4 +20,7 @@ public class UserInfo
 
     /// <summary>The room already has a game (Save &amp; play was pressed): a returning host goes to the table.</summary>
     public bool HasGame { get; set; }
+
+    /// <summary>v0.63: a room to practise in (<see cref="Room.Practice"/>).</summary>
+    public bool Practice { get; set; }
 }

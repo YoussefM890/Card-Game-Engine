@@ -52,12 +52,20 @@ export interface RoomGame {
   library?: LibraryLink;
   /** Save & play keeps it in My games (not when just playing a library game). */
   remember?: boolean;
+  /** v0.63: a room to practise in (the tutorial): its game is never kept in My games, however much it is changed. */
+  practice?: boolean;
+}
+
+/** v0.63: no room to practise in came. "full": all of them are in use; "closed": none is made for a moment. */
+export class NoPracticeRoom extends Error {
+  constructor(readonly why: 'full' | 'closed') { super('no room to practise in: ' + why); }
 }
 
 export type ConnectionState = 'connecting' | 'connected' | 'reconnecting';
 
 const NAME_KEY = 'cge.playerName';
 const SECRET_KEY = 'cge.playerSecret';
+const PRACTICE_KEY = 'cge.practice';
 
 /** This tab's secret player id: kept across reloads of the tab, never shown to anyone (see PlayerIdentity.cs). */
 function playerSecret(): string {
@@ -84,12 +92,26 @@ export class SignalRService {
   private myGames = inject(MyGamesService);
   private variants = inject(GameVariantsService);
   /** Set while an invite page's room could not be joined (closed or full): the server's own sentence. */
-  readonly roomNotFound = signal<string | null>(null);
+  readonly roomNotFound = signal<{ why: 'closed' | 'full' | 'practice', say: string } | null>(null);
   private lastAlertMessage = '';
   /** The game waiting for the room being created (see createRoomWith). */
   private pendingGame: RoomGame | null = null;
   /** Whether Save & play keeps this game in My games (off while playing a library game as it is). */
   private rememberGame = true;
+  /** v0.63: the room is one to practise in, as the server says (the tab keeps it, so a reload doesn't show all for a moment). */
+  readonly practice = signal(sessionStorage.getItem(PRACTICE_KEY) === 'yes');
+  /** v0.63: that room is gone (the server restarted, or he was away too long): Sam's part of the first page says it, until there is a room again. */
+  readonly practiceGone = signal(false);
+  /** v0.63: another game was put in the builder's form: a builder that is open shows it. */
+  readonly gamePlaced$ = new Subject<void>();
+  /** v0.63: the builder's game is at the table now, as it is. */
+  readonly gameSent$ = new Subject<void>();
+
+  private setPractice(on: boolean) {
+    if (on) sessionStorage.setItem(PRACTICE_KEY, 'yes'); else sessionStorage.removeItem(PRACTICE_KEY);
+    this.practice.set(on);
+  }
+
   /**
    * The builder page the host was on, per room, so going Play → Build opens it again (the builder is rebuilt on
    * every visit). Typed loosely here to keep the service free of builder types.
@@ -296,23 +318,13 @@ export class SignalRService {
     this.hubConnection.on('ReceiveFiles', (files: any) => this.gameFiles.receive(files, !!this.userInfo?.isRoomOwner, playerSecret(),
       problem => this.snackbar.open(problem, 'Close', {duration: 9000, panelClass: AlertTypeEnumClass[AlertTypeEnum.Warning]})));
     this.hubConnection.on('ReceiveGameSounds', (sounds: GameSound[]) => sounds.forEach(sound => this.gameSoundSubject.next(sound)));
-    this.hubConnection.on('ReceiveNoRoom', () => {
-      // The server doesn't have us in a room. A page that still shows one (a reconnect after the server restarted
-      // or after our seat was given up, or a reload of the table) goes home; the home page and invite links stay.
-      const url = this.router.url;
-      if (!this.userInfo && !url.startsWith('/play') && !url.startsWith('/create')) return;
-      this.snackbar.open('That room has closed (the server restarted or you were away too long).', '', {
-        duration: 5000,
-        panelClass: AlertTypeEnumClass[AlertTypeEnum.Warning],
-      });
-      this.resetRoom();
-    });
-    this.hubConnection.on('ReceiveRoomNotFound', () => {
+    this.hubConnection.on('ReceiveNoRoom', () => this.noRoom());
+    this.hubConnection.on('ReceiveRoomNotFound', (why: 'closed' | 'full' | 'practice') => {
       // An invite page says it itself (the alert that came just before is shown there, not as a snack bar); the
       // home page's own Join field keeps the snack bar.
       if (this.router.url.startsWith('/join')) {
         this.snackbar.dismiss();
-        this.roomNotFound.set(this.lastAlertMessage || "This room doesn't exist any more.");
+        this.roomNotFound.set({why, say: this.lastAlertMessage});
         this.lastAlertMessage = '';
       }
     });
@@ -328,6 +340,26 @@ export class SignalRService {
       setTimeout(() => this.connect(), 5000);
     });
     this.connect();
+  }
+
+  /**
+   * The server doesn't have us in a room. A page that still shows one (a reconnect after the server restarted
+   * or after our seat was given up, or a reload of the table) goes home; the home page and invite links stay.
+   */
+  private noRoom() {
+    // (v0.63: on every page, also right after a reload, when no room is shown yet: what the tab kept of a room to practise in is over)
+    const practised = this.practice();
+    if (practised) {
+      this.setPractice(false);
+      this.practiceGone.set(true);
+    }
+    const url = this.router.url;
+    if (!this.userInfo && !url.startsWith('/play') && !url.startsWith('/create')) return;
+    if (!practised) this.snackbar.open('That room has closed (the server restarted or you were away too long).', '', {
+      duration: 5000,
+      panelClass: AlertTypeEnumClass[AlertTypeEnum.Warning],
+    });
+    this.resetRoom();
   }
 
   private connect() {
@@ -409,11 +441,12 @@ export class SignalRService {
   }
 
   public joinRoom = async (roomId: string) => {
-    if (this.userInfo?.roomId !== roomId.trim()) rememberForTab({});
+    const from = this.userInfo?.roomId;
     await this.whenConnected();
     // Only an alert that answers this join may be shown as its reason (see ReceiveRoomNotFound)
     this.lastAlertMessage = '';
     await this.hubConnection.invoke('JoinRoom', roomId.trim(), this.playerName);
+    if (this.userInfo?.roomId !== from) rememberForTab({}); // (who isn't let in stays in the room they have)
   }
 
   /** Creates a room with a game already in it: to the lobby (Play) or into the builder (Edit, Start from). */
@@ -422,7 +455,9 @@ export class SignalRService {
     rememberForTab({});
     this.pendingGame = roomGame;
     await this.whenConnected();
-    await this.hubConnection.invoke('CreateRoom', this.playerName);
+    const why = await this.hubConnection.invoke(roomGame.practice ? 'CreatePracticeRoom' : 'CreateRoom', this.playerName);
+    if (this.pendingGame === roomGame) this.pendingGame = null; // (no room came: its game doesn't land in another one)
+    if (why) throw new NoPracticeRoom(why);
   }
 
   /** The room just created is ours: put the waiting game in the builder, and start it if asked. */
@@ -430,7 +465,7 @@ export class SignalRService {
     const pending = this.pendingGame;
     this.pendingGame = null;
     if (!pending) return false;
-    this.openGameInRoom(pending);
+    this.placeInRoom(pending);
     return true;
   }
 
@@ -439,14 +474,43 @@ export class SignalRService {
    * builder (Edit). Used for a new room and when the host picks another library game from inside the room.
    */
   public openGameInRoom(pending: RoomGame) {
-    applyGameToForm(this.createGameForm, this.fb, parseGameJson(JSON.stringify(pending.game)));
+    // (v0.63: a room is one to practise in for good, and friends can't join it: any other game gets a room of its own)
+    if (this.practice() !== !!pending.practice) return void this.createRoomWith(pending);
+    this.placeInRoom(pending);
+  }
+
+  private placeInRoom(pending: RoomGame) {
+    this.putInForm(pending.game);
     if (pending.entryId) this.myGames.continueEntry(pending.entryId); else this.myGames.startNew(pending.source ?? 'import', pending.library);
     this.rememberGame = pending.remember !== false;
     if (pending.play) {
       this.saveAndPlay();
     } else {
+      this.gamePlaced$.next();
       this.router.navigate(['/create']);
     }
+  }
+
+  private putInForm(game: any) {
+    applyGameToForm(this.createGameForm, this.fb, parseGameJson(JSON.stringify(game)));
+  }
+
+  /** v0.63: another state of the same game in the builder (the tutorial writes a rule, or takes a step back); the page stays. */
+  public putInBuilder({openWay, ...game}: any) {
+    this.putInForm(game);
+    this.variants.cameBack(openWay ?? null);
+    this.gamePlaced$.next();
+  }
+
+  /** ... and the game in the builder as a text that `putInBuilder` can take again, also while a variant is open. */
+  public inBuilder(): string {
+    const openWay = this.variants.openWay();
+    return JSON.stringify(openWay ? {...this.createGameForm.value, openWay} : this.createGameForm.value);
+  }
+
+  /** v0.63: opens a variant (or the game itself, '') as its button above the pages does. */
+  public async openVariant(id: string) {
+    if (await this.variants.open(this.createGameForm, id)) this.gamePlaced$.next();
   }
 
   /**
@@ -462,20 +526,24 @@ export class SignalRService {
       return;
     }
     form.grid = filterDictBySize<number, GridItem>(form.grid, form.width * form.height);
-    if (this.rememberGame) {
+    if (this.rememberGame && !this.practice()) {
       this.myGames.saveFromBuilder(form).catch(e => console.warn('Could not save to My games', e));
     }
     // v0.49: the server may refuse the game (a name written alone where a variable and a column share the name): then the
     // builder opens (from Home too), its alert says why and Checks lists every place
     // (the table has no use for what this version doesn't know of the file: it stays in this browser)
-    const origin = await this.myGames.origin(!this.rememberGame).catch(() => null);
+    // (v0.63: a practice game is the tutorial's, which the server neither keeps nor counts)
+    const origin = this.practice() ? {source: 'tutorial'} : await this.myGames.origin(!this.rememberGame).catch(() => null);
     if (origin) void this.tell('GameFrom', origin);
+    const way = this.variants.awaited = this.variants.editing();
     if (await this.createGame(apart(this.createGameForm, form).game)) {
+      this.variants.awaited = null;
       if (!this.router.url.startsWith('/create')) this.router.navigate(['/create']);
       return;
     }
     rememberForTab(keptParts(this.createGameForm));
-    if (this.variants.editing()) this.setVariant(this.variants.editing());
+    this.gameSent$.next();
+    void (way ? this.hubConnection.invoke('SetVariant', way) : Promise.resolve()).finally(() => this.variants.awaited = null);
     this.router.navigate(['/play']);
   }
 
@@ -517,6 +585,30 @@ export class SignalRService {
 
   public setBotMode(playerId: number, mode: BotModeEnum, delaySeconds: number) {
     this.hubConnection.invoke('SetBotMode', playerId, mode, delaySeconds);
+  }
+
+  /** v0.63: somebody whom the app plays comes into the room (the tutorial's Sam); the host seats them like any other. */
+  public letGuestIn(name: string) {
+    this.hubConnection.invoke('LetGuestIn', name);
+  }
+
+  public sendGuestsAway() {
+    this.hubConnection.invoke('SendGuestsAway');
+  }
+
+  /** v0.63: the cards on top of the deck from now on, round by round, at a practice table (none: the deck as it comes). */
+  public knowCards(rounds: readonly (readonly { value: number, suit: number }[])[]) {
+    this.hubConnection.invoke('KnowCards', rounds);
+  }
+
+  /** The guest in this seat does one of its player actions. False: it doesn't work now (nobody is told). */
+  public haveGuestDo(playerId: number, actionId: number): Promise<boolean> {
+    return this.hubConnection.invoke('HaveGuestDo', playerId, actionId);
+  }
+
+  /** ... or moves a card by hand (`card`: that one, if it is there). */
+  public haveGuestMove(playerId: number, from: number, to: number, card: { value: number, suit: number } | null): Promise<boolean> {
+    return this.hubConnection.invoke('HaveGuestMove', playerId, from, to, card);
   }
 
   /** v0.58: how well a bot plays (null: every bot, and the ones still to come). */
@@ -606,6 +698,7 @@ export class SignalRService {
 
   private resetRoom() {
     rememberForTab({});
+    this.setPractice(false);
     this.router.navigate(['/home']);
     this.buildCreateGameForm();
     this.userInfoSubject.next(null);
@@ -631,6 +724,10 @@ export class SignalRService {
 
   private receiveUserInfoListener = () => {
     this.hubConnection.on('ReceiveUserInfo', (userInfo: UserInfo) => {
+      if (userInfo) {
+        this.setPractice(!!userInfo.practice);
+        this.practiceGone.set(false);
+      }
       if (userInfo == null) {
         this.resetRoom()
       } else if (userInfo.isRoomOwner && this.placePendingGame()) {
@@ -716,7 +813,7 @@ export class SignalRService {
       if (alert.type === AlertTypeEnum.Error || alert.type === AlertTypeEnum.Warning) this.sound.play('refused');
       this.lastAlertMessage = alert.message;
       this.snackbar.open(alert.message, '', {
-        duration: alert.type === AlertTypeEnum.Error || alert.type === AlertTypeEnum.Warning ? 6000 : 3000,
+        duration: alert.type === AlertTypeEnum.Error || alert.type === AlertTypeEnum.Warning ? 6000 : Math.max(3000, alert.message.length * 65),
         panelClass: AlertTypeEnumClass[alert.type],
       });
     });

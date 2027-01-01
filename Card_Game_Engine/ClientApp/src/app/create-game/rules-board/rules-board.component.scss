@@ -10,7 +10,7 @@
   border: 1px solid var(--border);
   box-shadow: var(--shadow-md);
   // v0.50: with the tables under it, the panel scrolls rather than running off the screen
-  max-height: calc(100vh - 24px);
+  max-height: calc(100vh - 24px - var(--under, 0px));
   overflow-y: auto;
 }
 
@@ -293,10 +293,11 @@
   position: fixed;
   top: auto;
   right: 18px;
-  bottom: 18px;
+  // (--over and --under: how high the bars over and under the page are)
+  bottom: calc(18px + var(--under, 0px));
   z-index: 20;
   width: min(320px, calc(100vw - 36px));
-  max-height: calc(100vh - 36px);
+  max-height: calc(100vh - 36px - var(--under, 0px));
   box-shadow: var(--shadow-xl);
 
 
@@ -325,7 +326,7 @@
   padding: 0;
   border-radius: 24px;
 
-  .head, .grid, .chips, .table-block, .pin, app-formula-walker {
+  .head, .grid, .chips, .table-block, .pin, .whole-map, app-formula-walker {
     display: none;
   }
 
@@ -382,6 +383,46 @@
   }
 }
 
+// v0.63: on a phone the board is small and seen whole: its rows share the height it gets, and a low cell leaves out its name
+@mixin whole-board {
+  .grid ::ng-deep {
+    .grid-container {
+      height: 100%;
+      row-gap: min(3px, calc(25% / var(--rows)));
+    }
+
+    .grid-item.grid-item {
+      aspect-ratio: auto !important;
+      container-type: size;
+    }
+
+    @container (max-height: 48px) {
+      .grid-item.named .board-name.board-name {
+        -webkit-line-clamp: 1;
+        padding: 0;
+        font-size: 9px;
+      }
+    }
+
+    @container (max-height: 26px) {
+      .grid-item.named .board-name.board-name {
+        display: none;
+      }
+
+      .grid-item .cell-number.cell-number.cell-number {
+        font-size: 11px;
+      }
+    }
+
+    // (a board of many rows: only its colours and the cells that light up)
+    @container (max-height: 11px) {
+      .grid-item .cell-number.cell-number.cell-number {
+        display: none;
+      }
+    }
+  }
+}
+
 // v0.53: a phone upright: open, the panel is a sheet from the bottom, the rule stays above it
 @media (max-width: 600px) {
   :host(:not(.folded)) {
@@ -390,19 +431,53 @@
     bottom: 0;
     width: auto;
     max-height: 58vh;
+    padding-bottom: calc(12px + var(--safe-bottom, 0px));
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  @include whole-board;
+
+  .grid {
+    height: min(var(--rows) * 38px, 32vh);
   }
 }
 
 // v0.53: a phone on its side: open, the panel stands beside the rule, half the width
 @media (max-height: 500px) and (orientation: landscape) {
   :host(:not(.folded)) {
-    top: 0;
+    top: var(--over, 0px);
     right: 0;
     bottom: 0;
     width: 50vw;
-    max-height: 100vh;
+    max-height: none;
     border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+  }
+
+  // Little height: Fold and Hide stand in the row of the chips, and the board has all the rest
+  :host(:not(.folded)) .head {
+    position: absolute;
+    top: 12px;
+    right: 8px;
+    gap: 0;
+    margin: 0;
+  }
+
+  .title, .hint {
+    display: none;
+  }
+
+  .chips {
+    flex: none;
+    margin-right: 84px;
+  }
+
+  @include whole-board;
+
+  .grid {
+    flex: 1 1 0;
+    min-height: 0;
   }
 }
 

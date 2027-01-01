@@ -184,6 +184,7 @@ public static class CodeChanges
             }
         KeepWhatIsTheSame(work, result);
         KeepPictures(work, result);
+        KeepModules(work, result);
         // v0.53's marks are the maker's (the AI is not shown them): the game's stay unless the answer gives its own. A
         // mark hides a warning only while its words are the same, so a warning the answer changed shows again
         if (result["safeChecks"] is not JsonArray { Count: > 0 } && work["safeChecks"] is JsonArray { Count: > 0 } marks)
@@ -346,6 +347,21 @@ public static class CodeChanges
         if (CodeWriter.Text(said?["back"]) == Appearance.BehindCard.Nothing) kept["back"] = Appearance.BehindCard.Nothing;
         else if (CodeWriter.Text(kept["back"]) == Appearance.BehindCard.Nothing) kept.Remove("back");
         result["pictures"] = kept;
+    }
+
+    /// <summary>
+    /// v0.63: what the maker switched on in the builder stays: code doesn't show it, so an answer without it takes nothing
+    /// back. The answer adds only what it says beyond what the game uses (that is on by itself).
+    /// </summary>
+    internal static void KeepModules(JsonObject game, JsonObject result)
+    {
+        if (game["modules"] is not JsonArray had) return;
+        bool Holds(string key) => result[key] is JsonArray { Count: > 0 };
+        var known = had.Select(m => m?.ToString() ?? "")
+            .Concat(CodeWriter.Implied(Holds("variables"), Holds("teams"), result["permissions"] != null)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var kept = (JsonArray)had.DeepClone();
+        foreach (var said in (result["modules"] as JsonArray ?? new JsonArray()).Select(m => m?.ToString() ?? "").Where(known.Add)) kept.Add(said);
+        result["modules"] = kept;
     }
 
     /// <summary>Each top-level part's code (rules, variables, cells...), by the file's key and the part's place in it.</summary>

@@ -60,6 +60,8 @@ export interface StatsFile {
 
 export interface NowStats {
   now: Moment;
+  /** How many learn with Sam: as many as LearnerStats.here. Their rooms aren't among the others, but for the last chapter's. */
+  learning: number;
   rooms: OpenRoom[];
   state: AppState;
   file: StatsFile;
@@ -70,8 +72,16 @@ export interface NowStats {
   notes: number;
 }
 
-/** How a chat with the AI ended: with a game, with an answer that failed, or neither. */
-export type ChatEnd = 'game' | 'failed' | 'nothing';
+/** How a chat with the AI ended: with a game, with an answer that failed, or neither. Or: somebody said that an answer in it didn't help. */
+export type ChatEnd = 'game' | 'failed' | 'nothing' | 'unhelpful';
+
+/** How many answers of one AI were said to be helpful, and how many not. */
+export interface HelpfulCount {
+  provider: string;
+  model: string | null;
+  up: number;
+  down: number;
+}
 
 /** What an answer took; null: its provider doesn't tell. */
 export interface TokenCount {
@@ -105,6 +115,9 @@ export interface SavedChat extends TokenCount {
   played: number;
   /** How the person began. */
   first: string | null;
+  /** Answers with a thumb up, and down. */
+  up: number;
+  down: number;
 }
 
 /** One answer of the AI in a chat. */
@@ -123,6 +136,8 @@ export interface ChatAnswer {
   /** What the person wrote (null: the app asked by itself). */
   said: string | null;
   reply: string;
+  /** Whether it helped (null: nobody said so). */
+  thumb: { at: number, up: boolean, reasons: string[], note: string | null } | null;
 }
 
 /** How a game came to be. */
@@ -189,6 +204,41 @@ export interface WrittenNote {
   done: boolean;
 }
 
+/** Somebody who is in a chapter of the tutorial at this moment. */
+export interface LearnsNow {
+  /** As in Learner (null: not kept, they weren't told yet). */
+  id: string | null;
+  name: string | null;
+  /** Its key; null: their page said nothing yet. */
+  chapter: string | null;
+  step: number;
+  steps: number;
+  since: number;
+}
+
+/** Somebody who learned with Sam, and how far they came. */
+export interface Learner {
+  id: string;
+  name: string | null;
+  first: number;
+  last: number;
+  /** The chapter they were in last (its key), at which step. */
+  chapter: string;
+  step: number;
+  steps: number;
+  /** Keys of the chapters they finished. */
+  finished: string[];
+  /** Other names that were used in the same browser, the newest first. */
+  earlier: string[];
+}
+
+export interface LearnerStats {
+  here: LearnsNow[];
+  /** Who was there last comes first. */
+  learners: Learner[];
+  file: StatsFile;
+}
+
 export interface TimeStats {
   from: number;
   to: number;
@@ -240,7 +290,7 @@ export class OwnerStatsService {
     return this.owner.call('DELETE', `stats/made/${hash}`);
   }
 
-  chats(most: number, ended: ChatEnd | null): Promise<{ chats: SavedChat[], all: number, saves: boolean, days: number, file: StatsFile }> {
+  chats(most: number, ended: ChatEnd | null): Promise<{ chats: SavedChat[], all: number, saves: boolean, days: number, helpful: HelpfulCount[], file: StatsFile }> {
     return this.owner.call('GET', `stats/chats?most=${most}${ended ? `&ended=${ended}` : ''}`);
   }
 
@@ -275,6 +325,14 @@ export class OwnerStatsService {
 
   deleteNote(id: number): Promise<void> {
     return this.owner.call('DELETE', `stats/notes/${id}`);
+  }
+
+  learners(): Promise<LearnerStats> {
+    return this.owner.call('GET', 'stats/learners');
+  }
+
+  deleteLearner(id: string): Promise<void> {
+    return this.owner.call('DELETE', `stats/learners/${id}`);
   }
 
   overTime(days: number): Promise<TimeStats> {

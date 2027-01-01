@@ -3,14 +3,14 @@
     <div aria-hidden="true" class="logo">C</div>
     <div [class.single]="!userInfo?.isRoomOwner" aria-label="Switch screen" class="mode-switch" role="group">
       @if (userInfo?.isRoomOwner) {
-        <a [class.active]="parentComponent() === 'create-game'" [routerLink]="['/create']" aria-label="Build" class="mode-link">
+        <a [class.active]="parentComponent() === 'create-game'" [routerLink]="['/create']" aria-label="Build" class="mode-link" data-place="bar.build">
           <mat-icon>edit</mat-icon>
           <span class="hide-mobile">Build</span>
         </a>
       }
       <a (click)="guardedGo($event, '/play')" (keydown.enter)="guardedGo($event, '/play')" [attr.role]="guard() ? 'link' : null"
          [attr.tabindex]="guard() ? 0 : null" [class.active]="parentComponent() !== 'create-game'"
-         [routerLink]="guard() ? null : ['/play']" aria-label="Play" class="mode-link">
+         [routerLink]="guard() ? null : ['/play']" aria-label="Play" class="mode-link" data-place="bar.play">
         <mat-icon>play_arrow</mat-icon>
         <span class="hide-mobile">Play</span>
       </a>
@@ -43,7 +43,7 @@
           </form>
         </mat-menu>
         <div class="invite-split bar-extra">
-          <button (click)="copyRoomId()" aria-label="Copy invite link" class="invite-btn"
+          <button (click)="copyRoomId()" aria-label="Copy invite link" class="invite-btn" data-place="bar.invite"
                   matTooltip="Copy an invite link: friends who open it join this room">
             <mat-icon>person_add</mat-icon>
             <span class="invite-label">Invite</span>
@@ -95,26 +95,28 @@
     </div>
     <div class="nav-group group-app bar-extra">
       @if (parentComponent() === 'create-game') {
-        <button (click)="formulaWords.open()" aria-label="Open the formula words" class="icon-btn" matTooltip="Formula words">
+        <button (click)="formulaWords.open()" aria-label="Open the formula words" class="icon-btn" data-place="bar.words" matTooltip="Formula words">
           <mat-icon>functions</mat-icon>
         </button>
       }
-      <button (click)="openGuide()" aria-label="Open the guide" class="icon-btn" matTooltip="Guide">
-        <mat-icon>help_outline</mat-icon>
-      </button>
+      @if (guide.offered()) {
+        <button (click)="openGuide()" aria-label="Open the guide" class="icon-btn" data-place="bar.guide" matTooltip="Guide">
+          <mat-icon>help_outline</mat-icon>
+        </button>
+      }
       @if (notes.offered()) {
         <button (click)="notes.open()" aria-label="Send a note" class="icon-btn" matTooltip="Send a note: what is broken, missing or good">
           <mat-icon>rate_review</mat-icon>
         </button>
       }
-      <button [matMenuTriggerFor]="lookMenu" aria-label="Look and feel" class="icon-btn" matTooltip="Look &amp; feel">
+      <button [matMenuTriggerFor]="lookMenu" aria-label="Look and feel" class="icon-btn" data-place="bar.look" matTooltip="Look &amp; feel">
         <mat-icon>palette</mat-icon>
       </button>
     </div>
     <mat-menu #lookMenu="matMenu" xPosition="before">
       <div class="menu-heading">Theme</div>
       @for (theme of themes; track theme.id) {
-        <button (click)="setTheme(theme.id)" mat-menu-item>
+        <button (click)="setTheme(theme.id)" [attr.data-place]="'bar.theme:' + theme.name" mat-menu-item>
           <mat-icon>{{ theme.id === themeService.current.theme.id ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
           <span>{{ theme.name }}</span>
         </button>
@@ -172,10 +174,12 @@
         <mat-icon>palette</mat-icon>
         <span>Look &amp; feel</span>
       </button>
-      <button (click)="openGuide()" mat-menu-item>
-        <mat-icon>help_outline</mat-icon>
-        <span>Guide</span>
-      </button>
+      @if (guide.offered()) {
+        <button (click)="openGuide()" mat-menu-item>
+          <mat-icon>help_outline</mat-icon>
+          <span>Guide</span>
+        </button>
+      }
       @if (notes.offered()) {
         <button (click)="notes.open()" mat-menu-item>
           <mat-icon>rate_review</mat-icon>

@@ -17,7 +17,7 @@ public static partial class GameChecker
     /// Rule 2.1. Check it is what you meant.", with where the thing is and the "approve" fix.
     /// Generic: it reads the node at each named thing's place in the file (<see cref="NameUses"/>), so a kind added
     /// to <see cref="NameKinds"/> is covered with no code here. The warning is the person's to settle: the builder
-    /// never sends a check with a <see cref="GameCheck.Fix"/> to the AI.
+    /// never sends one with the fix <see cref="GameCheck.Approve"/> to the AI.
     /// </summary>
     private static IEnumerable<GameCheck> MadeForYouChecks(CreateGame game)
     {

@@ -189,7 +189,8 @@ public sealed partial class CodeWriter
         if (_game.PlayersChooseSeats) args.Add("players_choose_seats=True");
         if (_game.VariantsLabel != null) args.Add($"variants_label={Str(_game.VariantsLabel)}");
         if (_game.BaseName != null) args.Add($"base_name={Str(_game.BaseName)}");
-        var modules = (_game.Modules ?? new()).ToList();
+        // v0.63: the list also holds what the maker switched on for the builder alone (timers, keys...): that says nothing of the game
+        var modules = (_game.Modules ?? new()).Where(key => EngineModules.All.Any(m => m.Key.Equals(key, StringComparison.OrdinalIgnoreCase))).ToList();
         if (!SameSet(modules, ImpliedModules())) args.Add($"modules=[{string.Join(", ", modules.Select(Str))}]");
         if (_file["name"] is null) args[0] = "None";
         Line($"game({string.Join(", ", args)})");
@@ -1082,9 +1083,32 @@ public sealed partial class CodeWriter
             used.Add(main.Id);
         }
 
-        var keywords = definition.Parameters.Where(p => byId.ContainsKey(p.Id) && !used.Contains(p.Id) && !IsDefault(p))
-            .OrderBy(p => byId[p.Id].Index)
-            .Select(p => $"{CodeNames.Of(p)}={Value(p)}").ToList();
+        // v0.63: one field of several settings: the things picked, which win as they do in play, else its choice
+        var fields = new Dictionary<int, (int Index, string Code)>();
+        foreach (var parameter in definition.Fields.Where(p => p.Field != null))
+        {
+            var given = parameter.Field!.Settings.Where(id => byId.ContainsKey(id) && !(Text(byId[id].Setting["value"]) is { } text && text.Trim().Length == 0)).ToList();
+            if (given.Count == 0) continue;
+            var lists = given.Where(id => id != parameter.Id).ToList();
+            if (lists.Count == 0)
+            {
+                if (IsDefault(parameter)) continue;
+                var choice = Value(parameter);
+                if (CodeNames.Option(parameter, choice) == null) return null; // (a choice there isn't: the step is kept as it is)
+                fields[parameter.Id] = (byId[parameter.Id].Index, choice);
+                continue;
+            }
+
+            // A team is written by its name; whatever else stands among the teams can't be told from a player: kept as it is
+            if (lists.Any(id => !definition.Parameters.First(p => p.Id == id).TakesTeams && !_values.NamesTeams(Text(byId[id].Setting["value"])))) return null;
+            var picked = lists.SelectMany(id => _values.Lists.GetValueOrDefault($"{at}/parameters/{byId[id].Index}/value") ??
+                                                new List<string> { Value(definition.Parameters.First(p => p.Id == id)) }).ToList();
+            fields[parameter.Id] = (byId[lists[0]].Index, picked.Count > 1 || CodeNames.Option(parameter, picked[0]) != null ? $"[{string.Join(", ", picked)}]" : picked[0]);
+        }
+
+        var keywords = definition.Fields.Where(p => p.Field != null ? fields.ContainsKey(p.Id) : byId.ContainsKey(p.Id) && !used.Contains(p.Id) && !IsDefault(p))
+            .OrderBy(p => p.Field != null ? fields[p.Id].Index : byId[p.Id].Index)
+            .Select(p => $"{CodeNames.Of(p)}={(p.Field != null ? fields[p.Id].Code : Value(p))}").ToList();
         return (positional, keywords);
     }
 

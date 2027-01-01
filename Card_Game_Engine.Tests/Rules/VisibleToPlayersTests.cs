@@ -1,7 +1,7 @@
 namespace Card_Game_Engine.Tests.Rules;
 
 /// <summary>
-/// v0.46: Turn Cards' and Move Cards' "Visible To Players" take what Set Variable's players take: ids, names, "me"
+/// v0.46: Change Visibility's and Move Cards' "Visible to" take what Set Variable's players take: ids, names, "me"
 /// or a Player variable. Before, only ids worked, and "[Player]" (AI, Old Maid "Offer") failed while playing.
 /// </summary>
 public class VisibleToPlayersTests

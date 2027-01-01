@@ -1,8 +1,8 @@
 <div (focusin)="showCells()" (focusout)="hideCells()" (input)="showCells()" (mouseenter)="showCells()"
-     (mouseleave)="hideCells()" [attr.data-chance]="selectedParameter?.key === 'which' ? 'no' : null" [class.wide]="!!valueWidth" [formGroup]="parameterForm()" class="parameter">
+     (mouseleave)="hideCells()" [attr.data-chance]="selectedParameter?.key === 'which' ? 'no' : null" [attr.data-guide-words]="selectedParameter?.display" [class.wide]="!!valueWidth" [formGroup]="parameterForm()" class="parameter">
   @if (asks() === null) {
   <mat-form-field appearance="outline" class="compact-field param-select">
-    <mat-select appSelectSearch (selectionChange)="onParameterChange($event.value)" formControlName="id" placeholder="Parameter...">
+    <mat-select appSelectSearch (selectionChange)="onParameterChange($event.value)" [compareWith]="sameEntry" formControlName="id" placeholder="Parameter...">
       @for (parameter of availableParameters(); track parameter.id) {
         <mat-option matTooltipPosition="right" [matTooltip]="parameter.description" [value]="parameter.id">{{ parameter.display }}</mat-option>
       }
@@ -10,7 +10,10 @@
   </mat-form-field>
   }
 
-  @if (selectedParameter?.picker && !isFormula) {
+  @if (selectedParameter?.field && siblings()) {
+    <!-- v0.63: several settings of the file that are one field ("Visible to") -->
+    <app-one-field [box]="parameterForm()" [entry]="selectedParameter" [form]="siblings()" class="value-field"></app-one-field>
+  } @else if (selectedParameter?.picker && !isFormula) {
     <!-- v0.57: one of a list (a sound, an icon, a color): the list is the box itself -->
     <app-look-pick (picked)="valueControl.setValue($event)" [amount]="amount" [kind]="selectedParameter.picker" [matTooltip]="selectedParameter.description"
                    [value]="valueControl.value ?? ''" [whenLeftOut]="selectedParameter.whenLeftOut" class="value-field">
@@ -27,7 +30,7 @@
                  [matTooltip]="selectedParameter.description">
           @if (selectedParameter.oneCell) {
             <!-- v0.53: a box of one cell has the board button too: a click on a cell picks it and closes the board -->
-            <button (click)="openPositionsSelectorModal($event, true)" aria-label="Pick the cell on the board" class="suffix-btn" mat-icon-button matSuffix
+            <button (click)="openPositionsSelectorModal($event, true)" aria-label="Pick the cell on the board" class="suffix-btn" data-place="rules.pick-cell" mat-icon-button matSuffix
                     matTooltip="Pick the cell on the board" type="button">
               <mat-icon>grid_on</mat-icon>
             </button>
@@ -59,10 +62,10 @@
             }
             @if (selectedParameter.optionSource === 'variables') {
               <!-- v0.49: make the variable from here (the same small form as for a name typed in a formula) -->
-              <mat-option [value]="newVariable" class="new-row">+ New variable…</mat-option>
+              <mat-option [value]="newVariable" class="new-row" data-place="rules.new-variable">+ New variable…</mat-option>
             }
             @if (selectedParameter.optionSource === 'timers') {
-              <mat-option [value]="newTimer" class="new-row">+ New timer…</mat-option>
+              <mat-option [value]="newTimer" class="new-row" data-place="rules.new-timer">+ New timer…</mat-option>
             }
           </mat-select>
           }
@@ -71,9 +74,9 @@
           <!-- Kept as typed: cell numbers, Cards or Cell variables (game.Taken, game.Pile, from(game.Played)) or a formula -->
           <!-- v0.50: a formula field like the others (colours, the list, Go to, missing names); it had none before -->
           <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput
-                 [matTooltip]="selectedParameter.takesPlayers ? selectedParameter.description : 'Cell numbers (8, 9), Cards variables (game.Taken or game.Played, game.Taken), a Cell variable (game.Pile) or from(game.Played)'"
-                 [placeholder]="selectedParameter.takesPlayers ? 'A card, a cell or a player, like game.Attacker' : 'Cells, or a Cards variable like game.Taken'">
-          <button (click)="openPositionsSelectorModal($event)" class="suffix-btn" mat-icon-button matSuffix>
+                 [matTooltip]="selectedParameter.takesPlayers ? selectedParameter.description : !knowsWords() ? '' : 'Cell numbers (8, 9), Cards variables (game.Taken or game.Played, game.Taken), a Cell variable (game.Pile) or from(game.Played)'"
+                 [placeholder]="selectedParameter.takesPlayers ? 'A card, a cell or a player, like game.Attacker' : knowsWords() ? 'Cells, or a Cards variable like game.Taken' : 'Cells'">
+          <button (click)="openPositionsSelectorModal($event)" class="suffix-btn" data-place="rules.pick-cell" mat-icon-button matSuffix>
             <mat-icon>grid_on</mat-icon>
           </button>
         }
@@ -90,8 +93,8 @@
         @case (types.VariableValue) {
           @switch (variable?.type) {
             @case (variableTypes.Number) {
-              <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="Number or formula, e.g. game.Round + 1"
-                     matTooltip="A number, or a formula: game.Variable, me.Score, + - * /, max(game.players.Score), cards(5), a card value cell(17).top.Points or total(c => c.Points, 9, 10)">
+              <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput [placeholder]="knowsWords() ? 'Number or formula, e.g. game.Round + 1' : 'Number'"
+                     [matTooltip]="knowsWords() ? 'A number, or a formula: game.Variable, me.Score, + - * /, max(game.players.Score), cards(5), a card value cell(17).top.Points or total(c => c.Points, 9, 10)' : ''">
             }
             @case (variableTypes.Boolean) {
               @if (isFormula) {
@@ -135,7 +138,7 @@
               <input appFormulaInk formControlName="value" [inkTakes]="inkTakes" matInput placeholder="A cell, game.Pile or from(game.Played)"
                      matTooltip="One cell: a cell number (7), a Cell variable (game.Pile) or from(game.Played). Empty clears it.">
               <!-- v0.53: the board button, as for the other boxes of one cell -->
-              <button (click)="openPositionsSelectorModal($event, true)" aria-label="Pick the cell on the board" class="suffix-btn" mat-icon-button matSuffix
+              <button (click)="openPositionsSelectorModal($event, true)" aria-label="Pick the cell on the board" class="suffix-btn" data-place="rules.pick-cell" mat-icon-button matSuffix
                       matTooltip="Pick the cell on the board" type="button">
                 <mat-icon>grid_on</mat-icon>
               </button>

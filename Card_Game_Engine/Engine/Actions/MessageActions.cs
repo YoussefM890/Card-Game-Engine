@@ -66,6 +66,7 @@ public class ShowMessageAction : IActionHandler
     public ActionDefinition Definition { get; } = new()
     {
         Id = (int)ActionEnum.ShowMessage, Key = "showMessage", Display = "Show Message", OnlyTells = true, Sentence = "Show[ “{title}”:] “{text}”[ to {players}][ to {teams}][ to {player}][ said by {speaker}]",
+        ComesWith = new() { new[] { (int)P.Value } },
         Description = "Shows a message to players: a small toast, a banner, a big title (game over), a splash in the middle of the table, " +
                       "a strip right across it " +
                       "or a speech bubble at a player's seat. " +

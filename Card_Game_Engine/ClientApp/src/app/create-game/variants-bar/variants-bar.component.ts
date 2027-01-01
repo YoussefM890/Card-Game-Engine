@@ -3,6 +3,8 @@ import {FormGroup, FormsModule} from '@angular/forms';
 import {MatIconModule} from '@angular/material/icon';
 import {GameVariant, GameVariantsService} from '../../shared/services/game-variants.service';
 import {MyGamesService} from '../../shared/services/my-games.service';
+import {BuilderFeaturesService} from '../features/builder-features.service';
+import {WholeTextDirective} from '../../shared/directives/whole-text.directive';
 
 /**
  * The builder's variants bar (v0.43): which game is being edited (the game itself or one of its variants), a new
@@ -11,10 +13,11 @@ import {MyGamesService} from '../../shared/services/my-games.service';
 @Component({
   selector: 'app-variants-bar',
   standalone: true,
-  imports: [FormsModule, MatIconModule],
+  imports: [WholeTextDirective, FormsModule, MatIconModule],
   styleUrls: ['./variants-bar.component.scss'],
   template: `
-    <div [class.picking]="picking()" class="bar" role="group" aria-label="Variants of this game">
+    @if (features.isOn('variants')) {
+    <div [class.picking]="picking()" class="bar" data-focus="variants" role="group" aria-label="Variants of this game">
       @if (list.length > 0) {
         <span class="bar-label">Editing</span>
         <!-- Phones: one chip says which one is open and unfolds the others -->
@@ -23,33 +26,34 @@ import {MyGamesService} from '../../shared/services/my-games.service';
           <mat-icon>{{ picking() ? 'expand_less' : 'expand_more' }}</mat-icon>
         </button>
         <div class="choices">
-        <button (click)="open('')" [attr.aria-pressed]="variants.editing() === ''" [class.on]="variants.editing() === ''"
+        <button (click)="open('')" data-place="variants.open:game" [attr.aria-pressed]="variants.editing() === ''" [class.on]="variants.editing() === ''"
                 [disabled]="variants.busy()" class="chip" type="button">The game ({{ baseName || 'Standard' }})</button>
         @for (variant of list; track variant.id) {
-          <button (click)="open(variant.id)" [attr.aria-pressed]="variants.editing() === variant.id"
+          <button (click)="open(variant.id)" [attr.data-place]="'variants.open:' + variant.id" [attr.aria-pressed]="variants.editing() === variant.id"
                   [class.on]="variants.editing() === variant.id" [disabled]="variants.busy()" class="chip" type="button">{{ variant.name }}</button>
         }
         </div>
       }
       <button (click)="adding.set(!adding()); managing.set(false)" [attr.aria-expanded]="adding()" [class.wordless]="list.length > 0"
-              aria-label="Add a variant" class="chip plain" type="button"
+              aria-label="Add a variant" class="chip plain" data-place="variants.add" type="button"
               title="Another way to play this game: more players, teams, other rules. Only what differs from the game is saved.">
         <mat-icon>add</mat-icon> <span>Variant</span>
       </button>
       @if (list.length > 0) {
         <button (click)="toggleManage()" [attr.aria-expanded]="managing()" [attr.aria-label]="variants.editing() ? 'This variant' : 'Names'"
-                class="chip plain wordless" type="button">
+                class="chip plain wordless" data-place="variants.this" type="button">
           <mat-icon>tune</mat-icon> <span>{{ variants.editing() ? 'This variant' : 'Names' }}</span>
         </button>
       }
     </div>
+    }
 
     @if (adding()) {
       <form (ngSubmit)="add()" class="panel vrow">
-        <input [(ngModel)]="newName" aria-label="Name of the new variant" autofocus maxlength="40" name="newName"
+        <input appWholeText [(ngModel)]="newName" aria-label="Name of the new variant" autofocus data-place="variants.new-name" maxlength="40" name="newName"
                placeholder="3 players">
-        <button [disabled]="!newName.trim() || variants.busy()" class="chip on" type="submit">Add</button>
-        <button (click)="adding.set(false)" class="chip plain" type="button">Cancel</button>
+        <button [disabled]="!newName.trim() || variants.busy()" class="chip on" data-place="variants.create" type="submit">Add</button>
+        <button (click)="adding.set(false)" class="chip plain" data-place="variants.cancel" type="button">Cancel</button>
         <span class="hint">It starts as a copy of what is on screen. Then change what differs: players, board, rules.</span>
       </form>
     }
@@ -78,22 +82,22 @@ import {MyGamesService} from '../../shared/services/my-games.service';
 
     @if (managing()) {
       <div class="panel">
-        <label>The choice is called
-          <input (ngModelChange)="setText('variantsLabel', $event)" [ngModel]="form().get('variantsLabel')?.value" maxlength="24"
+        <label data-place="variants.names">The choice is called
+          <input appWholeText (ngModelChange)="setText('variantsLabel', $event)" [ngModel]="form().get('variantsLabel')?.value" maxlength="24"
                  placeholder="Variant">
         </label>
-        <label>The game itself is called
-          <input (ngModelChange)="setText('baseName', $event)" [ngModel]="baseName" maxlength="24" placeholder="Standard">
+        <label data-place="variants.game-name">The game itself is called
+          <input appWholeText (ngModelChange)="setText('baseName', $event)" [ngModel]="baseName" maxlength="24" placeholder="Standard">
         </label>
         @if (current; as variant) {
-          <label>This variant is called
-            <input (ngModelChange)="variants.rename(form(), variant.id, $event, variant.description ?? '')" [ngModel]="variant.name" maxlength="40">
+          <label data-place="variants.names">This variant is called
+            <input appWholeText (ngModelChange)="variants.rename(form(), variant.id, $event, variant.description ?? '')" [ngModel]="variant.name" maxlength="40">
           </label>
-          <label>In a few words (optional)
-            <input (ngModelChange)="variants.rename(form(), variant.id, variant.name, $event)" [ngModel]="variant.description ?? ''" maxlength="120"
+          <label data-place="variants.about">In a few words (optional)
+            <input appWholeText (ngModelChange)="variants.rename(form(), variant.id, variant.name, $event)" [ngModel]="variant.description ?? ''" maxlength="120"
                    placeholder="Three hands, one more life">
           </label>
-          <div class="vrow">
+          <div class="vrow" data-place="variants.tools">
             <button (click)="showDiffers()" [disabled]="variants.busy()" class="chip plain" type="button"><mat-icon>difference</mat-icon> What differs</button>
             <button (click)="ask('back')" class="chip plain" type="button"><mat-icon>undo</mat-icon> Back to the game's</button>
             <button (click)="ask('independent')" class="chip plain" type="button"><mat-icon>call_split</mat-icon> Make independent</button>
@@ -132,6 +136,7 @@ export class VariantsBarComponent {
   readonly followed = output<void>();
   readonly variants = inject(GameVariantsService);
   private myGames = inject(MyGamesService);
+  readonly features = inject(BuilderFeaturesService);
 
   readonly adding = signal(false);
   readonly managing = signal(false);

@@ -23,8 +23,8 @@ import {FormulaInkDirective} from "../../shared/directives/formula-ink.directive
 import {toSignal} from "@angular/core/rxjs-interop";
 import {map} from "rxjs";
 import {CatalogService} from "../../shared/services/catalog.service";
-import {WhatCountsComponent} from "../edit-modules/what-counts/what-counts.component";
-import {goalLines, goalToSave} from "../edit-modules/what-counts/what-counts";
+import {WhatCountsComponent} from "../what-counts/what-counts.component";
+import {goalLines, goalToSave} from "../what-counts/what-counts";
 import {LevelChoiceComponent} from "../../play-game/level-choice/level-choice.component";
 import {SeatWinsComponent} from "./seat-wins/seat-wins.component";
 import {GameNow, notThisGame, SimRunsComponent} from "./sim-runs/sim-runs.component";
@@ -32,6 +32,8 @@ import {playedPrint, SimulateRun, SimulateRunsService} from "./sim-runs/simulate
 import {AskFieldComponent} from "../../play-game/ask-field/ask-field.component";
 import {AskField} from "../../play-game/namespace/classes/game";
 import {askFieldOf, isOptionVariable, VariableDefinition} from "../namespace/classes/variable";
+import {BuilderFeaturesService} from "../features/builder-features.service";
+import {WholeTextDirective} from "../../shared/directives/whole-text.directive";
 
 export interface TestGameData {
   /** The game as it is being built (sent to Simulate with the tests below). */
@@ -63,7 +65,7 @@ let lastSettings = {games: 200, maxMoves: 2000, vary: false, level: 'easy', time
  */
 @Component({
   selector: 'app-test-game',
-  imports: [FormulaInkDirective, EachRowComponent, DialogHeaderComponent, FormsModule, MatIcon, MatTooltip, MatButton, MatIconButton, MatProgressSpinner,
+  imports: [WholeTextDirective, FormulaInkDirective, EachRowComponent, DialogHeaderComponent, FormsModule, MatIcon, MatTooltip, MatButton, MatIconButton, MatProgressSpinner,
   DecimalPipe, DatePipe, NgTemplateOutlet, SimRunsComponent, AskFieldComponent, LevelChoiceComponent, SeatWinsComponent, WhatCountsComponent],
   templateUrl: './test-game.component.html',
   styleUrl: './test-game.component.scss'
@@ -73,6 +75,7 @@ export class TestGameComponent implements OnDestroy {
   readonly rowTableMark = rowTableMark;
   data = inject<TestGameData>(MAT_DIALOG_DATA);
   private simulate = inject(SimulateService);
+  readonly features = inject(BuilderFeaturesService);
 
   readonly kinds = GameTestKindEnum;
   readonly kindOptions: { value: GameTestKindEnum, label: string, hint: string }[] = [

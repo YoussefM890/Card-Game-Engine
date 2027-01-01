@@ -22,8 +22,10 @@ public class AskAction : IActionHandler
     public ActionDefinition Definition { get; } = new()
     {
         Id = (int)ActionEnum.Ask, Key = "ask", Display = "Ask",
+        Feature = BuilderFeatures.Questions,
         Sentence = "Ask[ {player}][ {answeredBy}] to choose {variable}[ from {cards}][, faces shown to {visibleTo}][: \"{question}\"][, default {default}][, {back}]",
         Required = new() { new[] { (int)P.Variable } },
+        NeedsWith = new() { new((int)P.Variable, (int)P.Cards) }, // (a Cards variable)
         Description = "Asks a player (or every player) to choose a value: a colour, a trump, a bid. The rules " +
                       "wait for the answer, then carry on with the next action. Number, Yes/No, Choice or Player " +
                       "variables; a number's Choices or Min and Max limit what can be chosen. With a Cards variable and Cards to " +

@@ -1,3 +1,4 @@
+import {HandedOutService} from '../../shared/places/handed-out.service';
 import {LookPickComponent} from "../look-pick/look-pick.component";
 import {Component, ElementRef, OnChanges, OnDestroy, OnInit, SimpleChanges, input, output, inject} from '@angular/core';
 import {SelectSearchDirective} from '../../shared/directives/select-search.directive';
@@ -31,6 +32,8 @@ import {listParts, needsFormula, Pickable, pickedAsWritten, writtenAsPicked} fro
 import {OptionSources} from "../../shared/models/classes/engine-catalog";
 import {VariableNameComponent} from "../../shared/components/variable-name/variable-name.component";
 import {variableGivenByFormula} from "../_namespace/not-used";
+import {entryOf, removeField} from "../_namespace/one-field";
+import {OneFieldComponent} from "./one-field/one-field.component";
 import {isPickedName, namesPicked, pickedInFormula} from "../../shared/functions/picked-value";
 
 /** The texts a step shows players (a message, a title, a question): words, with formulas only inside {...}. */
@@ -42,7 +45,7 @@ const NEW_TIMER = '\u0001new-timer';
 
 @Component({
   selector: 'app-parameter',
-  imports: [LookPickComponent, SelectSearchDirective, FormulaSwitchComponent, VariableNameComponent, 
+  imports: [LookPickComponent, OneFieldComponent, SelectSearchDirective, FormulaSwitchComponent, VariableNameComponent, 
     ReactiveFormsModule,
     MatFormFieldModule,
     MatSelectModule,
@@ -64,6 +67,9 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
   private nameUses = inject(NameUsesService);
   private missingNames = inject(MissingNameService);
   private host = inject(ElementRef<HTMLElement>);
+  private handedOut = inject(HandedOutService);
+  /** v0.63: in the tutorial the words of formulas come one by one, and no example uses one before. */
+  protected readonly knowsWords = () => this.handedOut.has('bar.words');
   readonly newVariable = NEW_VARIABLE;
   readonly newTimer = NEW_TIMER;
 
@@ -105,6 +111,9 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
    * numbers (2), e.g. in imported or AI-made games.
    */
   readonly sameValue = (a: any, b: any): boolean => a != null && b != null && String(a) === String(b);
+
+  /** v0.63: the row of a field shows its entry, whichever of its settings is the one that is set. */
+  readonly sameEntry = (option: any, id: any): boolean => option === id || entryOf(this.availableParameters(), id)?.id === option;
 
   /**
    * Like sameValue, but also accepts a name for a variable value ("Bid" for a choice, "Bob" for a player),
@@ -286,6 +295,8 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
 
   //this method  handles updates when Drag & Drop swaps inputs
   ngOnChanges(changes: SimpleChanges): void {
+    // (another option in the same box: list or formula is told from its own value)
+    if (changes['parameterForm'] && !changes['parameterForm'].firstChange) this.formulaMode = null;
     if (changes['parameterForm'] || changes['availableParameters']) {
       this.initParameter();
     }
@@ -297,7 +308,7 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
       return;
     }
 
-    this.selectedParameter = availableParameters.find(p => p.id === this.parameterForm().value.id);
+    this.selectedParameter = entryOf(availableParameters, this.parameterForm().value.id);
 
     // Ensure value control exists before accessing
     if (this.selectedParameter?.type === ParameterValueTypeEnum.MultiSelect && this.valueControl) {
@@ -317,7 +328,13 @@ export class ParameterComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   onParameterChange(paramId: number) {
+    const before = this.selectedParameter;
     this.selectedParameter = this.availableParameters().find(p => p.id === paramId);
+    // v0.63: what a field says means nothing in another option, nor the other way round
+    if (before !== this.selectedParameter && (before?.field || this.selectedParameter?.field)) {
+      this.valueControl.setValue('');
+      if (before?.field && this.siblings()) removeField(this.siblings(), before.field);
+    }
     this.parameterChange.emit(paramId);
   }
 

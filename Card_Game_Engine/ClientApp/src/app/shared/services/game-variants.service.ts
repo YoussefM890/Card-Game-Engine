@@ -13,6 +13,13 @@ export interface GameVariant {
   changes?: any;
 }
 
+/** The variant that is open: the game it belongs to, and where each cell of that is in it. */
+export interface OpenWay {
+  id: string;
+  base: any;
+  places: Record<number, number> | null;
+}
+
 /** What moving cells gave (POST api/cells/move). */
 export interface CellMoveResult {
   game: any | null;
@@ -167,10 +174,17 @@ export class GameVariantsService {
 
   /** The room plays this variant ('' = the game itself). `again`: say so even if it is the one already known. */
   roomPlays(id: string, again = false) {
+    if (this.awaited !== null && id !== this.awaited) return;
     if (id === this.roomPlayed && !again) return;
     this.roomPlayed = id;
     this.roomVariant.set(id);
   }
+
+  /**
+   * v0.63: a game is on its way to the room, which plays the game itself until this variant is picked there (null: it is).
+   * What the room plays until then is nobody's choice, so the builder doesn't follow it.
+   */
+  awaited: string | null = null;
 
   /** Opens the variant the room switched to, if the game in the builder has it. True when another one opened. */
   async followRoom(form: FormGroup): Promise<boolean> {
@@ -188,6 +202,23 @@ export class GameVariantsService {
    */
   opened(): { base: any, places: Record<number, number> | null } | null {
     return this.editing() !== '' && this.base ? {base: this.base, places: this.places} : null;
+  }
+
+  /** v0.63: the full game of a variant of this file (null: it can't be made). */
+  async gameOf(file: any, id: string): Promise<any | null> {
+    return (await this.post('variants/resolve', {game: file, variant: id}))?.game ?? null;
+  }
+
+  /** v0.63: what is beside the game on screen while a variant is open, to come back to just that (`cameBack`). */
+  openWay(): OpenWay | null {
+    return this.editing() !== '' && this.base ? {id: this.editing(), base: this.base, places: this.places} : null;
+  }
+
+  /** The builder's form holds the full game of this variant again (null: the game itself), as it was when `openWay` was asked. */
+  cameBack(way: OpenWay | null) {
+    this.base = way?.base ?? null;
+    this.places = way?.places ?? null;
+    this.editing.set(way?.id ?? '');
   }
 
   list(form: FormGroup): GameVariant[] {

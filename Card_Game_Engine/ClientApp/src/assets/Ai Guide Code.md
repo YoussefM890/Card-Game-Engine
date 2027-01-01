@@ -243,8 +243,9 @@ square.
   and the piles that are not part of it. `free_space=False` keeps the whole board tight in the middle instead, hands too.
 
 Cards take their cell's `sees` when they land. `move_cards` may give them their own instead:
-`visibility=visible` / `hidden` / `only_the_mover`, or `visible_to=[...]` players and `visible_to_teams=[...]`
-sides (a shared Vault only Gold sees this round).
+`visible_to=everyone` / `nobody` / `who_did_it` / `their_team` / `as_before`, or a list of players and sides
+(`visible_to=[East, Gold]`: a shared Vault only Gold sees this round) or a formula that gives players
+(`visible_to=game.Dealer`).
 
 ## 2.4 The cards
 
@@ -397,7 +398,7 @@ a list: `max(game.players.Score)`; `game.teams.Score` for sides).
 |---|---|
 | move cards | `move_cards(Stock, Pile)` one card; `count=3`, `count=all`; `to_positions=[A, B]` / `tables.Seats.Hand` deals `count` to each, in order (`count=all` to several deals every card out evenly); `from_positions=[A, B]` gathers; a Cards variable moves those cards wherever they lie (`move_cards(game.Played, Middle)`); `which=this.Rank == game.Asked_For`; `leave=1` leaves the top card |
 | shuffle, sort | `shuffle(Stock)`; `sort_cards(tables.Seats.Hand, this.Suit, then_by=this.Strength)` (low to high: lowest at the left of a fan; `direction=high_to_low`) |
-| flip | `turn_cards(Pile, visibility=visible)`: who sees the cards changes, they don't move (a peek: `only_the_mover`, `pause()`, `cell`; the others see that somebody looked, never the card: `others_notice=no` keeps it secret) |
+| flip | `change_visibility(Pile)`: who sees the cards changes, they don't move. `visible_to=` as above, left out `everyone`; `nobody` turns them face down (a peek: `who_did_it`, `pause()`, `as_the_cell_says`; the others see that somebody looked, never the card: `others_notice=no` keeps it secret) |
 | swap | `swap_cards(Left_pile, Right_pile)`: their top cards change places; `swap_cards(game.Card, game.Other)` two picked cards, each into the other's place; `count=3` |
 | set a variable | `game.Round = 1`, `me.Score += 5`, `South.Bid = 0`, `row.Player.Score -= 1`, `all_players.Passed = No`, `all_teams.Tricks = 0`; other shapes `set_variable(player.Score, value=0, players=[South, North])`, `add_to_variable(team.Score, value=10, teams=game.Turn.team)` |
 | next | `advance_variable(game.Turn)` (next player, next choice, +1), `steps=2`, `order=game.Turn_order` |
@@ -745,7 +746,7 @@ show_message("The ship sinks!", style=big_in_the_middle, color="#c0392b", icon=s
   and put another one there. A tap still counts for the card when a timer has moved it on meanwhile, if the pick's
   `from_cells` has the new cell too: list every cell it passes.
 - **One step another way than the game**: `animation=normal`, `fast`, `glow`, `glide` or `none` on `move_cards`, and without
-  `glow` and `glide` on `swap_cards`, `shuffle_deck`, `turn_cards`, `sort_cards`; these take `sound=` too.
+  `glow` and `glide` on `swap_cards`, `shuffle_deck`, `change_visibility`, `sort_cards`; these take `sound=` too.
 - **A sound marks a moment** (a won round, a lost life), not every step: cards that move, slam down or shatter are heard already, and so is a
   message (`sound=` changes what it sounds like, `sound=none` keeps it quiet).
 - A message's `color` is its edge and its drawing; the words stay readable. The icons are in the reference. Left out, each

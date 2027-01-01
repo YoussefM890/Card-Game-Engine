@@ -38,7 +38,7 @@
           <mat-icon>{{ opened === table ? 'expand_more' : 'chevron_right' }}</mat-icon>
         </button>
         @let tableTaken = tableNameTaken(table, typing.get(table));
-        <input appNameForm (input)="typing.set(table, $any($event.target).value)" (change)="typing.delete(table); table.name = $any($event.target).value"
+        <input appWholeText appNameForm (input)="typing.set(table, $any($event.target).value)" (change)="typing.delete(table); table.name = $any($event.target).value"
                [attr.aria-invalid]="!!tableTaken" [class.taken]="!!tableTaken"
                [value]="table.name" aria-label="Table name" autocomplete="off" class="table-name" placeholder="Table name"
                spellcheck="false" type="text">
@@ -285,7 +285,7 @@
     <label>
       <span>Name</span>
       @let columnTaken = columnNameTaken(table, c, typing.get(c));
-      <input appNameForm (input)="typing.set(c, $any($event.target).value)" (change)="typing.delete(c); renameColumn(table, c, $any($event.target).value)"
+      <input appWholeText appNameForm (input)="typing.set(c, $any($event.target).value)" (change)="typing.delete(c); renameColumn(table, c, $any($event.target).value)"
              [attr.aria-invalid]="!!columnTaken" [class.taken]="!!columnTaken"
              [value]="c.name" autocomplete="off" spellcheck="false" type="text">
       @if (columnTaken) {

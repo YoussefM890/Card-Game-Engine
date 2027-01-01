@@ -6,37 +6,37 @@
     cards. When a player picks up a card, the cells they can't put it on are greyed out.
   </p>
 
-  <div class="default-row">
+  <div class="default-row" data-place="permissions.default">
     <span class="label">When no line below matches:</span>
     <mat-button-toggle-group [(ngModel)]="settings.denyByDefault" aria-label="Default">
       <mat-button-toggle [value]="false">Allow every move</mat-button-toggle>
-      <mat-button-toggle [value]="true">Deny every move</mat-button-toggle>
+      <mat-button-toggle [value]="true" data-place="permissions.deny">Deny every move</mat-button-toggle>
     </mat-button-toggle-group>
   </div>
 
   @if (settings.entries.length > 1) {
-    <p class="hint"><mat-icon inline>info</mat-icon> When several lines match a move, the lowest one wins.
+    <p class="hint" data-place="permissions.order"><mat-icon inline>info</mat-icon> When several lines match a move, the lowest one wins.
       Drag lines to reorder them.</p>
   }
 
   <div (cdkDropListDropped)="drop($event)" cdkDropList class="entries">
     @for (entry of settings.entries; track entry; let i = $index) {
-      <div cdkDrag class="entry" [attr.data-focus]="'permission:' + i" [attr.data-row-table]="rowTableMark(entry.each)" [class.allow]="entry.effect === effects.Allow"
+      <div (mouseenter)="point(entry)" (mouseleave)="point(null)" (focusin)="writeIn(entry)" (focusout)="writeIn(null)" cdkDrag class="entry" [attr.data-focus]="'permission:' + i" [attr.data-row-table]="rowTableMark(entry.each)" [class.allow]="entry.effect === effects.Allow"
            [class.deny]="entry.effect === effects.Deny">
         <div class="entry-header">
           <mat-icon cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">drag_indicator</mat-icon>
           <span class="index">{{ i + 1 }}</span>
           <span class="sentence">{{ sentence(entry) }}</span>
-          <button (click)="duplicateEntry(i)" class="row-icon-btn" mat-icon-button matTooltip="Duplicate line" aria-label="Duplicate line">
+          <button (click)="duplicateEntry(i)" class="row-icon-btn" mat-icon-button matTooltip="Duplicate line" aria-label="Duplicate line" data-place="permissions.copy">
             <mat-icon>content_copy</mat-icon>
           </button>
-          <button (click)="removeEntry(i)" class="row-icon-btn remove" mat-icon-button matTooltip="Delete line" aria-label="Delete line">
+          <button (click)="removeEntry(i)" class="row-icon-btn remove" mat-icon-button matTooltip="Delete line" aria-label="Delete line" data-place="permissions.delete">
             <mat-icon>delete</mat-icon>
           </button>
         </div>
 
         <div class="perm-row">
-          <mat-form-field appearance="fill">
+          <mat-form-field appearance="fill" data-place="permissions.effect">
             <mat-label>Effect</mat-label>
             <mat-select [(ngModel)]="entry.effect">
               @for (option of effectOptions; track option.value) {
@@ -45,7 +45,7 @@
             </mat-select>
           </mat-form-field>
 
-          <mat-form-field appearance="fill">
+          <mat-form-field appearance="fill" data-place="permissions.players">
             <mat-label>Players</mat-label>
             @if (writes(entry, 'players')) {
               <input (ngModelChange)="write(entry, 'players', $event)" [ngModel]="written(entry, 'players')" appFormulaInk
@@ -88,7 +88,7 @@
             </mat-form-field>
           }
 
-          <mat-form-field appearance="fill">
+          <mat-form-field appearance="fill" data-place="permissions.moving">
             <mat-label>Moving</mat-label>
             <mat-select [(ngModel)]="entry.direction">
               @for (option of directionOptions; track option.value) {
@@ -99,7 +99,7 @@
         </div>
 
         <div class="perm-row">
-          <div class="cells-field">
+          <div class="cells-field" data-place="permissions.cells">
             <span class="field-label">Cells</span>
             @if (writes(entry, 'cells')) {
               <mat-form-field appearance="fill" class="cells-formula" subscriptSizing="dynamic">
@@ -110,7 +110,7 @@
               </mat-form-field>
             } @else {
               <div class="cells-pick">
-                <button (click)="togglePicker(entry)" class="cells-btn" mat-stroked-button
+                <button (click)="togglePicker(entry)" [attr.aria-expanded]="pickingCellsFor === entry" class="cells-btn" mat-stroked-button
                         [matTooltip]="pickingCellsFor === entry ? 'Close the cell picker' : 'Pick the cells on the board'">
                   <mat-icon>grid_on</mat-icon>
                   {{ cellsText(entry) }}
@@ -122,16 +122,16 @@
           </div>
 
           <!-- v0.50: dynamic, so the long hint grows the field instead of running over the Cells hint under it -->
-          <mat-form-field appearance="fill" class="wide" subscriptSizing="dynamic">
+          <mat-form-field appearance="fill" class="wide" data-place="permissions.when" subscriptSizing="dynamic">
             <mat-label>Only when (optional)</mat-label>
             <input appFormulaInk [(ngModel)]="entry.when" matInput placeholder="e.g. game.Current <> me">
-            <mat-hint>{{ whenHint(entry) }}</mat-hint>
+            <mat-hint data-place="permissions.when-words">{{ whenHint(entry) }}</mat-hint>
           </mat-form-field>
 
-          <app-each-row [(value)]="entry.each" once="One line"></app-each-row>
+          <app-each-row [(value)]="entry.each" data-place="permissions.each" once="One line"></app-each-row>
 
           @if (showsVisibilities(entry)) {
-            <mat-form-field appearance="fill" subscriptSizing="dynamic">
+            <mat-form-field appearance="fill" data-place="permissions.visibility" subscriptSizing="dynamic">
               <mat-label>Visibility choices</mat-label>
               <mat-select [(ngModel)]="entry.visibilities" multiple placeholder="Any">
                 @for (option of visibilityOptions; track option.value) {
@@ -162,16 +162,16 @@
 
         @if (canRefuse(entry)) {
           <!-- v0.56: the card shakes either way; this is what it says with it -->
-          <mat-form-field appearance="fill" class="description" subscriptSizing="dynamic">
+          <mat-form-field appearance="fill" class="description" data-place="permissions.reason" subscriptSizing="dynamic">
             <mat-label>When a card can't be played, say (optional)</mat-label>
             <input [(ngModel)]="entry.reason" appFormulaInk inkTakes="text" matInput placeholder="e.g. Follow suit">
             <mat-hint>The card shakes and these words show above it. A {{ '{' }}formula{{ '}' }} is filled in: Play {{ '{' }}game.Lead_Suit{{ '}' }}</mat-hint>
           </mat-form-field>
         }
 
-        <mat-form-field appearance="fill" class="description">
+        <mat-form-field appearance="fill" class="description" data-place="permissions.note">
           <mat-label>Note (optional)</mat-label>
-          <input [(ngModel)]="entry.description" matInput placeholder="e.g. Only on your turn">
+          <input appWholeText [(ngModel)]="entry.description" matInput placeholder="e.g. Only on your turn">
         </mat-form-field>
       </div>
     } @empty {
@@ -181,7 +181,7 @@
 
   <!-- v0.51: what the engine's checks say about these lines, as they are now -->
   @if (findings().length) {
-    <div aria-live="polite" class="findings">
+    <div aria-live="polite" class="findings" data-place="permissions.findings">
       @for (check of findings(); track check.message) {
         <div [class.error]="check.severity === severities.Error" [class.tip]="check.severity === severities.Tip"
              [class.warning]="check.severity === severities.Warning" class="finding">
@@ -198,7 +198,7 @@
 </div>
 
 <div class="actions">
-  <button (click)="addEntry()" color="primary" mat-raised-button>
+  <button (click)="addEntry()" color="primary" data-place="permissions.add" mat-raised-button>
     <mat-icon>add</mat-icon>
     Add Line
   </button>

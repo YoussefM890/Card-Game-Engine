@@ -17,6 +17,7 @@ import {copyName} from '../namespace/classes/name-changes';
 import {DraftPage, indexOfThing, unchangedSince} from '../namespace/classes/draft-page';
 import {blankFunction, NAME_CREATORS} from '../namespace/classes/name-creators';
 import {MadeForYouComponent} from '../../shared/components/made-for-you/made-for-you.component';
+import {WholeTextDirective} from '../../shared/directives/whole-text.directive';
 
 export interface EditFunctionsData {
   functions: GameFunction[];
@@ -75,7 +76,7 @@ const EXAMPLES: GameFunction[] = [
  */
 @Component({
   selector: 'app-edit-functions',
-  imports: [FormsModule, MatIcon, MatTooltip, MatSelect, MatOption, MatOptgroup, DialogHeaderComponent, FormulaInkDirective, UsedInComponent,
+  imports: [WholeTextDirective, FormsModule, MatIcon, MatTooltip, MatSelect, MatOption, MatOptgroup, DialogHeaderComponent, FormulaInkDirective, UsedInComponent,
     MadeForYouComponent, NameFormDirective],
   templateUrl: './edit-functions.component.html',
   styleUrl: './edit-functions.component.scss',

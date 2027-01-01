@@ -42,7 +42,7 @@
       <div class="corner">
         @if (notes().length; as count) {
           <button [attr.aria-label]="'Notes about this game: ' + count" [class.broken]="broken()" [matMenuTriggerFor]="notesMenu"
-                  class="corner-btn notes-btn" matTooltip="Notes about this game (only the host sees them)" type="button">
+                  class="corner-btn notes-btn" data-place="table.notes" matTooltip="Notes about this game (only the host sees them)" type="button">
             <mat-icon>{{ broken() ? 'error_outline' : 'warning_amber' }}</mat-icon>
             <span class="notes-count">{{ count }}</span>
           </button>
@@ -64,7 +64,7 @@
             <mat-icon>{{ panels.topBarShown() ? 'expand_less' : 'expand_more' }}</mat-icon>
           </button>
         }
-        <button [matMenuTriggerFor]="layoutMenu" aria-label="Panels and full screen" class="corner-btn"
+        <button [matMenuTriggerFor]="layoutMenu" aria-label="Panels and full screen" class="corner-btn" data-place="table.panels"
                 matTooltip="Panels and full screen" type="button">
           <mat-icon>dashboard_customize</mat-icon>
         </button>
@@ -93,16 +93,16 @@
            menu open (their clicks stop before the menu). -->
       <mat-menu #layoutMenu="matMenu" class="layout-menu" xPosition="before">
         @if (!panels.phone()) {
-          <div class="menu-heading">Side panel</div>
+          <div class="menu-heading" data-place="table.layout">Side panel</div>
           @for (option of modes; track option.id) {
-            <button (click)="setMode(option.id)" mat-menu-item>
+            <button (click)="setMode(option.id)" data-place="table.layout" mat-menu-item>
               <mat-icon>{{ option.id === mode() ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
               <span>{{ option.name }}</span>
             </button>
           }
         }
-        <div class="menu-heading">Text size</div>
-        <div class="size-row" role="radiogroup" aria-label="Text size">
+        <div class="menu-heading" data-place="table.layout">Text size</div>
+        <div class="size-row" data-place="table.layout" role="radiogroup" aria-label="Text size">
           @for (size of sizes; track size.scale) {
             <button (click)="setSize($event, size.scale)" [attr.aria-checked]="panels.textScale() === size.scale"
                     [class.on]="panels.textScale() === size.scale" class="size-btn" role="radio" type="button">{{ size.name }}</button>
@@ -112,47 +112,47 @@
           <div class="menu-heading">On the table</div>
           @for (w of offered(); track w.id) {
             @if (w.bare) {
-              <button (click)="moveTurnBar()" mat-menu-item>
+              <button (click)="moveTurnBar()" [attr.data-place]="'table.show:' + w.title" mat-menu-item>
                 <mat-icon>{{ panels.widget(w.id).shown ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
                 <span>{{ w.title }}{{ panels.widget(w.id).shown ? ', where I put it' : ': move it…' }}</span>
               </button>
             } @else {
-              <button (click)="toggleWidget($event, w.id)" mat-menu-item>
+              <button (click)="toggleWidget($event, w.id)" [attr.data-place]="'table.show:' + w.title" mat-menu-item>
                 <mat-icon>{{ panels.widget(w.id).shown ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
                 <span>{{ w.title }}</span>
               </button>
             }
           }
           @if (widgets().length) {
-            <button (click)="toggleArrange()" mat-menu-item>
+            <button (click)="toggleArrange()" data-place="table.arrange" mat-menu-item>
               <mat-icon>open_with</mat-icon>
               <span>{{ panels.arranging() ? 'Done arranging' : 'Move and resize…' }}</span>
             </button>
-            <button (click)="toggleSnap($event)" mat-menu-item>
+            <button (click)="toggleSnap($event)" data-place="table.layout" mat-menu-item>
               <mat-icon>{{ panels.current().snap ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
               <span>Snap to edges</span>
             </button>
           }
         }
-        <div class="menu-heading">Screen</div>
-        <button (click)="toggleFullScreen()" mat-menu-item>
+        <div class="menu-heading" data-place="table.layout">Screen</div>
+        <button (click)="toggleFullScreen()" data-place="table.layout" mat-menu-item>
           <mat-icon>{{ panels.current().fullScreen ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
           <span>Full screen (F)</span>
         </button>
         @if (panels.canTurn()) {
-          <button (click)="panels.turnScreen()" mat-menu-item>
+          <button (click)="panels.turnScreen()" data-place="table.layout" mat-menu-item>
             <mat-icon>screen_rotation</mat-icon>
             <span>Turn screen</span>
           </button>
         }
-        <button (click)="toggleFill($event)" mat-menu-item
+        <button (click)="toggleFill($event)" data-place="table.layout" mat-menu-item
                 matTooltip="The board uses the whole table and every card has one size, your own hand bigger. The game sets where you start; this changes only your screen."
                 matTooltipPosition="left">
           <mat-icon>{{ panels.fillTable() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
           <span>Fill the table</span>
         </button>
         @if (panels.hasFreeSpace()) {
-          <button (click)="toggleFreeSpace($event)" mat-menu-item
+          <button (click)="toggleFreeSpace($event)" data-place="table.layout" mat-menu-item
                   matTooltip="Places whose cards touch stay together; hands and empty places use the rest of the table. Off: the whole board stays tight in the middle. The game sets where you start; this changes only your screen."
                   matTooltipPosition="left">
             <mat-icon>{{ panels.freeSpace() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>

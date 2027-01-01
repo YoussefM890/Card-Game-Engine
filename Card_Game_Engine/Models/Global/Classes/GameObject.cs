@@ -9,6 +9,9 @@ public class UserPlayerAssignmentDto
     public string UserName { get; set; }
     public int? PlayerId { get; set; }
     public bool IsRoomOwner { get; set; }
+
+    /// <summary>v0.63: the app plays them (<see cref="AppGuest"/>): the host may look and play from their seat.</summary>
+    public bool ByApp { get; set; }
 }
 
 public class GameObject

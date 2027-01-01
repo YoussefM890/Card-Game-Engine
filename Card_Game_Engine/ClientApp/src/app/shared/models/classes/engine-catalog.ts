@@ -6,6 +6,25 @@ export interface OptionDefinition {
   value: any;
   display: string;
   description?: string;
+  /** v0.63: how a sentence says it, for a choice of a field. */
+  said?: string;
+  /** v0.63: offered only with this feature on. */
+  module?: string;
+}
+
+/**
+ * v0.63: settings of the file that exclude each other and are one field to a person: a choice, or things picked in lists, which
+ * add up. A sentence says {key}.
+ */
+export interface OneField {
+  key: string;
+  display: string;
+  /** How a sentence says the things picked: "visible to" Seat 1. */
+  said: string;
+  /** The id of the setting with the choices, those of the lists, and all of them. */
+  choice: number;
+  lists: number[];
+  settings: number[];
 }
 
 export interface ParameterDefinition {
@@ -27,6 +46,8 @@ export interface ParameterDefinition {
   dependsOn?: number;
   /** Module this parameter needs; hidden while that module is off. */
   module?: string;
+  /** v0.63: the builder's feature it belongs to, where that is no module (features.ts); hidden while that one is off. */
+  feature?: string;
   /** For a variable picker: the variable types (VariableTypeEnum) and scopes it works with (missing = any). */
   variableTypes?: number[] | null;
   variableScopes?: number[] | null;
@@ -58,8 +79,39 @@ export interface ElementDefinition {
   /** How the builder reads it as a sentence; {key} = a parameter, [ ... ] = left out when unset. */
   sentence?: string;
   module: string;
+  /** v0.63: the builder's feature it belongs to, where that is not its module (features.ts); hidden while that one is off. */
+  feature?: string;
   parameters: ParameterDefinition[];
+  /** What it can't do without: ids of its parameters, one of each group. */
+  required?: number[][];
+  /** v0.63: what else the builder puts there with it when it is picked, in the same groups. */
+  comesWith?: number[][];
+  /** v0.63: what only some choices made in it need. */
+  needsWith?: NeededWith[];
+  /** v0.63: settings that are one field. */
+  oneFields?: OneField[];
 }
+
+/**
+ * v0.63: one of the options `oneOf` is needed with some values of the option `choice`: with these (`with`), with all but these
+ * (`unless`), or, with neither, when the choice is a variable the option applies to (appliesToScopes, appliesToTypes).
+ */
+export interface NeededWith {
+  choice: number;
+  oneOf: number[];
+  with?: string[] | null;
+  unless?: string[] | null;
+}
+
+/** What a step or trigger can't do without: one of each group, and what its choices need besides (needed-options.ts). */
+export interface Needs {
+  always: number[][];
+  byChoice: NeededWith[];
+}
+
+/** v0.63: the options that come with it when it is picked, and with a choice made in it. */
+export const needsOf = (element: ElementDefinition): Needs =>
+  ({always: [...element.required ?? [], ...element.comesWith ?? []], byChoice: element.needsWith ?? []});
 
 export enum TriggerKindEnum {
   Event = 0,

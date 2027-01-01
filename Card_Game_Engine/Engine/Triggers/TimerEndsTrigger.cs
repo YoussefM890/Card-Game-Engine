@@ -14,6 +14,7 @@ public class TimerEndsTrigger : ITriggerHandler
     public TriggerDefinition Definition { get; } = new()
     {
         Id = (int)TriggerEnum.TimerEnds, Key = "timerEnds", Display = "Timer Ends",
+        Feature = BuilderFeatures.Timers,
         Sentence = "{timer} ends",
         Description = "Fires when a timer's time is over: the turn passes, the round ends, a card falls. \"me\" is the player the timer " +
                       "ran for (nobody, if it was started for no player). A timer that is stopped or started again doesn't end. " +

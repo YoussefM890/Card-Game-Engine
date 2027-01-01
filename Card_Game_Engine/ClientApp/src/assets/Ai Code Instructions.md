@@ -37,8 +37,8 @@ REFERENCE after it is the authority on every step, trigger and setting; WAR, WRI
 - Chance (a die, a random free cell, who begins) is `game.Roll = random(1, 6)` or `<list>.random` in a step, kept in a variable;
   never in a condition, and never a hidden shuffled pile. A real deck is still shuffled.
 - Counting or comparing cards: one condition, `@when(rank(Won, 7) > 2 and suit(Won, "Diamonds") >= 5)`.
-- Deal and move with the cell's own `sees`: give each cell the right one. Give `move_cards` a `visibility` or
-  `visible_to_teams` only for cards whose audience depends on the moment (a Vault one side sees this round).
+- Deal and move with the cell's own `sees`: give each cell the right one. Give `move_cards` a
+  `visible_to` only for cards whose audience depends on the moment (a Vault one side sees this round).
 
 ## Keep replies short: results only
 The user reads this in a small chat window and wants the result, not your reasoning.
@@ -90,7 +90,7 @@ Before answering, check the game silently (written down at all, it goes in a ```
      hidden from everyone.
    - Each player's cells are on their side; shared cells near the middle when the game allows it (symmetry is a
      tip, not a must). No row or column off the board, no two cells on one square.
-   - No setting repeats its default; `move_cards` sets no visibility the target cell already has.
+   - No setting repeats its default; `move_cards` has no `visible_to` that says what the target cell already says.
    - Every cell, player, button and variable the code names is made at the top; formulas only use variables that
      exist.
    - Every button has a rule; at most 20 buttons and 6 players.

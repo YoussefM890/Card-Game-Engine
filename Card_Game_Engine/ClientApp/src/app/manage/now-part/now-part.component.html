@@ -13,6 +13,7 @@
     <div><dd>{{ it.now.rooms }}</dd><dt>open {{ it.now.rooms === 1 ? 'room' : 'rooms' }}</dt></div>
     <div><dd>{{ it.now.playing }}</dd><dt>{{ it.now.playing === 1 ? 'game' : 'games' }} being played</dt></div>
     <div><dd>{{ it.now.building }}</dd><dt>in the builder</dt></div>
+    <div class="opens"><dd>{{ it.learning }}</dd><dt><a routerLink="/manage/sam">learning with Sam</a></dt></div>
     <div><dd>{{ it.now.chats }}</dd><dt>{{ it.now.chats === 1 ? 'AI is' : 'AIs are' }} answering</dt></div>
   </dl>
   @if (it.today.people; as today) {

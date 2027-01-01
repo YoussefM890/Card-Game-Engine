@@ -96,7 +96,7 @@
   } @else if (mode === GridDisplayMode.INDEX) {
     @for (value of range(cols() * rows()); track value) {
       @if (!builderAreas().covered.has(value)) {
-      <div (click)="onCellClick(value)" class="grid-item disable-text-selection" [style]="getItemStyle(value)"
+      <div (click)="onCellClick(value)" class="grid-item disable-text-selection" [attr.data-place]="'board.cell:' + value" [attr.aria-pressed]="chosenCells()?.has(value) ?? null" [style]="getItemStyle(value)"
            [class.unused-cell]="unusedCells()?.includes(value)"
            [class.deck-cell]="deckCell() === value"
            [class.merged]="builderAreas().areas.has(value)"

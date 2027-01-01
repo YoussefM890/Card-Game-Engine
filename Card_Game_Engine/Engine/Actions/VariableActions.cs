@@ -118,14 +118,15 @@ internal static class VariableActionParams
     /// v0.45: a part may also be worked out: a Player or Player list variable ("game.Dealer"), a table's column
     /// ("me.Player", "tables.Seats.at(1).Player"), any formula that gives players.
     /// </remarks>
-    public static List<int>? PlayerIds(string? text, Room room, ActionContext context)
+    /// <param name="teams">v0.63: where teams may stand among the players, they are added here.</param>
+    public static List<int>? PlayerIds(string? text, Room room, ActionContext context, List<int>? teams = null)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
         ExpressionContext? formulas = null;
         return Card_Game_Engine.Engine.Picks.PickCells.Parts(text)
             .SelectMany(part => int.TryParse(part, out var id)
                 ? new List<int> { id }
-                : Card_Game_Engine.Engine.Tables.RefLists.PlayersOf(part, formulas ??= Formulas(context)))
+                : Card_Game_Engine.Engine.Tables.RefLists.PlayersOf(part, formulas ??= Formulas(context), teams))
             .ToList();
     }
 
@@ -158,6 +159,8 @@ public class SetVariableAction : IActionHandler
     {
         Id = (int)ActionEnum.SetVariable, Key = "setVariable", Display = "Set Variable", Sentence = "Set {variable} to {value}[ for {players}][ for {teams}][ on the cards at {atPositions}][ where {which}]",
         Required = new() { new[] { (int)P.Variable } },
+        ComesWith = new() { new[] { (int)P.Value } },
+        NeedsWith = new() { CardVariables.WhoseChanges },
         Description = "Sets a variable to a value (for player/team variables: of the chosen players/teams, or all).",
         Module = Modules.Variables,
         Parameters = new List<ParameterDefinition>
@@ -229,6 +232,7 @@ public class ChangeVariableAction : IActionHandler
     {
         Id = (int)ActionEnum.ChangeVariable, Key = "addToVariable", Display = "Add To Variable", Sentence = "Add {value} to {variable}[ for {players}][ for {teams}][ on the cards at {atPositions}][ where {which}]",
         Required = new() { new[] { (int)P.Variable } },
+        NeedsWith = new() { CardVariables.WhoseChanges },
         Description = "Adds an amount (can be negative) to a number variable.",
         Module = Modules.Variables,
         Parameters = new List<ParameterDefinition>

@@ -1,5 +1,6 @@
 <div #list="cdkDropList"
      (cdkDropListDropped)="drop($event)"
+     [cdkDropListAutoScrollStep]="10"
      [cdkDropListConnectedTo]="connected"
      [cdkDropListData]="items()"
      [cdkDropListEnterPredicate]="canEnter"
@@ -115,8 +116,10 @@
     <div class="add-here open" role="group" aria-label="Add here">
       <button (click)="add('step', at)" class="add-chip cat-action" type="button"><mat-icon>add</mat-icon>Do</button>
       <button (click)="add('rule', at)" class="add-chip cat-condition" type="button"><mat-icon>add</mat-icon>If</button>
-      <button (click)="add('block', at)" class="add-chip cat-block" type="button"><mat-icon>add</mat-icon>For each row</button>
-      <button (click)="add('together', at)" class="add-chip cat-block" type="button"><mat-icon>add</mat-icon>At the same time</button>
+      @if (features.isOn('repeat')) {
+        <button (click)="add('block', at)" class="add-chip cat-block" type="button"><mat-icon>add</mat-icon>For each row</button>
+        <button (click)="add('together', at)" class="add-chip cat-block" type="button"><mat-icon>add</mat-icon>At the same time</button>
+      }
       <button (click)="addingAt = null" aria-label="Close" class="mini-btn" type="button"><mat-icon>close</mat-icon></button>
     </div>
   } @else {

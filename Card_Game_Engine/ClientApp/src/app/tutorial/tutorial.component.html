@@ -1,0 +1,109 @@
+@if (chapter() && !over()) {
+  <section (click)="line.press($event)" [attr.aria-label]="heading()" [class.away]="talk()" [class.writes]="line.writing()" class="sam-strip">
+    <div class="sam-progress"><span [style.width.%]="progress()"></span></div>
+    <app-sam #face [mood]="moodNow()" class="sam-face"/>
+    <div class="sam-talk">
+      @if (!shown()?.task || aside()) { <span class="sam-chapter">{{ heading() }}</span> }
+      <p #line="samWrites" [atOnce]="!aside() && calls()" [samWrites]="wordsNow()" aria-live="polite" class="sam-words">{{ wordsNow() }}</p>
+      @if (press() && !aside() && !shown()?.task) {
+        <span class="sam-press"><span>{{ says.press }}</span> <b>{{ press() }}</b></span>
+      }
+      @if (!aside() && shown()?.task; as lines) {
+        <ul class="sam-task">
+          @for (line of lines; track line.say) {
+            <li [class.bad]="line.ok === false" [class.ok]="line.ok"><i aria-hidden="true">{{ line.ok ? '✓' : line.ok === false ? '✗' : '•' }}</i><b>{{ line.word }}</b> {{ line.say }}</li>
+          }
+        </ul>
+      }
+    </div>
+    <div class="sam-buttons">
+      @if (leaving()) {
+        <button (click)="leaving.set(false)" class="sam-btn main" type="button">{{ chapter()!.own ? ownSays.stay : says.stay }}</button>
+        @if (chapter()!.own) {
+          <button (click)="goesOnAlone()" class="sam-btn" type="button">{{ ownSays.alone }}</button>
+        } @else {
+          <button (click)="askPart()" class="sam-btn" type="button">{{ says.part }}</button>
+          <button (click)="startChapter(chapter()!.key)" class="sam-btn" type="button">{{ says.startAgain }}</button>
+          <button (click)="goHome()" class="sam-btn" type="button">{{ says.stop }}</button>
+        }
+      } @else if (askingPart() !== null) {
+        <button (click)="doPartAgain()" class="sam-btn main" type="button">{{ says.partYes }}</button>
+        <button (click)="askingPart.set(null)" class="sam-btn sam-aside" type="button">{{ says.partNo }}</button>
+      } @else if (shown(); as now) {
+        @if (canBack()) {
+          <button (click)="goBack()" [disabled]="filling()" [title]="says.backTo" class="sam-btn quiet" type="button">‹ {{ says.back }}</button>
+        }
+        @if (made() && here() && !now.back) {
+          <button (click)="makeAgain()" [disabled]="filling()" class="sam-btn" type="button">{{ says.doIt }}</button>
+        }
+        @if (now.back; as back) {
+          <button (click)="takeBack(back)" [class.main]="!now.lit.length" class="sam-btn" type="button">{{ back.label }}</button>
+        } @else {
+          @if (now.asksLink) {
+            <label class="sam-name">
+              <input #box (input)="giveLink(box)" [attr.aria-label]="says.link" [placeholder]="says.link" class="wide">
+            </label>
+            <button (click)="giveLink(box, link())" class="sam-btn" type="button">{{ says.giveLink }}</button>
+          }
+          @for (choice of filling() ? [] : now.choices; track choice.label) {
+            <button (click)="choose(choice)" class="sam-btn main" type="button">{{ choice.label }}</button>
+          }
+          @if (now.fill; as f) {
+            <button (click)="fillsIn(f)" [disabled]="filling()" class="sam-btn main" type="button">{{ f.label }}</button>
+          }
+          @if (now.task && here() && !filling() && !now.choices.length && !now.lit.includes('builder.apply')) {
+            <button (click)="askSam('hint')" class="sam-btn" type="button">{{ says.hint }}</button>
+            <button (click)="askSam('check')" class="sam-btn check" type="button">{{ says.check }}</button>
+          }
+          @if (now.ideas) {
+            <button (click)="giveIdea()" class="sam-btn" type="button">{{ says.idea }}</button>
+          }
+          @if (now.next; as next) {
+            <button (click)="pressNext()" [class.main]="!now.toPress || !now.lit.length" class="sam-btn" type="button">{{ next }}</button>
+          }
+        }
+      }
+    </div>
+    <app-sam-sound>
+      @if (canDoIt()) {
+        <button (click)="doIt()" class="sam-btn sam-try" type="button">{{ says.doIt }}</button>
+      }
+    </app-sam-sound>
+    <button (click)="wantsToLeave()" [attr.aria-label]="says.close" [title]="says.close" class="sam-close" type="button">✕</button>
+  </section>
+}
+
+@if (talk(); as pages) {
+  <app-sam-stage (done)="sitDown($event)" (goesBack)="sitDown($event, true)" [atEnd]="talksFromEnd()" [canBack]="canBack()" [(name)]="name" [asksName]="!!step()?.asksName" [from]="stageFrom()" [pages]="pages" [still]="still" [words]="inTalk"/>
+}
+
+@if (over() && card(); as mine) {
+  <dialog #endCard (cancel)="$event.preventDefault()" (keydown.escape)="$event.preventDefault()" aria-labelledby="sam-end-title" class="sam-end">
+    @if (party()) { <app-ending (over)="party.set(false)" kind="confetti"/> }
+    <div class="sam-end-box">
+      <p class="sam-end-done">{{ doneWords() }}</p>
+      <h2 id="sam-end-title">{{ mine.title }}</h2>
+      <div class="sam-won">
+        <div class="sam-won-card">
+          <span class="back" aria-hidden="true">S</span>
+          <span [class.joker]="!mine.card.suit" [class.red]="mine.card.suit === '♥' || mine.card.suit === '♦'" class="front"><b>{{ mine.card.rank }}</b>{{ mine.card.suit }}</span>
+        </div>
+      </div>
+      <p class="sam-end-cards">{{ cardWords() }}</p>
+      <div class="sam-end-says"><app-sam mood="laugh"/><p>{{ endWords() }}</p></div>
+      <app-chapter-cards [finished]="finished()" [small]="true"/>
+      <div class="sam-end-buttons">
+        @if (next(); as n) {
+          <button (click)="startChapter(n.key)" autofocus class="sam-btn main" type="button">{{ says.chapter.replace('{chapter}', '' + n.id).replace('{title}', n.title) }}</button>
+        }
+        @if (chapter()!.own) {
+          <button (click)="goesOnAlone()" autofocus class="sam-btn main" type="button">{{ ownSays.goOn }}</button>
+        }
+        <button (click)="goHome()" [class.main]="!next() && !chapter()!.own" class="sam-btn" type="button">{{ homeSays.home }}</button>
+      </div>
+    </div>
+  </dialog>
+}
+@if (refusal(); as it) {
+  <div [style.left.px]="it.x" [style.top.px]="it.y" class="sam-refusal" role="status">{{ it.text }}</div>
+}

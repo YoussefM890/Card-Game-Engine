@@ -251,6 +251,11 @@ body[class] .step-body .value-field {
   }
 }
 
+// v0.63: in a list where players add up but a choice stands alone, the choice has a round mark (one-field.component.ts)
+.one-field-list .stands-alone .mat-pseudo-checkbox {
+  border-radius: 50%;
+}
+
 // v0.50: the search box at the top of a long pick list (appSelectSearch)
 .select-search {
   position: sticky;

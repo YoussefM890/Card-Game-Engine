@@ -31,7 +31,7 @@ public static class AnimationCatalog
         new(Deal, "Cards are dealt", "card.deal", Still, Quick, new(AtOnce, "All at once")),
         new(Swap, "Two cards swap", "card.swap", Still, Quick),
         new(Shuffle, "Cards are shuffled", "card.shuffle", Still, Quick),
-        new(Turn, "A card turns over", "card.turn", Still, Quick),
+        new(Turn, "Change Visibility: a card turns over", "card.turn", Still, Quick),
         new(Sort, "Cards are put in order", "card.sort", Still, Quick),
         new(Value, "A number on a card changes", "card.value", Still, Quick, new(NoWaiting, "Counts, no waiting")),
     };

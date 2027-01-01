@@ -251,7 +251,7 @@ public class GameBroadcaster
             Update = room.Updates,
             GameNumber = room.GameNumber,
             ActingPlayerIds = acting ?? ActingPlayers(room),
-            BotPlayerIds = room.Bots.Select(b => b.PlayerId).ToList(),
+            BotPlayerIds = room.Bots.Where(b => b.Guest == null).Select(b => b.PlayerId).ToList(),
             MyBotIntention = playerId is { } p && BotSeat.PlayerIdOf(userId) == null
                 ? room.GetBot(p)?.Intention
                 : null,
@@ -331,6 +331,7 @@ public class GameBroadcaster
             UserName = user.Name,
             PlayerId = room.UserPlayerAssociations.FirstOrDefault(a => a.UserId == user.Id)?.PlayerId,
             IsRoomOwner = user.IsRoomOwner
-        }).ToList();
+        }).Concat(room.Guests.Select(guest => new UserPlayerAssignmentDto
+            { UserId = guest.Id, UserName = guest.Name, PlayerId = room.SeatOf(guest)?.Id, ByApp = true })).ToList();
     }
 }

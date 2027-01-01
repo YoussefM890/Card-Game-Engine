@@ -138,7 +138,7 @@ public static class CodeReference
         if (element.Required.All(g => g.Length == 0)) order = unnamed;
         var others = order.Skip(unnamed.Count).ToList();
         if (others.Count > 0) text.Append(". Then: " + string.Join("; ", others.Select(Setting)));
-        var named = element.Parameters.Where(p => !order.Contains(p)).ToList();
+        var named = element.Fields.Where(p => !order.Contains(p)).ToList();
         if (named.Count > 0) text.Append(". Named only: " + string.Join("; ", named.Select(Setting)));
         text.AppendLine();
     }
@@ -147,6 +147,7 @@ public static class CodeReference
     {
         var line = CodeNames.Of(parameter) + "=";
         if (parameter.Options.Count > 0) line += " " + string.Join(" | ", parameter.Options.Select(CodeNames.Of));
+        if (parameter.Field != null) line += " | [Player_1, Side_1]";
         if (parameter.Picker is { } picker) line += picker switch { ParameterPickers.Color => " \"#c0392b\"", ParameterPickers.Icon => " \"skull\"",
             ParameterPickers.Effect => $" {string.Join(" | ", Effects.EffectCatalog.All.Where(e => e.OnValue).Select(e => e.Id))}",
             ParameterPickers.Animation => $" {string.Join(" | ", Effects.EffectCatalog.All.OrderBy(e => e.OnValue).Select(e => e.Id))}",

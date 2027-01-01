@@ -120,7 +120,7 @@
               <div class="game-card invalid">
                 <div class="game-card-header">
                   <mat-icon>content_cut</mat-icon>
-                  <span>The reply was cut off before the game was complete</span>
+                  <span>{{ holdsGame(message.content) ? 'The reply was cut off before the game was complete' : 'The reply was cut off here' }}</span>
                 </div>
                 <p class="game-error">
                   @if (message.cut === 'broken') {
@@ -134,7 +134,7 @@
                   }
                 </p>
                 <div class="game-actions">
-                  @if (aboutBuilderGameReply(message)) {
+                  @if (aboutBuilderGameReply(message) || !holdsGame(message.content)) {
                     <button (click)="askAgain(message)" [disabled]="chat.busy" color="accent" mat-raised-button>
                       <mat-icon>replay</mat-icon>
                       Ask again
@@ -379,7 +379,7 @@
             @if (message.error) {
               <div class="error-text" [class.stopped]="message.stopped">
                 <mat-icon>{{ message.stopped ? 'stop_circle' : 'warning' }}</mat-icon>
-                <span>{{ message.error }}</span>
+                <span>@if (brokeOff(message); as here) {<b>{{ here + ' ' }}</b>}{{ message.error }}</span>
               </div>
               @if (canTryAgain(message)) {
                 <div class="game-actions">
@@ -404,6 +404,9 @@
             }
             @if (message.streaming && message.workingSince && message.handoff === undefined) {
               <div class="work-timer" title="How long the AI has been working on this reply">{{ elapsed(message.workingSince) }}</div>
+            }
+            @if (thumbs(message); as kept) {
+              <app-answer-thumbs [class.open]="kept.open" [kept]="kept"></app-answer-thumbs>
             }
           }
         </div>

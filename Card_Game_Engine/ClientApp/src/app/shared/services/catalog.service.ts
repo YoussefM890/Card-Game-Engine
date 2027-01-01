@@ -1,6 +1,6 @@
 import {Injectable, inject} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
-import {combineLatest, distinctUntilChanged, map, Observable, shareReplay} from "rxjs";
+import {combineLatest, map, Observable, shareReplay} from "rxjs";
 import {ConfigService} from "./config.service";
 import {SignalRService} from "./signalr.service";
 import {EngineCatalog, ElementDefinition, OptionSources, ParameterDefinition} from "../models/classes/engine-catalog";
@@ -8,6 +8,10 @@ import {Parameter} from "../../_reusable-components/parameter/namespace/classes/
 import {SelectOption} from "../models/classes/select-option";
 import {ParameterValueTypeEnum} from "../../_reusable-components/parameter/namespace/enums/parameter-value-type.enum";
 import {everyRule, stepsOf} from '../../_reusable-components/rule/namespace/rule-items';
+import {featureOfElement, featureOfParameter} from '../../create-game/features/features';
+import {isHandedOut} from '../places/handed-out';
+import {HandedOutService} from '../places/handed-out.service';
+import {withFields} from '../../_reusable-components/_namespace/one-field';
 
 /**
  * Loads the engine catalog (modules, triggers and actions with their parameters) from the backend once.
@@ -20,6 +24,7 @@ export class CatalogService {
   private http = inject(HttpClient);
   private config = inject(ConfigService);
   private signalRService = inject(SignalRService);
+  private handedOut = inject(HandedOutService);
 
   readonly catalog$: Observable<EngineCatalog>;
 
@@ -29,12 +34,6 @@ export class CatalogService {
   /** Runtime option lists by OptionSources name, rebuilt when the game's players change. */
   readonly optionSources$: Observable<Record<string, SelectOption[]>>;
 
-  /** Modules the rules being built use (always kept on, even if not chosen). */
-  readonly usedModules$: Observable<Set<string>>;
-
-  /** Modules the builder offers: always-on ones, the chosen ones, and the ones the rules use. */
-  readonly enabledModules$: Observable<Set<string>>;
-
   constructor() {
     this.catalog$ = this.http.get<EngineCatalog>(`${this.apiBase}/catalog`).pipe(shareReplay(1));
     this.catalog$.subscribe(catalog => this.latest = catalog);
@@ -43,38 +42,32 @@ export class CatalogService {
       map(draft => optionSources(draft))
     );
 
-    this.usedModules$ = combineLatest([this.catalog$, this.signalRService.Draft$]).pipe(
-      map(([catalog, draft]) => usedModules(catalog, draft)),
-      shareReplay(1),
-    );
-
-    this.enabledModules$ = combineLatest([this.catalog$, this.signalRService.Modules$, this.usedModules$]).pipe(
-      map(([catalog, chosen, used]) => new Set([
-        ...catalog.modules.filter(m => m.alwaysOn).map(m => m.key),
-        ...(chosen ?? defaultModules(catalog)),
-        ...used,
-      ])),
-      distinctUntilChanged((a, b) => a.size === b.size && [...a].every(k => b.has(k))),
-      shareReplay(1),
-    );
-
     // A new game form (modules still null) starts with the modules that are on by default.
     combineLatest([this.catalog$, this.signalRService.Modules$]).subscribe(([catalog, chosen]) => {
       if (chosen === null) this.signalRService.createGameForm.get('modules').setValue(defaultModules(catalog));
     });
   }
 
-  /** Emits builder-ready elements of one catalog list (only enabled modules), with runtime options filled in. */
-  elements$<T>(pick: (catalog: EngineCatalog) => ElementDefinition[],
+  /**
+   * Emits builder-ready elements of one catalog list, with runtime options filled in: all of them, so that whatever stands in a
+   * rule can be read with its defaults (`known`). A list offers only those, and only their settings (`parameters`), whose feature
+   * is on (`on$`, BuilderFeaturesService), and in the tutorial those that were handed out ("piece:moveCard"). Settings that are one field
+   * are one entry there ("piece:moveCard.visibleTo" hands out all of it).
+   */
+  elements$<T extends { known: Parameter[], offered: boolean }>(pick: (catalog: EngineCatalog) => ElementDefinition[], on$: Observable<ReadonlySet<string>>,
                create: (definition: ElementDefinition, parameters: Parameter[]) => T): Observable<T[]> {
-    return combineLatest([this.catalog$, this.optionSources$, this.enabledModules$]).pipe(
-      map(([catalog, sources, enabled]) =>
-        pick(catalog)
-          .filter(d => enabled.has(d.module))
-          .map(d => create(d, d.parameters
-            .filter(p => !p.module || enabled.has(p.module))
-            .map(p => this.toParameter(p, sources))))
-      )
+    return combineLatest([this.catalog$, this.optionSources$, on$, this.handedOut.given$]).pipe(
+      map(([catalog, sources, on, given]) => {
+        const offered = (feature: string | undefined, piece: string) => (!feature || on.has(feature)) && isHandedOut(`piece:${piece}`, given);
+        return pick(catalog).map(d => {
+          const known = d.parameters.map(p => this.toParameter(p, sources));
+          const field = (p: ParameterDefinition) => d.oneFields?.find(f => f.settings.includes(p.id));
+          const parameters = known.filter((_, i) => [d.parameters[i].key, field(d.parameters[i])?.key]
+            .some(key => key && offered(featureOfParameter(d.parameters[i]), `${d.key}.${key}`)));
+          return Object.assign(create(d, withFields(parameters, d.oneFields)),
+            {known, offered: offered(featureOfElement(d), d.key)});
+        });
+      })
     );
   }
 
@@ -83,7 +76,7 @@ export class CatalogService {
       ? definition.filterType
       : definition.optionSource
         ? (sources[definition.optionSource] ?? []).filter(o => fitsVariablePicker(o, definition))
-        : definition.options.map(o => new SelectOption(o.value, o.display, o.description));
+        : definition.options.map(o => Object.assign(new SelectOption(o.value, o.display, o.description), o.said ? {said: o.said, module: o.module} : {}));
 
     const parameter = new Parameter(
       definition.id,
@@ -188,33 +181,4 @@ export function dropDefaultParameters(game: any, catalog: EngineCatalog | null):
 /** Keys of the choosable modules that are on in a new game. */
 export function defaultModules(catalog: EngineCatalog): string[] {
   return catalog.modules.filter(m => !m.alwaysOn && m.defaultEnabled).map(m => m.key);
-}
-
-/**
- * Modules a game being built depends on: those of every trigger and action in its rules (nested rules
- * included), plus Teams when a player is in a team. Mirrors EngineModules.UsedBy/UsedBySetup on the server.
- */
-export function usedModules(catalog: EngineCatalog, draft: any): Set<string> {
-  const triggerModules = new Map(catalog.triggers.map(t => [t.id, t.module]));
-  const actionModules = new Map(catalog.actions.map(a => [a.id, a.module]));
-  const used = new Set<string>();
-
-  for (const rule of everyRule(draft?.rules)) {
-    for (const trigger of rule.triggers ?? []) {
-      const module = triggerModules.get(trigger.id);
-      if (module) used.add(module);
-    }
-    for (const action of stepsOf(rule.actions)) {
-      const module = actionModules.get(action.id);
-      if (module) used.add(module);
-    }
-  }
-
-  const teamIds = new Set((draft?.teams ?? []).map((t: any) => t.id));
-  if ((draft?.players ?? []).some((p: any) => p.teamId != null && teamIds.has(p.teamId))) used.add('teams');
-  if ((draft?.variables ?? []).length > 0) used.add('variables');
-  // Team scope (2) or team audiences (2 owner's team, 4 specific teams) need the Teams feature.
-  if ((draft?.variables ?? []).some((v: any) => v.scope === 2 ||
-    (v.visibility?.audiences ?? []).some((a: number) => a === 2 || a === 4))) used.add('teams');
-  return used;
 }

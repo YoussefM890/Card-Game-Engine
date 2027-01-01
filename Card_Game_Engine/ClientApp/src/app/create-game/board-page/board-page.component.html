@@ -2,7 +2,7 @@
 <section class="tool-panel">
   <div class="tools" role="toolbar" aria-label="Board tools">
     @for (t of tools; track t.id) {
-      <button (click)="setTool(t.id)" [attr.aria-pressed]="tool === t.id" [class.selected]="tool === t.id" [matTooltip]="t.tip" class="tool-btn">
+      <button (click)="setTool(t.id)" [attr.data-place]="'board.tool:' + t.name" [attr.aria-pressed]="tool === t.id" [class.selected]="tool === t.id" [matTooltip]="t.tip" class="tool-btn">
         <mat-icon>{{ t.icon }}</mat-icon>
         {{ t.name }}
       </button>
@@ -10,7 +10,7 @@
   </div>
 
   @if (tool === 'select' && picked.length) {
-    <div class="cell-card">
+    <div class="cell-card" data-place="board.picked">
       <div class="cell-head">
         <div>
           <div class="cell-title">{{ pickedTitle }}</div>
@@ -108,7 +108,7 @@
           @if (!pickedUnused) {
             <button (click)="startMoving()" [class.selected]="moving" class="chip"
                     matTooltip="Then click where it goes. (Or drag it.)"><mat-icon>open_with</mat-icon> Move</button>
-            <button (click)="setDeck(one)" [class.selected]="start === one" class="chip"
+            <button (click)="setDeck(one)" [attr.data-place]="'board.deck-here:' + one" [attr.aria-pressed]="start === one" [class.selected]="start === one" class="chip"
                     matTooltip="The starting deck is placed on this cell"><mat-icon>layers</mat-icon> Deck starts here</button>
           }
         } @else {
@@ -152,14 +152,14 @@
       }
     </div>
   } @else {
-    <div class="hint">{{ hint }}</div>
+    <div class="hint" data-place="board.hint">{{ hint }}</div>
   }
 
   @switch (tool) {
     @case ('paint') {
       <div class="chips">
         @for (option of seenByOptions; track option.value) {
-          <button (click)="brush = option" [attr.aria-pressed]="brush?.value === option.value" [class.selected]="brush?.value === option.value" class="chip">
+          <button (click)="brush = option" [attr.data-place]="'board.seen:' + option.display" [attr.aria-pressed]="brush?.value === option.value" [class.selected]="brush?.value === option.value" class="chip">
             <span [style.background]="option.background" class="dot"></span>{{ option.display }}
           </button>
         }
@@ -170,17 +170,17 @@
     }
     @case ('layout') {
       <div class="pair">
-        <label class="field">
+        <label class="field" data-place="board.layout">
           Cards lie as a
-          <select (ngModelChange)="chooseLayout($event)" [ngModel]="layout">
+          <select (ngModelChange)="chooseLayout($event)" [attr.data-is]="layout" [ngModel]="layout">
             @for (choice of layoutChoices; track choice.value) {
               <option [title]="choice.description" [value]="choice.value">{{ choice.display }}</option>
             }
           </select>
         </label>
-        <label class="field">
+        <label class="field" data-place="board.take">
           Players may take
-          <select [(ngModel)]="take" [disabled]="layout === 'pile'">
+          <select [(ngModel)]="take" [attr.data-is]="take" [disabled]="layout === 'pile'">
             <option value="top">The top card</option>
             <!-- v0.50: a Pile shows only its top card, so only that one can be taken -->
             <option value="any">Any card</option>
@@ -201,31 +201,31 @@
           <app-scatter-sample [anywhere]="lastCard === 'anywhere'" [cols]="1" [rows]="1"></app-scatter-sample>
         </div>
       }
-      <label class="check" title="Players who see the cards drag them into their own order (a hand). Everyone sees the new order; no rule sees it.">
+      <label class="check" data-place="board.reorder" title="Players who see the cards drag them into their own order (a hand). Everyone sees the new order; no rule sees it.">
         <input [(ngModel)]="reorder" [disabled]="layout === 'pile'" type="checkbox"> Players may reorder them
       </label>
       <div class="hint">{{ layoutHint(layout) }}</div>
     }
   }
 
-  <div class="group">
+  <div class="group" data-place="board.size">
     <div class="group-title">Board size</div>
     <div class="lines">
       <span class="stepper">
-        <button (click)="line('removeColumn', width - 1)" [disabled]="busy || width === 1" aria-label="Fewer columns" class="round-btn"><mat-icon>remove</mat-icon></button>
+        <button (click)="line('removeColumn', width - 1)" [disabled]="busy || width === 1" aria-label="Fewer columns" class="round-btn" data-place="board.fewer-columns"><mat-icon>remove</mat-icon></button>
         {{ width }} wide
-        <button (click)="line('insertColumn', width)" [disabled]="busy" aria-label="More columns" class="round-btn"><mat-icon>add</mat-icon></button>
+        <button (click)="line('insertColumn', width)" [disabled]="busy" aria-label="More columns" class="round-btn" data-place="board.more-columns"><mat-icon>add</mat-icon></button>
       </span>
       <span class="stepper">
-        <button (click)="line('removeRow', height - 1)" [disabled]="busy || height === 1" aria-label="Fewer rows" class="round-btn"><mat-icon>remove</mat-icon></button>
+        <button (click)="line('removeRow', height - 1)" [disabled]="busy || height === 1" aria-label="Fewer rows" class="round-btn" data-place="board.fewer-rows"><mat-icon>remove</mat-icon></button>
         {{ height }} high
-        <button (click)="line('insertRow', height)" [disabled]="busy" aria-label="More rows" class="round-btn"><mat-icon>add</mat-icon></button>
+        <button (click)="line('insertRow', height)" [disabled]="busy" aria-label="More rows" class="round-btn" data-place="board.more-rows"><mat-icon>add</mat-icon></button>
       </span>
     </div>
-    <div class="hint">At the right and at the bottom. Pick a cell to add or remove a row or column beside it.</div>
+    <div class="hint" data-place="board.hint">At the right and at the bottom. Pick a cell to add or remove a row or column beside it.</div>
   </div>
 
-  <div class="group">
+  <div class="group" data-place="board.gaps">
     <div class="group-title">Gaps between the cells</div>
     <div aria-label="Gaps between the cells" class="chips" role="group">
       @for (size of gapSizes; track size.name) {
@@ -253,7 +253,7 @@
     <div class="hint">{{ gapHint }}</div>
   </div>
 
-  <div class="group">
+  <div class="group" data-place="board.playing">
     <div class="group-title">While playing</div>
     <div class="chips">
       <button (click)="setBoard({fill: !board.fill})" [class.selected]="!!board.fill" class="chip">
@@ -287,8 +287,8 @@
 <section class="preview-panel">
   <div class="over-board">
     <!-- (not disabled when a step can't be taken back: the button then says why) -->
-    <button (click)="step(true)" [attr.aria-label]="stepTip(true)" [disabled]="busy || !next(true)" [matTooltip]="stepTip(true)" class="icon-btn"><mat-icon>undo</mat-icon></button>
-    <button (click)="step(false)" [attr.aria-label]="stepTip(false)" [disabled]="busy || !next(false)" [matTooltip]="stepTip(false)" class="icon-btn"><mat-icon>redo</mat-icon></button>
+    <button (click)="step(true)" data-place="board.undo" [attr.aria-label]="stepTip(true)" [disabled]="busy || !next(true)" [matTooltip]="stepTip(true)" class="icon-btn"><mat-icon>undo</mat-icon></button>
+    <button (click)="step(false)" data-place="board.redo" [attr.aria-label]="stepTip(false)" [disabled]="busy || !next(false)" [matTooltip]="stepTip(false)" class="icon-btn"><mat-icon>redo</mat-icon></button>
     <div aria-live="polite" class="words">
       @if (drag?.began && dragWords) { <b>{{ dragWords }}</b> }
       @else if (moving) { <b>{{ hint }}</b> }

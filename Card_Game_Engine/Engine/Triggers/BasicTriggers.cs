@@ -124,6 +124,7 @@ public class DeckCardCountTriggerHandler : ITriggerHandler
     {
         Id = (int)TriggerEnum.DeckCardCount, Key = "deckCardCount", Display = "Deck Card Count", Sentence = "The number of cards at {positions}[ matching {filter}] is[ = {equalTo}][ ≠ {notEqualTo}][ < {lessThan}][ > {greaterThan}]",
         Required = new() { new[] { (int)P.Positions } },
+        ComesWith = new() { new[] { (int)P.EqualTo, (int)P.NotEqualTo, (int)P.LessThan, (int)P.GreaterThan } },
         Description = "Matches when the number of cards (optionally filtered) at positions meets a comparison.",
         Parameters = new List<ParameterDefinition>
             {

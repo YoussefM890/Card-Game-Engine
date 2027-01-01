@@ -76,7 +76,7 @@ public enum ActionParameterEnum
     First = 34,
     Second = 35,
 
-    /// <summary>Turn Cards: whether the others see that somebody looked.</summary>
+    /// <summary>Change Visibility: whether the others see that somebody looked.</summary>
     OthersNotice = 36,
 
     /// <summary>A hand move dropped at a chosen place (0 = the top); set by the hand move itself, like Card.</summary>

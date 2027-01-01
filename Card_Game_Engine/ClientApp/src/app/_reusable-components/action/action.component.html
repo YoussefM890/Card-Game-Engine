@@ -1,10 +1,13 @@
-<div data-chance="yes" [formGroup]="actionForm()" [attr.data-row-table]="rowTableMark(actionForm().get('each')?.value)" class="action step-body">
+<div data-chance="yes" [attr.data-guide]="guidePart" [formGroup]="actionForm()" [attr.data-row-table]="rowTableMark(actionForm().get('each')?.value)" class="action step-body">
   <div class="sentence"><app-clamped-sentence [text]="sentence || 'Choose what happens…'"></app-clamped-sentence></div>
   <div class="controls">
   <mat-form-field appearance="outline" class="compact-field action-select">
     <mat-select appSelectSearch (selectionChange)="onActionChange()" formControlName="id" placeholder="Select action...">
       @for (action of actions; track action.id) {
-        <mat-option [value]="action.id">{{ action.display }}</mat-option>
+        <mat-option [attr.data-guide]="'step:' + action.display" [value]="action.id">{{ action.display }}</mat-option>
+      }
+      @if (features.leftOut('actions').length) {
+        <mat-option [value]="moreFeatures" class="new-row" data-guide="features.more-in-features">+ More in Features…</mat-option>
       }
     </mat-select>
   </mat-form-field>
@@ -15,8 +18,8 @@
     @if (asksVote) {
       <app-vote-settings [definitions]="definitions" [step]="actionForm()" part="on"></app-vote-settings>
     }
-    @for (paramCtrl of parametersArray.controls; track paramCtrl.value.id; let i = $index) {
-      @if (!isLook(paramCtrl) && !hasItsOwnPlace(paramCtrl.value.id)) {
+    @for (paramCtrl of parametersArray.controls; track rowOf(paramCtrl); let i = $index) {
+      @if (!isLook(paramCtrl) && !hasItsOwnPlace(paramCtrl.value.id) && !isShownAbove(paramCtrl)) {
       <div class="param-item" [class.not-used]="!!notUsed[i]">
         <div class="param-row">
           <app-parameter class="flex-grow-1"
@@ -49,7 +52,7 @@
       <button (click)="addParameter()" class="add-param-btn" type="button">+ Option</button>
     }
     @if (looks.length && !noEffect) {
-      <app-looks [line]="line" [looks]="looks" [settings]="parametersArray"></app-looks>
+      <app-looks [attr.data-guide]="looksPart" [line]="line" [looks]="looks" [settings]="parametersArray"></app-looks>
     }
   </div>
 </div>

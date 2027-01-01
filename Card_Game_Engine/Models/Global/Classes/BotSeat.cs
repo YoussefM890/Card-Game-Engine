@@ -62,6 +62,9 @@ public class BotSeat
     /// <summary>v0.58: how well it plays (<see cref="Card_Game_Engine.Engine.Bots.BotLevels"/>).</summary>
     public string Level { get; set; } = Card_Game_Engine.Engine.Bots.BotLevels.Easy.Key;
 
+    /// <summary>v0.63: the guest who sits here (<see cref="AppGuest"/>; null: a bot): shown as that person, and does only what it is told.</summary>
+    public AppGuest? Guest { get; init; }
+
     /// <summary>v0.58: it has something to do and is thinking about it; its intention comes when it is done.</summary>
     public bool Thinking { get; set; }
 

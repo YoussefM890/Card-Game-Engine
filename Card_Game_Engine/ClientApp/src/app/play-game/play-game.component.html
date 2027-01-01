@@ -28,7 +28,7 @@
               <app-end-winners [game]="game" [mySeat]="mySeat" [people]="people"></app-end-winners>
               <div class="win-actions">
                 @if (userInfo?.isRoomOwner) {
-                  <button (click)="restartGame(false)" class="dock-btn primary" type="button">
+                  <button (click)="restartGame(false)" class="dock-btn primary" data-place="table.again" type="button">
                     <mat-icon>replay</mat-icon>
                     Play again
                   </button>
@@ -41,7 +41,7 @@
                 } @else {
                   <p class="win-wait">The host can start a new game.</p>
                 }
-                <button (click)="closeWinCard()" class="dock-btn" type="button">See the table</button>
+                <button (click)="closeWinCard()" class="dock-btn" data-place="table.see" type="button">See the table</button>
               </div>
               <app-install-offer></app-install-offer>
             </div>
@@ -50,7 +50,7 @@
 
         @if (game?.ended && winCardHidden) {
           <!-- The result can be opened again after "See the table": it stands where the turn bar was, clear of the round corners -->
-          <button (click)="winCardHidden = false" #turnBanner class="turn-banner result" type="button">
+          <button (click)="winCardHidden = false" #turnBanner class="turn-banner result" data-place="table.result" type="button">
             <mat-icon>emoji_events</mat-icon>
             Game over: show result
           </button>
@@ -204,7 +204,7 @@
               <div class="lobby-part lobby-head">
                 @if (userInfo?.isRoomOwner) {
                   <h2>Ready when you are</h2>
-                  <p>{{ nobodySeated ? 'Nobody is seated yet. Play against bots, or invite friends.' : 'Seat the players (or add bots), then start the game.' }}</p>
+                  <p data-place="lobby.help">{{ nobodySeated ? 'Nobody is seated yet. Play against bots, or invite friends.' : 'Seat the players (or add bots), then start the game.' }}</p>
                 } @else {
                   <h2>Waiting for the host</h2>
                   <p>{{ mySeatName ? 'You are ' + mySeatName + '. ' : '' }}The game starts when the host starts it.</p>
@@ -212,7 +212,7 @@
                 <app-music-ask></app-music-ask>
               </div>
               @if (game?.hasHowToPlay) {
-                <button (click)="openHowToPlay()" class="dock-btn lobby-how" type="button">
+                <button (click)="openHowToPlay()" class="dock-btn lobby-how" data-place="lobby.how" type="button">
                   <mat-icon>menu_book</mat-icon>
                   How to play
                 </button>
@@ -223,7 +223,7 @@
                   <span class="lobby-variants-name">{{ game!.variantsLabel || 'Variant' }}</span>
                   <div class="lobby-variant-chips">
                     @for (variant of game!.variants!; track variant.id) {
-                      <button (click)="setVariant(variant.id)" [attr.aria-checked]="variant.id === (game!.variantId ?? '')"
+                      <button (click)="setVariant(variant.id)" [attr.data-place]="'lobby.variant:' + (variant.id || 'game')" [attr.aria-checked]="variant.id === (game!.variantId ?? '')"
                               [class.on]="variant.id === (game!.variantId ?? '')" [disabled]="!userInfo?.isRoomOwner"
                               [title]="variant.description || ''" class="variant-chip" role="radio" type="button">{{ variant.name }}</button>
                     }
@@ -234,14 +234,14 @@
                 <!-- v0.42: the seats themselves: who sits where, with the actions to take or fill one -->
                 <app-lobby-seats [game]="game" [host]="!!userInfo?.isRoomOwner" [mySeat]="mySeat"></app-lobby-seats>
               }
-              @if (userInfo?.isRoomOwner || game?.options?.length || timerTimes.length) {
+              @if (userInfo?.isRoomOwner && handedOut.has('lobby.settings') || game?.options?.length || timerTimes.length) {
                 <div class="lobby-part lobby-after">
                   @if (userInfo?.isRoomOwner && game?.players?.length) {
                     <app-seat-settings></app-seat-settings>
                   }
                   @if (game?.options?.length || timerTimes.length) {
                     <!-- v0.41: the game's options; the host chooses, everyone else sees them change -->
-                    <div aria-label="Options" class="lobby-options" role="group">
+                    <div aria-label="Options" class="lobby-options" data-place="lobby.options" role="group">
                       <h3>{{ userInfo?.isRoomOwner ? 'Choose the options' : 'Options' }}</h3>
                       @for (option of game!.options!; track option.variableId) {
                         <div class="lobby-option">
@@ -270,35 +270,35 @@
                   <div class="lobby-empty" role="status">
                     <span>{{ emptySeats }} of {{ game.players.length }} seats {{ emptySeats === 1 ? 'is' : 'are' }} empty</span>
                     <div class="lobby-empty-buttons">
-                      <button (click)="fillWithBots()" class="dock-btn" type="button">
+                      <button (click)="fillWithBots()" class="dock-btn" data-place="lobby.fill" type="button">
                         <mat-icon>smart_toy</mat-icon>
                         Bots in all free seats
                       </button>
-                      <button (click)="startGame()" class="dock-btn primary" type="button">Start anyway</button>
+                      <button (click)="startGame()" class="dock-btn primary" data-place="lobby.start-anyway" type="button">Start anyway</button>
                     </div>
                   </div>
                 }
                 <div class="lobby-actions">
                   @if (nobodySeated) {
-                    <button (click)="playAgainstBots()" class="dock-btn primary" type="button">
+                    <button (click)="playAgainstBots()" class="dock-btn primary" data-place="table.bots" type="button">
                       <mat-icon>smart_toy</mat-icon>
                       Play against bots
                     </button>
                   } @else if (emptySeats === 0) {
-                    <button (click)="startGame()" class="dock-btn primary" type="button">
+                    <button (click)="startGame()" class="dock-btn primary" data-place="table.start" type="button">
                       <mat-icon>play_arrow</mat-icon>
                       Start game
                     </button>
                   }
-                  <button (click)="inviteFriends()" class="dock-btn" type="button">
+                  <button (click)="inviteFriends()" class="dock-btn" data-place="lobby.invite" type="button">
                     <mat-icon>person_add</mat-icon>
                     Invite friends
                   </button>
-                  <button (click)="openPlayerAssignmentDialog()" class="dock-btn" type="button">
+                  <button (click)="openPlayerAssignmentDialog()" class="dock-btn" data-place="lobby.seat-players" type="button">
                     <mat-icon>people</mat-icon>
                     Seat players
                   </button>
-                  <button (click)="showBots = !showBots" [class.on]="showBots" class="dock-btn lobby-bots-btn" type="button">
+                  <button (click)="showBots = !showBots" [class.on]="showBots" class="dock-btn lobby-bots-btn" data-place="lobby.bots" type="button">
                     <mat-icon>smart_toy</mat-icon>
                     Bots
                   </button>
@@ -358,7 +358,7 @@
             }
             <!-- (not for a card being dragged: the hand is busy, and the bar would push the board away under it) -->
             @if (placeChoices.length && !drafting && !dragged) {
-              <div aria-label="Place the card as" class="place-as" role="group">
+              <div aria-label="Place the card as" class="place-as" data-place="table.place-as" role="group">
                 <span class="place-label">Place as</span>
                 @for (option of placeChoices; track option.value) {
                   <button (click)="pickVisibility(option)"
@@ -389,7 +389,7 @@
             }
             <!-- Undo, Hint and Bot move are the same in every game: on a phone they are icons, so the game's own
                  buttons get the row -->
-            <button (click)="showHint()" [disabled]="animating" aria-label="Hint" class="dock-btn tool"
+            <button (click)="showHint()" [disabled]="animating" aria-label="Hint" class="dock-btn tool" data-place="table.hint"
                     matTooltip="Show something you can do now" type="button">
               <mat-icon>tips_and_updates</mat-icon>
               <span class="dock-label">Hint</span>
@@ -404,6 +404,7 @@
             @for (trigger of dockTriggers; track trigger.id) {
               <button
                 (click)="pressTrigger(trigger)"
+                [attr.data-place]="'table.button:' + trigger.name"
                 [attr.aria-disabled]="trigger.available === false ? 'true' : null"
                 [class.hinted]="hint?.buttonId === trigger.id"
                 [class.primary]="trigger.available !== false"
@@ -456,7 +457,7 @@
 
     @if (userInfo?.isRoomOwner && grid.length > 0 && game?.started) {
       <ng-template tablePanel="host" title="Host">
-        <div class="host-actions">
+        <div class="host-actions" data-place="table.host-tools">
           <button (click)="restartGame(true)" class="side-btn" matTooltip="Start over: the board and every value go back to the start"
                   type="button">
             <mat-icon>replay</mat-icon>
@@ -478,7 +479,7 @@
         </div>
         <label class="play-as">
           <span>Play as</span>
-          <select (change)="playAs($any($event.target).value)">
+          <select (change)="playAs($any($event.target).value)" data-place="table.play-as">
             <option [selected]="mySeat == null" value="">Spectator</option>
             @for (seat of playAsSeats; track seat.id) {
               <option [selected]="seat.id === mySeat" [value]="seat.id">{{ seat.role }}{{ seat.bot ? ' (bot)' : '' }}</option>
@@ -506,7 +507,8 @@
       } @else {
         <ol class="feed-list">
           @for (entry of feed; track entry.id) {
-            <li>{{ entry.text }}</li>
+            <!-- (v0.63: a line names a card only for the seat that saw it: the host may look from another one) -->
+            <li>{{ entry.seat === mySeat ? entry.text : entry.plain }}</li>
           }
         </ol>
       }

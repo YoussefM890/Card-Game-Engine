@@ -70,6 +70,58 @@
   color: var(--danger);
 }
 
+// What the person said of the answer: set apart from what the AI wrote
+.talk .thumb {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface-0);
+
+  p {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  p + p {
+    display: block;
+    margin-top: 4px;
+  }
+
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    color: var(--accent);
+  }
+
+  &.down mat-icon {
+    color: var(--danger);
+  }
+}
+
+.helpful {
+  margin: 0 0 var(--space-5);
+
+  > h3 {
+    margin: 0;
+  }
+
+  .hint {
+    margin: 0;
+  }
+
+  table {
+    width: auto;
+  }
+
+  tbody th {
+    border-top: 1px solid var(--border);
+    color: var(--text);
+  }
+}
+
 .link {
   min-height: 28px;
   padding: 0;

@@ -20,7 +20,7 @@ export enum CardMotionKind {
   /** A Pause action: the board holds still for `seconds`. */
   Pause = 2,
   /**
-   * Turn Cards (v0.38): the card at place `index` of cell `from` turns over where it lies. Only sent to viewers
+   * Change Visibility (v0.38): the card at place `index` of cell `from` turns over where it lies. Only sent to viewers
    * whose view of it changes; `faceUp` is how they see it afterwards, `card` its face.
    */
   Flip = 3,
@@ -135,6 +135,8 @@ export interface UserPlayerAssignment {
   userName: string;
   playerId: number | null;
   isRoomOwner: boolean;
+  /** v0.63: the app plays them (the tutorial's Sam): the host may look and play from their seat. */
+  byApp?: boolean;
 }
 
 /** One value a player can choose (v0.41): stored value and what players read. */

@@ -13,7 +13,8 @@ namespace Card_Game_Engine.Controllers;
 ///   data: {"text":"..."}     a piece of the reply (append pieces in order)
 ///   data: {"status":"thinking"}  the model is working but has no text yet (show progress)
 ///   data: {"status":"length-limit"}  the model reached its longest reply: the text before it is not whole
-///   data: {"error":"..."}    the provider failed; no more text follows
+///   data: {"error":"..."}    the provider failed; no more text follows (what came before it stays: the answer broke off)
+///   data: {"answer":123}     the answer is whole and saved: the number a thumb for it names (ThumbsController)
 ///   data: [DONE]             end of the stream (always sent last)
 /// </summary>
 [ApiController]
@@ -75,7 +76,8 @@ public class AiController : ControllerBase
 
         using var running = _counts.ChatRuns();
         // (what the switch turned away was never a chat)
-        using var saved = _switches.Now.Ai ? _chats.Begin(request, _aiProxy.Providers.FirstOrDefault(p => p.Id == request.Provider), _caller.Of(HttpContext)) : null;
+        var provider = _aiProxy.Providers.FirstOrDefault(p => p.Id == request.Provider);
+        using var saved = _switches.Now.Ai ? _chats.Begin(request, provider, _caller.Of(HttpContext)) : null;
         try
         {
             if (!_switches.Now.Ai) throw new ArgumentException(AppSwitches.NoAi);
@@ -91,18 +93,25 @@ public class AiController : ControllerBase
             }
 
             if (cancellationToken.IsCancellationRequested) saved?.Stopped(); else saved?.Ended();
+            if (saved?.Keep() is { } answer) await WriteEventAsync(new { answer }, cancellationToken);
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (ex is OperationCanceledException or IOException && cancellationToken.IsCancellationRequested)
         {
             // Client disconnected — expected, not an error
             saved?.Stopped();
         }
-        catch (Exception ex) when (ex is HttpRequestException or ArgumentException)
+        catch (Exception ex) when (ex is HttpRequestException or ArgumentException or IOException or OperationCanceledException)
         {
             // Provider error or unknown provider — forward to client as an SSE error event
-            if (_switches.Now.Ai) _problems.Add(AppProblems.Ai, $"{request.Provider} {request.Model}: {ex.Message}");
-            saved?.Failed(ex.Message);
-            await WriteEventAsync(new { error = ex.Message }, cancellationToken);
+            var error = ex switch
+            {
+                OperationCanceledException => $"{provider?.Label}: no answer came in time.",
+                IOException => ProviderErrors.BrokeOff(provider?.Label ?? request.Provider),
+                _ => ex.Message,
+            };
+            if (_switches.Now.Ai) _problems.Add(AppProblems.Ai, $"{request.Provider} {request.Model}: {error}");
+            saved?.Failed(error);
+            await WriteEventAsync(new { error }, cancellationToken);
         }
 
         await Response.WriteAsync("data: [DONE]\n\n", CancellationToken.None);

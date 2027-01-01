@@ -9,7 +9,7 @@ const load = async path => {
   const made = await build({entryPoints: [fileURLToPath(new URL(path, import.meta.url))], bundle: true, write: false, format: 'esm'});
   return import('data:text/javascript;base64,' + Buffer.from(made.outputFiles[0].text).toString('base64'));
 };
-const {boardTracks, cardOutline, cellRect, closeCells, gapsOf, GAP_SIZES, normalizeBoard, pileCardHeight, staysTogether, tableCardHeight, trackContent, tracksBetween,
+const {boardTracks, cardOutline, cellRect, closeCells, gapsOf, GAP_SIZES, liesAcross, normalizeBoard, pileCardHeight, staysTogether, tableCardHeight, trackContent, tracksBetween,
   turnedBoard, usesFreeSpace} =
   await load('../src/app/shared/functions/board-size.ts');
 const {rowsWithNamesUnder, tableNames} = await load('../src/app/_reusable-components/grid/cell-names.ts');
@@ -268,4 +268,12 @@ test('the checkbox in the file: only off is written, and a seat at the side has 
   assert.deepEqual(normalizeBoard({gapWidth: 0, freeSpace: false}), tight);
   assert.deepEqual(normalizeBoard({freeSpace: false}), {fill: true, biggerCards: null, bestHeld: null, freeSpace: false});
   assert.equal(turnedBoard(tight, 1).freeSpace, false);
+});
+
+test('a hand on a single square lies as its player holds it: upright at the top and the bottom of the table, sideways only at its sides', () => {
+  const across = (row, col, more = {}, [rows, cols] = [3, 3]) => liesAcross({row, col, rows: 1, cols: 1, ...more}, rows, cols);
+  assert.deepEqual([across(3, 3), across(1, 3), across(3, 2), across(2, 2), across(3, 1)], [true, true, true, true, true]);
+  assert.deepEqual([across(2, 1), across(2, 3), across(3, 5, {}, [5, 5]), across(2, 5, {}, [5, 5])], [false, false, false, false]);
+  // Several squares have a long side: that decides, wherever they are
+  assert.deepEqual([across(2, 1, {cols: 3}), across(1, 1, {rows: 3}), across(3, 1, {rows: 2}, [5, 5])], [true, false, false]);
 });

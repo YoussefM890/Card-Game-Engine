@@ -8,6 +8,7 @@ import {lastJsonBlock, questionsOf} from "./what-if";
 import {AcceptedBoard, BoardChoice, BoardsMade, boardsIn} from "./ai-board";
 import type {WhatIfRun} from "./what-if";
 import {aiFormat} from "./ai-code";
+import {KeptAnswer} from "../../shared/components/answer-thumbs/kept-answer";
 
 export type AiRole = 'user' | 'assistant';
 
@@ -82,6 +83,8 @@ export interface AiMessage {
   questions?: AiQuestion[] | null;
   /** v0.54 (round 2): answers taken from the person's rules, shown under theirs before they send ("Change"). */
   settled?: SettledQuestion[];
+  /** v0.63: the server has saved this answer: it can have a thumb. */
+  kept?: KeptAnswer;
 }
 
 /** The choice that has no server AI: the user copies the prompt into their own chat and pastes the reply. */
@@ -577,6 +580,7 @@ export class AiChatService {
       .map(m => ({role: m.role, content: m.content}));
 
     this.abort = new AbortController();
+    reply.kept = undefined;
     try {
       if (!this.selected) await this.loadProviders();
       const choice = this.selected;
@@ -638,6 +642,7 @@ export class AiChatService {
               if (payload.status === 'length-limit') reply.cut = 'length';
               if (payload.text) reply.content += payload.text;
               if (payload.error) reply.error = payload.error;
+              if (payload.answer) reply.kept = new KeptAnswer(chat.id, payload.answer);
               onUpdate();
             });
           }

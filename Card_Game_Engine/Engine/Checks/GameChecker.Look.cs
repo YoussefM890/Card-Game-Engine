@@ -170,7 +170,7 @@ public static partial class GameChecker
                 CheckSound(c, $"{name}: the sound", value, step.Id switch
                 {
                     (int)ActionEnum.ShowMessage => "the usual message sound is heard",
-                    (int)ActionEnum.MoveCard or (int)ActionEnum.SwapCards or (int)ActionEnum.ShuffleDeck or (int)ActionEnum.SortCards or (int)ActionEnum.TurnCards => "the usual sound is heard",
+                    (int)ActionEnum.MoveCard or (int)ActionEnum.SwapCards or (int)ActionEnum.ShuffleDeck or (int)ActionEnum.SortCards or (int)ActionEnum.ChangeVisibility => "the usual sound is heard",
                     _ => "nothing is heard there",
                 }, checks);
                 break;

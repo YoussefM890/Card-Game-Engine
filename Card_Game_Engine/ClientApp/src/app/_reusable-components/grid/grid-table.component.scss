@@ -61,6 +61,12 @@
 
     // v0.42, your hand is the star: a card you may pick up rises a little and is outlined in the accent colour; the
     // cards you may not pick keep their colours (at most 6% darker).
+    // (v0.63: the cards under it rise with it: only the edge of the pile shows, not the gap it left. What shows through stays.)
+    &.movable:not(.empty):not(.through) > .pile-edge {
+      translate: 0 -8%;
+      transition: translate 0.15s ease;
+    }
+
     &.movable:not(.empty) > app-card {
       translate: 0 -8%;
       transition: translate 0.15s ease;
@@ -72,7 +78,7 @@
     }
 
     @media (hover: hover) {
-      &.movable:not(.empty):not(.top-chosen):hover > app-card {
+      &.movable:not(.empty):not(.top-chosen):hover > app-card, &.movable:not(.empty):not(.top-chosen):not(.through):hover > .pile-edge {
         translate: 0 -12%;
       }
     }
@@ -150,6 +156,11 @@
     }
 
     // A pile's picked card: raised more and outlined in solid accent.
+    &.top-chosen:not(.through) > .pile-edge {
+      translate: 0 -18%;
+      transition: translate 0.15s ease;
+    }
+
     &.top-chosen > app-card {
       translate: 0 -18%;
       transition: translate 0.15s ease;

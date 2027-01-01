@@ -18,6 +18,7 @@ public class TimeLeftTrigger : ITriggerHandler
     public TriggerDefinition Definition { get; } = new()
     {
         Id = (int)TriggerEnum.TimeLeft, Key = "timeLeft", Display = "Timer Has Time Left",
+        Feature = BuilderFeatures.Timers,
         Sentence = "{timer} has {left} {unit} left",
         Description = "Fires when a timer comes down to so much time left: a warning in the last 10 seconds, something new at half time. " +
                       "\"me\" is the player the timer runs for. Given more time, it fires again when the timer comes down to it again. " +

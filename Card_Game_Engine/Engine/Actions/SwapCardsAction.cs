@@ -43,17 +43,9 @@ public class SwapCardsAction : IActionHandler
                 Description = "How many cards of each side, from the top (0: all that have one to change places with). Left out: " +
                               "one card of a cell, and all of the cards when both sides are cards such as game.Picked.",
             },
-            new()
+            VisibleTo.Choice(VisibleTo.AsTheCellSays, new[] { VisibleTo.AllPlayers, VisibleTo.NoPlayers, VisibleTo.AsTheCellSays, VisibleTo.AsBefore }) with
             {
-                Id = (int)P.Visibility, Key = "visibility", Display = "Visibility (default is Cell)",
-                Type = ParameterTypeEnum.Select, Default = "1",
-                Options = new()
-                {
-                    new("0", "Keep", "Each card stays seen by whoever saw it"),
-                    new("1", "Cell", "Each card is seen as the cell it lands in says"),
-                    new("2", "Visible", "Visible to all players"),
-                    new("3", "Hidden", "Hidden from all players"),
-                },
+                Description = "Who sees the cards where they land.",
             },
             Looks.MoveLooks.AnimationParameter(), Looks.MoveLooks.SoundParameter("Heard while the cards change places"),
         },

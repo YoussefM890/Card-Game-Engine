@@ -74,6 +74,19 @@ public static class Modules
     public const string Permissions = "permissions";
 }
 
+/// <summary>
+/// v0.63: the builder's features that are no module of the engine (these always work in every game): what the builder leaves
+/// out of its lists until the game's maker switches it on, or the game uses it. The list with their names and what they are
+/// for is the builder's (ClientApp create-game/features/features.ts); a test there holds the two together.
+/// </summary>
+public static class BuilderFeatures
+{
+    public const string Timers = "timers";
+    public const string Questions = "questions";
+    public const string Effects = "effects";
+    public const string CardValues = "cardValues";
+}
+
 /// <summary>One choice of a Select or MultiSelect parameter. Value keeps its JSON type (number or string).</summary>
 public record OptionDefinition(object Value, string Display, string? Description = null)
 {
@@ -83,6 +96,28 @@ public record OptionDefinition(object Value, string Display, string? Description
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Key { get; init; }
+
+    /// <summary>v0.63: how a sentence says it, for a choice of a <see cref="OneField"/> ("visible as the cell says").</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Said { get; init; }
+
+    /// <summary>v0.63: the builder offers it only with this feature on.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Module { get; init; }
+}
+
+/// <summary>
+/// v0.63: one field for what the game file keeps in several settings that exclude each other: one choice
+/// (<paramref name="Choice"/>, a Select), or a list of things picked (<paramref name="Lists"/>, which add up). The builder shows
+/// one box for them, the code form has one argument, and a sentence one placeholder, {<paramref name="Key"/>}, so nobody can say
+/// both. Left empty it is the choice's default. The game file, the engine's run and the AI that writes the file know only the settings.
+/// </summary>
+/// <param name="Key">Its name for sentences and, in snake_case, for code. None of the element's settings has it.</param>
+/// <param name="Said">How a sentence says a list: "visible to" Seat 1. (A choice: <see cref="OptionDefinition.Said"/>.)</param>
+public sealed record OneField(string Key, string Display, string Said, int Choice, params int[] Lists)
+{
+    /// <summary>The ids of its settings, the choice first.</summary>
+    public int[] Settings { get; } = Lists.Prepend(Choice).ToArray();
 }
 
 /// <summary>
@@ -184,6 +219,14 @@ public record ParameterDefinition
     /// <summary>v0.59: a cards-or-cells setting that takes players too (me, game.Current): where an effect comes from or goes to.</summary>
     public bool TakesPlayers { get; init; }
 
+    /// <summary>v0.63: a list of players that takes teams too, by name or from a formula that gives one: the players in it.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool TakesTeams { get; init; }
+
+    /// <summary>v0.63: it stands for all settings of this field (<see cref="ElementDefinition.Fields"/>).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public OneField? Field { get; init; }
+
     /// <summary>v0.60: a value of the variable (Type VariableValue) that may be several: choices, or players, with commas between.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool SeveralValues { get; init; }
@@ -193,6 +236,9 @@ public record ParameterDefinition
 
     /// <summary>Module this parameter needs (null = always offered), e.g. team targets need Teams.</summary>
     public string? Module { get; init; }
+
+    /// <summary>v0.63: the builder's feature this parameter belongs to, where that is no module (<see cref="BuilderFeatures"/>).</summary>
+    public string? Feature { get; init; }
 
     /// <summary>
     /// For a variable picker (OptionSource Variables): the variable types and scopes it works with (null = any).
@@ -225,6 +271,28 @@ public record ParameterDefinition
     public bool OneCell => Holds == ParameterHoldsEnum.Cells && Type != ParameterTypeEnum.Positions;
 }
 
+/// <summary>
+/// v0.63: one of these options (<paramref name="OneOf"/>) is needed with some choices of another option (<paramref name="Choice"/>).
+/// The builder puts it there, empty, as such a choice is made, and takes it away again when another one is and it is still empty.
+/// With neither <see cref="With"/> nor <see cref="Unless"/> the choice is a variable, and the option is needed for the variables
+/// it applies to (On Cards for a card variable, see <see cref="ParameterDefinition.AppliesToScopes"/>).
+/// </summary>
+public sealed record NeededWith(int Choice, params int[] OneOf)
+{
+    /// <summary>Needed with these choices.</summary>
+    public List<string>? With { get; init; }
+
+    /// <summary>Needed but with these: also while nothing is chosen.</summary>
+    public List<string>? Unless { get; init; }
+
+    /// <summary>What the checker says happens without it. Null: a check of its own says it, in its own words.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Without { get; init; }
+
+    /// <summary>Whether this choice needs it (false where that hangs on the variable's kind).</summary>
+    public bool Needs(string? choice) => With?.Contains(choice?.Trim() ?? "") ?? Unless?.Contains(choice?.Trim() ?? "") == false;
+}
+
 /// <summary>Shared shape of trigger and action definitions.</summary>
 public abstract record ElementDefinition
 {
@@ -251,13 +319,45 @@ public abstract record ElementDefinition
     public string? Sentence { get; init; }
 
     public string Module { get; init; } = Modules.Core;
+
+    /// <summary>
+    /// v0.63: the feature of the builder it belongs to, where that is not its module (<see cref="BuilderFeatures"/>): the
+    /// builder offers it once that feature is on. Only for the builder: the engine and the AI's list know modules alone.
+    /// </summary>
+    public string? Feature { get; init; }
     public List<ParameterDefinition> Parameters { get; init; } = new();
+
+    /// <summary>v0.63: the settings that are one field to whoever fills them in ("Visible to").</summary>
+    public List<OneField> OneFields { get; init; } = new();
+
+    /// <summary>
+    /// The settings as somebody fills them in: each <see cref="OneField"/> once, where its choice stands, with the choice's options
+    /// (<see cref="ParameterDefinition.Field"/> says that it takes the lists too).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public List<ParameterDefinition> Fields => OneFields.Count == 0 ? Parameters : Parameters
+        .Where(p => !OneFields.Any(f => f.Lists.Contains(p.Id)))
+        .Select(p => OneFields.Find(f => f.Choice == p.Id) is { } one ? p with { Key = one.Key, Code = null, Field = one } : p).ToList();
+
+    /// <summary>A setting's name as the builder shows it: that of its field, where it is part of one.</summary>
+    public string NameOf(ParameterDefinition parameter) => OneFields.Find(f => f.Settings.Contains(parameter.Id))?.Display ?? parameter.Display;
 
     /// <summary>
     /// What the element can't work without: each group lists parameter ids, and at least one of them must be set
     /// (e.g. Move Cards needs To Position or To Positions). The game checker reports a group that isn't.
     /// </summary>
     public List<int[]> Required { get; init; } = new();
+
+    /// <summary>
+    /// v0.63: what else it is nothing without, in the same groups (Set Variable its Value, a Variable trigger a comparison).
+    /// The builder puts these there with the ones of <see cref="Required"/> when it is picked, empty; in the tutorial only those
+    /// handed out. They stand apart because the code form gives the settings of Required without their names, and because what
+    /// a missing one means differs: a Variable trigger never fires, an empty message is no mistake.
+    /// </summary>
+    public List<int[]> ComesWith { get; init; } = new();
+
+    /// <summary>v0.63: what is needed only with a choice made in another option of it (Change List: Items to Remove or Add).</summary>
+    public List<NeededWith> NeedsWith { get; init; } = new();
 }
 
 public record TriggerDefinition : ElementDefinition

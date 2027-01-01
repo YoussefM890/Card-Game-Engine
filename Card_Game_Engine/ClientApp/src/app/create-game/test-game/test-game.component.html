@@ -26,7 +26,7 @@
                 <option [ngValue]="kind.value">{{ kind.label }}</option>
               }
             </select>
-            <input (ngModelChange)="test.name = $event; changed()" [ngModel]="test.name" aria-label="Test name"
+            <input appWholeText (ngModelChange)="test.name = $event; changed()" [ngModel]="test.name" aria-label="Test name"
                    class="name" placeholder="Name (optional)" type="text">
             <input appFormulaInk (focus)="editing = i" (ngModelChange)="test.formula = $event; changed()" [ngModel]="test.formula"
                    aria-label="Formula" class="formula" placeholder="Formula" spellcheck="false" type="text">
@@ -69,14 +69,16 @@
         <app-level-choice (picked)="pickLevel($event)" [disabled]="running" [levels]="levels()" [value]="level" label="Who plays"></app-level-choice>
         <span class="muted">{{ thinks ? 'These bots think before each move: a run takes up to 3 minutes and shows the games finished by then.' : 'Random moves: the fastest way to find what breaks.' }}</span>
       </div>
-      <details (toggle)="goalOpen = $any($event.target).open" [open]="goalOpen" class="goal">
-        <summary>
-          <mat-icon aria-hidden="true">chevron_right</mat-icon>
-          <span>What counts for bots</span>
-          <span class="goal-now">{{ goalInWords }}</span>
-        </summary>
-        <app-what-counts (linesChange)="writeGoal($event)" [game]="game" [lines]="goal"></app-what-counts>
-      </details>
+      @if (features.isOn('botGoals')) {
+        <details (toggle)="goalOpen = $any($event.target).open" [open]="goalOpen" class="goal">
+          <summary>
+            <mat-icon aria-hidden="true">chevron_right</mat-icon>
+            <span>What counts for bots</span>
+            <span class="goal-now">{{ goalInWords }}</span>
+          </summary>
+          <app-what-counts (linesChange)="writeGoal($event)" [game]="game" [lines]="goal"></app-what-counts>
+        </details>
+      }
     }
     <div class="run-row">
       <label>

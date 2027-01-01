@@ -40,12 +40,16 @@ export class AiWayService {
   async afterReply(reply: AiMessage, onUpdate: () => void) {
     const work = this.works.get(reply);
     if (!work) return;
+    // v0.63: what the server has saved each round under: a thumb hangs on the answer that is shown in the end
+    const kept = new Map<string, AiMessage['kept']>();
     for (;;) {
       if (reply.streaming || reply.handoff !== undefined) return;
+      kept.set(reply.content, reply.kept);
       if (reply.error || reply.cut || !reply.content) { // (a reply cut short is not whole: nothing is made of it)
         // A correction that never arrived (the AI failed, the connection broke): what it wrote before stays
         if (work.fixes > 0 && work.result && work.answer) {
           reply.content = work.answer;
+          reply.kept = kept.get(work.answer);
           reply.error = undefined;
           reply.cut = undefined;
           work.steps.push('The corrected version did not arrive: this is the one before.');
@@ -57,6 +61,7 @@ export class AiWayService {
       const next = await afterAnswer(work, reply.content, this.aiGame.engine, onUpdate);
       if (next === 'done' && work.answer && work.result && reply.content !== work.answer) {
         reply.content = work.answer; // the reply shows the answer its result was made from
+        reply.kept = kept.get(work.answer);
         onUpdate();
       }
       if (next === null || next === 'done') return;

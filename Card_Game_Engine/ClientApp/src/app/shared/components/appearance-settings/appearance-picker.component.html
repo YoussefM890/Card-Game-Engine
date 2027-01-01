@@ -1,4 +1,4 @@
-<section class="pick-row">
+<section class="pick-row" data-place="look.theme">
   <h3>Theme</h3>
   <div class="options">
     <button (click)="pick('theme', null)" [attr.aria-pressed]="isPicked('theme', null)" [class.picked]="isPicked('theme', null)"
@@ -16,7 +16,7 @@
   </div>
 </section>
 
-<section class="pick-row">
+<section class="pick-row" data-place="look.table">
   <h3>Table</h3>
   <div class="options">
     <button (click)="pick('table', null)" [attr.aria-pressed]="isPicked('table', null)" [class.picked]="isPicked('table', null)"
@@ -37,7 +37,7 @@
   <ng-content select="[ownTableMore]"></ng-content>
 </section>
 
-<section class="pick-row">
+<section class="pick-row" data-place="look.back">
   <h3>Card back</h3>
   <div class="options">
     <button (click)="pick('cardBack', null)" [attr.aria-pressed]="isPicked('cardBack', null)"
@@ -55,7 +55,7 @@
   </div>
 </section>
 
-<section class="pick-row">
+<section class="pick-row" data-place="look.face">
   <h3>Card face</h3>
   <div class="options">
     <button (click)="pick('cardFace', null)" [attr.aria-pressed]="isPicked('cardFace', null)"

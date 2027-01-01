@@ -22,6 +22,7 @@ public class VoteAction : IActionHandler
     public ActionDefinition Definition { get; } = new()
     {
         Id = (int)ActionEnum.CallVote, Key = "vote", Display = "Call a Vote",
+        Feature = BuilderFeatures.Questions,
         Sentence = "Vote “{question}”[ by {players}][ by {teams}][ by {player}], the result goes into {variable}",
         Required = new() { new[] { (int)P.Variable }, new[] { (int)P.Question } },
         Description = "Everybody answers yes or no, picks one of your own choices, or a player. The rules wait, then carry on with the next step, which reads the result from the variable. " +

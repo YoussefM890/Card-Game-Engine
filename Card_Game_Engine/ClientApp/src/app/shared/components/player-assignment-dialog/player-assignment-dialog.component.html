@@ -4,7 +4,7 @@
   <mat-dialog-content>
     <!-- Seats: who plays each player, and which seats a bot plays -->
     @if (allPlayers.length > 0) {
-      <div class="section available-players-section">
+      <div class="section available-players-section" data-place="seats.bots">
         <h3>Seats ({{ allPlayers.length }})</h3>
         <p class="seats-help">Switch Bot on to let a bot play the seat. A person can still take it.</p>
         <div class="available-players-grid">
@@ -33,7 +33,7 @@
       <h3>Room Participants</h3>
       <div class="participant-list">
         @for (participant of participants; track participant.userId) {
-          <div class="participant-item">
+          <div [attr.data-participant]="participant.userName" class="participant-item">
             <div class="participant-row">
               <!-- User Info -->
               <div class="user-info">
@@ -104,7 +104,7 @@
   </mat-dialog-content>
 
   <mat-dialog-actions align="end">
-    <button (click)="onSave()"
+    <button (click)="onSave()" data-place="seats.save"
             color="accent"
             mat-raised-button>
       <mat-icon>check</mat-icon>

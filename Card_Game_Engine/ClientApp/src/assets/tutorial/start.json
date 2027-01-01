@@ -1,0 +1,22 @@
+{
+ "name": "High Card",
+ "description": "",
+ "width": 9,
+ "height": 5,
+ "startingPosition": 10,
+ "startingDeck": [],
+ "rules": [],
+ "manualTriggers": [],
+ "players": [
+  {
+   "id": -1,
+   "role": "Player 1",
+   "description": "",
+   "perspective": 1
+  }
+ ],
+ "teams": [],
+ "variables": [],
+ "modules": [],
+ "grid": {}
+}

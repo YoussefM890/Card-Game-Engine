@@ -39,6 +39,17 @@ export function cellsInValue(value: unknown): Set<number> {
   return cells;
 }
 
+/**
+ * v0.63: what lights up for a list of cells picked and written (a line of Move permissions: 8, 9, row.Hand): its numbers, and
+ * the cells and columns its formulas read.
+ */
+export function listLights(list: (number | string)[], tables: Parameters<typeof tableLights>[1], rowTable: string | null): { cells: Set<number>, columns: Set<string> } {
+  const written = list.filter(one => typeof one === 'string').join(', ');
+  const {cells, columns} = tableLights(written, tables, rowTable);
+  for (const cell of [...list.filter(one => typeof one === 'number'), ...cellsInValue(written)]) cells.add(cell);
+  return {cells, columns};
+}
+
 /** v0.50: a lit table column, as the board's lights keep it ("Seats" + "Hand", compared without case). */
 export function columnKey(table: string, column: string): string {
   return `${table.trim().toLowerCase()}\u0000${column.trim().toLowerCase()}`;

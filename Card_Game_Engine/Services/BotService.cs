@@ -264,6 +264,36 @@ public class BotService
     }
 
     /// <summary>
+    /// v0.63: does one player action for a seat; cards it asks for are any that may be picked. Null on success, else why not.
+    /// </summary>
+    public static string? DoAction(Room room, int playerId, int actionId)
+    {
+        var action = room.ManualTriggers.FirstOrDefault(t => t.Id == actionId);
+        var picks = action is { Picks.Count: > 0 } ? PickEngine.RandomSelection(room, playerId, action, room.Random) : null;
+        return Perform(room, playerId, new BotIntention(BotIntentionKindEnum.Button, "", ButtonId: actionId, Picks: picks));
+    }
+
+    /// <summary>
+    /// v0.63: moves one card by hand for a seat: this one, by its number and suit, or when it isn't there (or none is said) any
+    /// that may be moved so. Null on success, else why not.
+    /// </summary>
+    public static string? DoMove(Room room, int playerId, int from, int to, Engine.Running.KnownCard? card)
+    {
+        const int asTheCell = 1; // (seen by whoever sees the cell it goes to)
+        if (room.IsPaused || room.Grid.ElementAtOrDefault(from)?.Cards is not { Count: > 0 } cards) return "There is no card to move now.";
+        var said = card == null ? null : cards.Find(c => c.FaceValue == card.Value && c.Suit == card.Suit);
+        string? why = null;
+        foreach (var one in cards.OrderBy(c => c == said ? -1 : room.Random.Next()).ToList())
+        {
+            why = MovePermissionEngine.CheckMove(room, playerId, from, to, asTheCell, one.Id);
+            if (why != null) continue;
+            room.RuleService.ProcessActions(new List<Action> { HandMove(from, to, asTheCell, one.Id) }, BotSeat.UserIdFor(playerId));
+            return null;
+        }
+        return why;
+    }
+
+    /// <summary>
     /// v0.58: does what a pretend game chose for a seat, without asking again whether it may (it was chosen from what it
     /// may do) and without words for a log nobody reads.
     /// </summary>
@@ -280,7 +310,7 @@ public class BotService
     }
 
     public BotPanelDto Panel(Room room) => new(
-        room.Bots.Select(b => new BotStateDto(
+        room.Bots.Where(b => b.Guest == null).Select(b => new BotStateDto(
             b.PlayerId,
             room.GetPlayer(b.PlayerId)?.Role ?? $"Player {b.PlayerId}",
             b.Mode,

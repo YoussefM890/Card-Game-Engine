@@ -5,12 +5,12 @@
     <ng-container matColumnDef="name">
       <th *matHeaderCellDef mat-header-cell> Name</th>
       <td *matCellDef="let element" mat-cell>
-        <mat-form-field appearance="fill">
+        <mat-form-field appearance="fill" data-place="buttons.name">
           <mat-label>Name</mat-label>
-          <input appFormulaInk [formControl]="element.get('name')" inkTakes="none" matInput>
+          <input appWholeText appFormulaInk [formControl]="element.get('name')" inkTakes="none" matInput>
         </mat-form-field>
         <app-made-for-you [approve]="true" kind="button" [item]="element.value"></app-made-for-you>
-        <mat-form-field appearance="fill">
+        <mat-form-field appearance="fill" data-place="buttons.starts-with">
           <mat-label>Starts with</mat-label>
           <mat-select (selectionChange)="onStartsWithChange(element, $event.value)" [formControl]="element.get('startsWith')"
                       title="A button the player presses, or a click (or double click) on a card that pick 1 accepts. When pick 1 is a cell: a click on that cell, also an empty one.">
@@ -25,17 +25,17 @@
     <ng-container matColumnDef="description">
       <th *matHeaderCellDef mat-header-cell> Description</th>
       <td *matCellDef="let element" mat-cell>
-        <mat-form-field appearance="fill">
+        <mat-form-field appearance="fill" data-place="buttons.description">
           <mat-label>Description</mat-label>
-          <input appFormulaInk [formControl]="element.get('description')" inkTakes="none" matInput>
+          <input appWholeText appFormulaInk [formControl]="element.get('description')" inkTakes="none" matInput>
         </mat-form-field>
       </td>
     </ng-container>
 
     <ng-container matColumnDef="visibleTo">
-      <th *matHeaderCellDef mat-header-cell>Visible&nbsp;to / bots</th>
+      <th *matHeaderCellDef mat-header-cell>Visible&nbsp;to<span data-place="buttons.bots"> / bots</span></th>
       <td *matCellDef="let row" mat-cell>
-        <mat-form-field appearance="fill" class="w-100" [appGoToName]="visibleThing(row)">
+        <mat-form-field appearance="fill" class="w-100" data-place="buttons.visible-to" [appGoToName]="visibleThing(row)">
           <mat-label>Visible to</mat-label>
           @if (writesVisible(row)) {
             <input (input)="writeVisible(row, $any($event.target).value)" [value]="visibleWritten(row)" appFormulaInk
@@ -66,7 +66,7 @@
             </button>
           }
         </mat-form-field>
-        <mat-form-field appearance="fill" class="w-100">
+        <mat-form-field appearance="fill" class="w-100" data-place="buttons.bots">
           <mat-label>Bots press it</mat-label>
           <mat-select [formControl]="row.get('botsPress')"
                       title="For test bots and Simulate. Choose 'Only when stuck' for a button a player may press but rarely does (an optional Draw a card), so bots don't press it all game long.">
@@ -83,19 +83,19 @@
       <th *matHeaderCellDef mat-header-cell>Shown / available&nbsp;when</th>
       <td *matCellDef="let row" mat-cell>
         @if (row.get('shownWhen')) {
-          <mat-form-field appearance="fill" class="w-100">
-            <mat-label>Shown: always</mat-label>
+          <mat-form-field appearance="fill" class="w-100" data-place="buttons.shown">
+            <mat-label>{{ row.get('shownWhen').value ? 'Shown when' : 'Shown: always' }}</mat-label>
             <input appFormulaInk [formControl]="row.get('shownWhen')" inkTakes="condition" matInput placeholder="e.g. game.Phase = Bidding"
                    title="A formula; the button is only shown while it is true (hidden otherwise). Then 'available when' greys it out or not.">
           </mat-form-field>
         }
-        <mat-form-field appearance="fill" class="w-100">
-          <mat-label>Usable: always</mat-label>
+        <mat-form-field appearance="fill" class="w-100" data-place="buttons.usable">
+          <mat-label>{{ row.get('availableWhen').value ? 'Usable when' : 'Usable: always' }}</mat-label>
           <input appFormulaInk [formControl]="row.get('availableWhen')" inkTakes="condition" matInput placeholder="e.g. game.Current = me"
                  title="A formula; the button can't be used while it is false. me = the player pressing it.">
         </mat-form-field>
         @if (row.get('availableWhen').value) {
-          <mat-form-field appearance="fill" class="w-100">
+          <mat-form-field appearance="fill" class="w-100" data-place="buttons.otherwise">
             <mat-label>Otherwise</mat-label>
             <mat-select [formControl]="row.get('whenUnavailable')">
               <mat-option [value]="whenUnavailable.GreyOut">Greyed out</mat-option>
@@ -111,11 +111,11 @@
       <!-- dataIndex: with a detail row under each action, index would count the detail rows too -->
       <td *matCellDef="let element; let i = dataIndex" mat-cell>
         <app-used-in kind="button" [thingId]="element.value.id"></app-used-in>
-        <button (click)="duplicateManualTrigger(i)" aria-label="Duplicate" class="row-icon-btn"
+        <button (click)="duplicateManualTrigger(i)" aria-label="Duplicate" class="row-icon-btn" data-place="buttons.duplicate"
                 mat-icon-button title="Duplicate">
           <mat-icon>content_copy</mat-icon>
         </button>
-        <button (click)="removeManualTrigger(i)" aria-label="Delete" class="row-icon-btn remove"
+        <button (click)="removeManualTrigger(i)" aria-label="Delete" class="row-icon-btn remove" data-place="buttons.delete"
                 mat-icon-button title="Delete">
           <mat-icon>delete</mat-icon>
         </button>
@@ -125,7 +125,7 @@
     <!-- Under each action, the full width: the cards it asks for before its rules run -->
     <ng-container matColumnDef="picks">
       <td *matCellDef="let element; let r = dataIndex" [attr.colspan]="displayedColumns.length" class="picks-cell" mat-cell>
-        <div class="under">
+        <div class="under" data-place="buttons.asks">
         @if (picksOf(element).length === 0) {
           <div class="picks-empty">
             <button (click)="addPick(element)" mat-button type="button"
@@ -276,10 +276,14 @@
             </div>
           </div>
         }
-        <!-- v0.62: the keys that do it on a computer -->
-        <app-action-keys (pickCells)="openCells($event.box, $event.event)" [action]="element" [actions]="manualTriggersArray"
-                         [attr.data-focus]="'/manualTriggers/' + r + '/keys'" [class.quiet]="element.get('keys').length === 0"
-                         [findings]="keyFindings()[r] ?? []"></app-action-keys>
+        @if (features.isOn('keys')) {
+          <!-- v0.62: the keys that do it on a computer -->
+          <div data-focus="keys">
+            <app-action-keys (pickCells)="openCells($event.box, $event.event)" [action]="element" [actions]="manualTriggersArray"
+                             [attr.data-focus]="'/manualTriggers/' + r + '/keys'" [class.quiet]="element.get('keys').length === 0"
+                             [findings]="keyFindings()[r] ?? []"></app-action-keys>
+          </div>
+        }
         </div>
       </td>
     </ng-container>
@@ -289,7 +293,7 @@
     <tr *matRowDef="let row; columns: detailColumns" class="picks-row" mat-row [attr.data-row-table]="rowTableMark(row.get('each')?.value)"></tr>
   </table>
   <div class="w-100 d-flex justify-content-between">
-    <button (click)="addManualTrigger()" [disabled]="manualTriggersArray.length >= maxTriggers"
+    <button (click)="addManualTrigger()" data-place="buttons.add" [disabled]="manualTriggersArray.length >= maxTriggers"
             [title]="manualTriggersArray.length >= maxTriggers ? 'A game can have at most ' + maxTriggers + ' actions' : ''" class="m-3" color="primary"
             mat-raised-button>
       Add an action

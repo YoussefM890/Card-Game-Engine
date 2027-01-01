@@ -60,10 +60,11 @@ interface Choice {
 
 /** The game's tables: rows that tie things together (a player, their hand, their spot). Rules never change one. */
 import {variableWithWhose} from "../../shared/components/variable-name/variable-name.component";
+import {WholeTextDirective} from "../../shared/directives/whole-text.directive";
 @Component({
   selector: 'app-edit-tables',
   imports: [
-    NgTemplateOutlet, MatIcon, MatTooltip, MatMenu, MatMenuContent, MatMenuItem, MatMenuTrigger, MatSelect, MatOption, MatCheckbox,
+    WholeTextDirective, NgTemplateOutlet, MatIcon, MatTooltip, MatMenu, MatMenuContent, MatMenuItem, MatMenuTrigger, MatSelect, MatOption, MatCheckbox,
     DialogHeaderComponent, FormulaInkDirective, FormulaTextComponent, UsedInComponent, MadeForYouComponent, NameFormDirective,
   ],
   templateUrl: './edit-tables.component.html',

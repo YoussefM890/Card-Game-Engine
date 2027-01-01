@@ -10,7 +10,7 @@ import {UserInfo} from "../../shared/models/classes/user-info";
 import {Subscription} from "rxjs";
 import {MatDialog} from "@angular/material/dialog";
 import {MatSnackBar} from "@angular/material/snack-bar";
-import {GuideComponent} from "../../guide/guide.component";
+import {GuideService} from "../../guide/guide.service";
 import {FormulaWordsService} from "../../shared/services/formula-words.service";
 import {THEMES, ThemeService} from "../../shared/services/theme.service";
 import {SoundService} from "../../shared/services/sound.service";
@@ -36,6 +36,7 @@ import {AppearanceSettingsComponent} from "../../shared/components/appearance-se
 })
 export class NavComponent implements OnInit, OnDestroy {
   private service = inject(SignalRService);
+  protected guide = inject(GuideService);
   private dialog = inject(MatDialog);
   private snackbar = inject(MatSnackBar);
   private router = inject(Router);
@@ -154,13 +155,9 @@ export class NavComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Opens the guide where it was, or at its contents the first time; pressed again it closes it. */
   openGuide() {
-    this.dialog.open(GuideComponent, {
-      maxWidth: '100vw',
-      maxHeight: 'var(--vh100, 100vh)',
-      height: 'var(--vh100, 100vh)',
-      width: '100%',
-      panelClass: 'full-screen-dialog'
-    });
+    if (this.guide.opened()) this.guide.close();
+    else void this.guide.show();
   }
 }

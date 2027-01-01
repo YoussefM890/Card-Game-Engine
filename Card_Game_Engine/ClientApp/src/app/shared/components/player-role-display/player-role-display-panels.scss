@@ -33,7 +33,8 @@
     transform: none;
     animation: none;
 
-    &::before {
+    // (nor the deeper shadow of your own seat: it stood out 2 px on every side, so there was always something to scroll)
+    &::before, &::after {
       display: none;
     }
 

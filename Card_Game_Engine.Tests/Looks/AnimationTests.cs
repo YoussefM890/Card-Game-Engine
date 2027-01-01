@@ -185,7 +185,7 @@ public class AnimationTests
     [Theory]
     [InlineData("card.swap", "swap_cards(S1, S2, animation={0})", MoveTiming.SwapMs)]
     [InlineData("card.shuffle", "shuffle(Side, animation={0})", MotionTiming.ShuffleMs)]
-    [InlineData("card.turn", "turn_cards(S1, visibility=hidden, animation={0})", MotionTiming.FlipMs)]
+    [InlineData("card.turn", "change_visibility(S1, visible_to=nobody, animation={0})", MotionTiming.FlipMs)]
     [InlineData("card.sort", "sort_cards(Side, this.rank, animation={0})", MotionTiming.SortMs)]
     public void So_do_the_other_things_cards_do(string line, string step, int usual)
     {
@@ -267,7 +267,7 @@ public class AnimationTests
     [Fact]
     public void Code_says_it_and_reads_it_back()
     {
-        var code = CodeWriter.Write(Game(Code("move_cards(Stock, S1, animation=glow)\nshuffle(Stock, animation=none, sound=coin)\nturn_cards(S1, visibility=hidden, animation=fast)",
+        var code = CodeWriter.Write(Game(Code("move_cards(Stock, S1, animation=glow)\nshuffle(Stock, animation=none, sound=coin)\nchange_visibility(S1, visible_to=nobody, animation=fast)",
             "look(animations={\"card.move\": \"none\", \"card.deal\": \"at_once\"}, sounds={\"card.deal\": \"coin\"})")));
         Assert.Contains("animations={\"card.move\": \"none\", \"card.deal\": \"at_once\"}", code);
         Assert.Contains("move_cards(Stock, S1, animation=glow)", code);

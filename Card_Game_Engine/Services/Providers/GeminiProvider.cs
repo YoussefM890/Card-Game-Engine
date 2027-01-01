@@ -71,43 +71,25 @@ public class GeminiProvider : IAiProvider
                 response.StatusCode);
         }
 
-        await using var stream = await response.Content.ReadAsStreamAsync(ct);
-        using var reader = new StreamReader(stream);
-
-        // ReadLineAsync returns null at the end of the stream (EndOfStream would block a thread waiting for data).
-        string? line;
-        while (!ct.IsCancellationRequested && (line = await reader.ReadLineAsync()) != null)
+        // v0.63: an answer is whole when Gemini says why it stopped (without a "finishReason" it hasn't): a stream that just ends broke off
+        string? stop = null, model = null;
+        await foreach (JsonElement? said in AnswerStream.Events(response, Label, ct))
         {
-            if (!line.StartsWith("data: ")) continue;
+            if (said.In("error") is { } error) throw ProviderErrors.InTheMiddle(Label, error);
+            if (said.In("promptFeedback").Word("blockReason") is { } blocked) throw ProviderErrors.Refused(Label, blocked);
+            if (said.Word("modelVersion") is { } answers && answers != model) yield return AiChunk.Took(new AiUsage(model = answers));
+            var candidate = said.In("candidates").First();
+            if (candidate.In("content").In("parts").First().Word("text") is { Length: > 0 } text) yield return AiChunk.FromText(text);
+            stop = candidate.Word("finishReason") ?? stop;
+        }
 
-            JsonDocument? doc = null;
-            try
-            {
-                doc = JsonDocument.Parse(line["data: ".Length..]);
-            }
-            catch (JsonException)
-            {
-                continue;
-            }
-
-            using (doc)
-            {
-                var root = doc.RootElement;
-
-                if (!root.TryGetProperty("candidates", out var candidates)) continue;
-                if (candidates.GetArrayLength() == 0) continue;
-
-                var firstCandidate = candidates[0];
-                if (!firstCandidate.TryGetProperty("content", out var content)) continue;
-                if (!content.TryGetProperty("parts", out var parts)) continue;
-                if (parts.GetArrayLength() == 0) continue;
-
-                if (!parts[0].TryGetProperty("text", out var textProp)) continue;
-                var text = textProp.GetString();
-
-                if (!string.IsNullOrEmpty(text))
-                    yield return AiChunk.FromText(text);
-            }
+        switch (stop)
+        {
+            case "STOP": break;
+            case "MAX_TOKENS" or "CONTINUATION": yield return AiChunk.HitLengthLimit(); break;
+            case null: throw new HttpRequestException(ProviderErrors.BrokeOff(Label));
+            case "SAFETY" or "RECITATION" or "BLOCKLIST" or "PROHIBITED_CONTENT" or "SPII" or "ESCALATION": throw ProviderErrors.Refused(Label, stop);
+            default: throw ProviderErrors.StoppedEarly(Label, stop);
         }
     }
 }

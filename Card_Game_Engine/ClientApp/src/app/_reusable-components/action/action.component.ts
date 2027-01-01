@@ -1,22 +1,26 @@
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {SelectSearchDirective} from '../../shared/directives/select-search.directive';
 import {rowTableMark} from '../../shared/functions/row-table';
-import {Component, OnInit, input, inject, DestroyRef} from '@angular/core';
+import {Component, OnInit, input, inject, DestroyRef, ElementRef} from '@angular/core';
 
 import {AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {MatFormFieldModule} from "@angular/material/form-field";
 import {MatSelectModule} from "@angular/material/select";
 import {ParameterComponent} from "../parameter/parameter.component";
 import {MatIcon} from "@angular/material/icon";
-import {clearFormArray, ListToObject} from "../../shared/functions/global";
+import {ListToObject} from "../../shared/functions/global";
 import {Action} from "./namespace/classes/action";
 import {Parameter} from "../parameter/namespace/classes/parameter";
 import {ActionParameterEnum} from "../parameter/namespace/enums/parameter.enums";
 import {VariableTypeEnum} from "../../create-game/namespace/classes/variable";
 import {getAvailableParameters} from "../_namespace/functions";
+import {followChoice, meaningsIn, putSettings, Setting, settingsFor} from "../_namespace/needed-options";
+import {entryOf, removeField} from "../_namespace/one-field";
 import {ActionService} from "./namespace/action.service";
+import {BuilderFeaturesService} from "../../create-game/features/builder-features.service";
 import {cellLabelsOf, renderSentence} from "../_namespace/sentence";
 import {SignalRService} from "../../shared/services/signalr.service";
+import {HandedOutService} from "../../shared/places/handed-out.service";
 import {ClampedSentenceComponent} from "../rule/clamped-sentence.component";
 import {LooksComponent} from "../looks/looks.component";
 import {LINE_OF_STEP} from "../../create-game/look-page/card-lines/own-steps";
@@ -27,6 +31,8 @@ import {SettingCheckComponent} from "./setting-check.component";
 import {keepSameList, notUsedWith, onlyApplying, pickedVariable} from "../_namespace/not-used";
 
 const NO_PARAMETERS: Parameter[] = [];
+/** v0.63: the list's quiet last line while it leaves out steps whose feature is off. */
+const MORE_FEATURES = 'more-features';
 
 @Component({
   selector: 'app-action',
@@ -50,9 +56,17 @@ export class ActionComponent implements OnInit {
   readonly rowTableMark = rowTableMark;
   /** Ends the subscriptions below when this goes away (they'd otherwise keep running for the app's lifetime). */
   private destroyRef = inject(DestroyRef);
+  private host: HTMLElement = inject(ElementRef).nativeElement;
   private fb = inject(FormBuilder);
   private actionService = inject(ActionService);
   private signalr = inject(SignalRService);
+  readonly features = inject(BuilderFeaturesService);
+  private readonly handedOut = inject(HandedOutService);
+  readonly moreFeatures = MORE_FEATURES;
+  /** The step that is picked, to know the one before when another is ("+ More in Features…" is no step: it puts this one back). */
+  private picked: unknown = null;
+  /** Its options as they were before the last change, to know which choice was changed. */
+  private settings: readonly Setting[] = [];
 
   readonly actionForm = input<FormGroup>(undefined);
   actions: Action[] = [];
@@ -68,6 +82,17 @@ export class ActionComponent implements OnInit {
     return renderSentence(this.actionsObject[this.actionForm().value.id], this.parametersArray.value,
       cellLabelsOf(this.signalr.createGameForm?.value?.grid), true,
       this.signalr.createGameForm?.value);
+  }
+
+  /** v0.63: its part of the guide (GuideService.show): what stands in the step is looked for there first. */
+  get guidePart(): string | null {
+    const step = this.actionsObject[this.actionForm().value.id];
+    return step ? 'step:' + step.display : null;
+  }
+
+  /** What its looks are about: how cards move, the effect of a change; a message explains its own. */
+  get looksPart(): string | null {
+    return this.looks.some(look => look.key === 'speed') ? 'effects' : this.line ? 'how-cards-move' : null;
   }
 
   /** What the chosen action takes. */
@@ -99,7 +124,7 @@ export class ActionComponent implements OnInit {
 
   /** End Game's title and text are all "+ Option" has there: with both filled in it would only add an empty row. */
   get optionsLeft(): boolean {
-    if (!this.asksWhoWon) return true;
+    if (!this.asksWhoWon && !this.handedOut.given()) return true;
     const used = new Set<number>(this.parametersArray.value.map((p: any) => Number(p.id)));
     return this.definitions.some(p => !this.hasItsOwnPlace(p.id) && !used.has(Number(p.id)));
   }
@@ -125,11 +150,33 @@ export class ActionComponent implements OnInit {
     return this.looks.some(look => look.id === param.value?.id);
   }
 
+  /** v0.63: the settings that are one field are one row, the first one's; that row stays whichever of them is written. */
+  rowOf(param: AbstractControl): unknown {
+    const field = this.fieldOf(param);
+    return field ? `${field.key}${this.isShownAbove(param) ? param.value.id : ''}` : param.value.id;
+  }
+
+  isShownAbove(param: AbstractControl): boolean {
+    const field = this.fieldOf(param);
+    return !!field && this.parametersArray.controls.find(other => this.fieldOf(other) === field) !== param;
+  }
+
+  private fieldOf(param: AbstractControl) {
+    return this.actionsObject[this.actionForm().value.id]?.fields?.find(f => f.settings.includes(Number(param.value?.id ?? NaN)));
+  }
+
   ngOnInit(): void {
+    this.picked = this.actionForm().value.id;
+    this.settings = this.parametersArray.value;
     this.listenToActions()
     this.updateParameters()
     // v0.53: what the boxes offer follows the variable picked (and a changed variable greys what no longer applies)
-    this.parametersArray.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.updateParameters());
+    this.parametersArray.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      const before = this.settings;
+      this.settings = this.parametersArray.value;
+      followChoice(this.parametersArray, this.actionsObject[String(this.picked)], before, this.signalr.createGameForm?.value, this.fb);
+      this.updateParameters();
+    });
   }
 
   convertToFormGroup(control: AbstractControl): FormGroup {
@@ -164,27 +211,38 @@ export class ActionComponent implements OnInit {
       const parameterId = this.parametersArray.at(i).value.id;
       const offered = onlyApplying(getAvailableParameters(definitions, usedParameters), picked, parameterId);
       next.push(keepSameList(before[i], this.asksWhoWon || this.asksVote ? offered.filter(p => !this.hasItsOwnPlace(p.id) && (!idle.includes(p.id) || p.id === parameterId)) : offered));
-      const own = definitions?.find(p => p.id === parameterId);
+      const own = entryOf(definitions, parameterId);
       notUsed.push(own && parameterId != null ? notUsedWith(own, picked) : null);
-      if (parameterId != null) usedParameters.add(parameterId);
+      if (parameterId != null) usedParameters.add(own?.id as ActionParameterEnum ?? parameterId);
     }
     this.parameters = next;
     this.notUsed = notUsed;
   }
 
   removeParameter(index: number) {
-    this.parametersArray.removeAt(index);
+    const field = this.fieldOf(this.parametersArray.at(index));
+    if (field) removeField(this.parametersArray, field);
+    else this.parametersArray.removeAt(index);
     this.updateParameters();
   }
 
+  /** v0.63: with its needed options, empty; what fits from the step before stays (needed-options.ts). */
   onActionChange() {
-    clearFormArray(this.parametersArray);
+    const id = this.actionForm().get('id');
+    if (id?.value === MORE_FEATURES) {
+      id.setValue(this.picked ?? null);
+      return this.features.showList(this.host);
+    }
+    this.settings = settingsFor(this.actionsObject[id?.value], this.actionsObject[String(this.picked)], this.parametersArray.value,
+      meaningsIn(this.signalr.createGameForm?.value));
+    this.picked = id?.value;
+    putSettings(this.parametersArray, this.settings, this.fb);
     this.updateParameters();
   }
 
   listenToActions() {
     this.actionService.actions$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(actions => {
-      this.actions = actions;
+      this.actions = actions.filter(action => action.offered);
       this.actionsObject = ListToObject(actions, 'id');
       this.updateParameters()
     });

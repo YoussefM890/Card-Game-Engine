@@ -1,5 +1,6 @@
 import {holdsGame, hasPersonBlock, withoutBrief, wordsForPerson} from '../../create-game/ai-chat/ai-context';
 import {plainQuestions, questionsIn, questionsText} from '../../create-game/ai-chat/ai-questions';
+import {REASONS} from '../../shared/components/answer-thumbs/kept-answer';
 
 /** v0.62: an answer of the AI as its reader in the owner's list sees it: what the person was shown, in words. */
 export interface ReadAnswer {
@@ -35,6 +36,18 @@ const NAMES: Record<string, string> = {claude: 'Claude', gemini: 'Gemini'};
 export function aiName(provider: string, model: string | null): string {
   const name = NAMES[provider] ?? provider;
   return model ? `${name}, ${model}` : name;
+}
+
+/** "Not helpful: Wrong, Couldn't find it": what somebody said of an answer, without their note. */
+export function thumbText(thumb: { up: boolean, reasons: string[] }): string {
+  if (thumb.up) return 'Helpful';
+  const why = thumb.reasons.map(id => REASONS.find(r => r.id === id)?.name ?? id).join(', ');
+  return why ? `Not helpful: ${why}` : 'Not helpful';
+}
+
+/** "2 helpful, 1 not helpful"; '' when nobody said so of any answer. */
+export function thumbsText({up, down}: { up: number, down: number }): string {
+  return [up ? `${up} helpful` : '', down ? `${down} not helpful` : ''].filter(Boolean).join(', ');
 }
 
 export interface Tokens {

@@ -8,13 +8,15 @@ import {NameUsesService} from '../../shared/services/name-uses.service';
 import {GoToNameDirective} from '../../shared/directives/go-to-name.directive';
 import {NamedThing} from '../../shared/services/game-variants.service';
 import {MissingNameService} from '../../shared/services/missing-name.service';
+import {BuilderFeaturesService} from '../../create-game/features/builder-features.service';
 
 /** The value of the list's last row, "+ New table…" (never a table's name: names can't hold this character). */
 const NEW_TABLE = '\u0001new-table';
 
 /**
  * "For each row of <table>" (v0.45) on a rule, a step, a player action, a permission line or a test: written once,
- * run once per row of the table. Shows nothing while the game has no table (and the part names none).
+ * run once per row of the table. Shows nothing while the game has no table or "Repeating in rules" is off (and the part
+ * names none).
  * Give it the part's form (`group`: it keeps the part's "each" control) or the name itself (`value`).
  */
 @Component({
@@ -36,7 +38,7 @@ const NEW_TABLE = '\u0001new-table';
           }
         </p>
       }
-    } @else if (names.length || current || bare()) {
+    } @else if (names.length && features.isOn('repeat') || current || bare()) {
       <label [class.on]="!!current" [class.quiet]="quiet() && !current" class="each-row" [appGoToName]="tableThing"
              matTooltip="Repeat this for every row of a table. Written once, it works as if you had written it once per row (once per seat), each time with that row's hand, spot and so on.">
         <mat-icon>table_rows</mat-icon>
@@ -168,6 +170,7 @@ export class EachRowComponent {
   private signalr = inject(SignalRService);
   private uses = inject(NameUsesService);
   private missingNames = inject(MissingNameService);
+  readonly features = inject(BuilderFeaturesService);
   readonly newTable = NEW_TABLE;
 
   /**

@@ -1,4 +1,4 @@
-<div [formGroup]="triggerForm()" class="trigger step-body">
+<div [attr.data-guide]="guidePart" [formGroup]="triggerForm()" class="trigger step-body">
   <div class="sentence"><app-clamped-sentence [text]="sentence || 'Choose when…'"></app-clamped-sentence></div>
   @if (startHint; as hint) {
     <p class="start-hint">{{ hint }}</p>
@@ -9,25 +9,32 @@
   }
   @if (givenWords.length) {
     <!-- v0.51: what this trigger gives the rule's formulas (moved, changed, v0.53: me), as the engine says it -->
-    <p class="gives-line">In this rule:
+    <p class="gives-line" data-place="rules.words">In this rule:
       @for (given of givenWords; track given.word; let last = $last) {
         <code class="given-word">{{ given.word }}</code> = {{ given.note }}{{ last ? '' : '; ' }}
       }
     </p>
   }
   <div class="controls">
-  <mat-form-field appearance="outline" class="compact-field trigger-select">
-    <mat-select appSelectSearch (openedChange)="rememberTrigger($event)" (selectionChange)="onTriggerChange()" formControlName="id"
+  <mat-form-field [attr.data-guide-own]="guidePart === 'buttons' ? '' : null" appearance="outline" class="compact-field trigger-select">
+    <mat-select appSelectSearch (selectionChange)="onTriggerChange()" formControlName="id"
                 placeholder="Select trigger...">
       @for (trigger of triggers; track trigger.id) {
-        <mat-option [value]="trigger.id">{{ trigger.display }}</mat-option>
+        <mat-option [attr.data-guide]="guideOf(trigger)" [attr.data-guide-own]="guideOf(trigger) === 'buttons' ? '' : null" [value]="trigger.id">{{ trigger.display }}</mat-option>
       }
       @for (timer of timers; track timer.value) {
-        <mat-option [value]="timer.value">{{ timer.display }}</mat-option>
+        <mat-option [value]="timer.value" data-guide="timers/in-the-rules" data-guide-own>{{ timer.display }}</mat-option>
       }
       <!-- v0.49: a player action made from here (the same small form as for a name typed in a formula) -->
-      <mat-option [value]="newButton" class="new-row">+ New player action…</mat-option>
-      <mat-option [value]="newTimer" class="new-row">+ New timer…</mat-option>
+      @if (handedOut.has('rules.new-action')) {
+        <mat-option [value]="newButton" class="new-row" data-place="rules.new-action">+ New player action…</mat-option>
+      }
+      @if (features.isOn('timers') && handedOut.has('rules.new-timer')) {
+        <mat-option [value]="newTimer" class="new-row" data-place="rules.new-timer">+ New timer…</mat-option>
+      }
+      @if (features.leftOut('triggers').length) {
+        <mat-option [value]="moreFeatures" class="new-row" data-guide="features.more-in-features">+ More in Features…</mat-option>
+      }
     </mat-select>
   </mat-form-field>
   <div class="parameters" formArrayName="parameters">
@@ -55,6 +62,6 @@
       </div>
     }
   </div>
-    <button (click)="addParameter()" class="add-param-btn" type="button">+ Option</button>
+    @if (optionsLeft) { <button (click)="addParameter()" class="add-param-btn" type="button">+ Option</button> }
   </div>
 </div>

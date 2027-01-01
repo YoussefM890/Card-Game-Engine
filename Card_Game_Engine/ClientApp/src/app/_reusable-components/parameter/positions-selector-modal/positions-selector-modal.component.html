@@ -1,5 +1,6 @@
 <app-grid
   (cellClick)="onCellClicked($event)"
+  [chosenCells]="chosen"
   [cols]="width"
   [deckCell]="deckCell"
   [displayCellIndex]="true"
@@ -10,3 +11,6 @@
   [rows]="height"
   [unusedCells]="unusedCells"
 ></app-grid>
+@if (!data.single) {
+  <button (click)="done()" class="done" data-place="rules.board-done" type="button">Done</button>
+}

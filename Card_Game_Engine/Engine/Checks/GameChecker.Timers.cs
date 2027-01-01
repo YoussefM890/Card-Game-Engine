@@ -101,9 +101,6 @@ public static partial class GameChecker
             Say(CheckSeverityEnum.Tip, $"{(starting.Count == 0 ? "it only shows the time: " : "")}nothing happens at its end. For something to happen, add a rule that runs when {timer.Name} ends.");
         foreach (var (step, _, path) in steps.Where(s => s.Step.Id == (int)ActionEnum.ChangeTimer && Uses(s, P.Timer)))
         {
-            var adds = Given(step, P.TimerChange) == ChangeTimerAction.Add;
-            if (adds && Given(step, P.Seconds) == null)
-                checks.Add(new(CheckSeverityEnum.Error, $"{path}: Change Timer adds time to {timer.Name}, but not how many seconds."));
             if (!timer.Each && Given(step, P.Player) != null)
                 checks.Add(new(CheckSeverityEnum.Warning, $"{path}: {timer.Name} is one timer for the whole game, so \"Of player\" changes nothing. Leave it out, or make it a timer each player has."));
         }

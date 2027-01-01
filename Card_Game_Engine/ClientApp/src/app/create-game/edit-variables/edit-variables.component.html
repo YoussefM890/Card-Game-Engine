@@ -22,13 +22,13 @@
       <div [class.is-option]="isOption(variable)" [class.shut]="opened !== variable" [class.filtered-out]="!matches(variable)"
            class="variable-card" [formGroupName]="i" [attr.data-focus]="'variable:' + variable.value.id">
         <!-- One line per variable; the one picked opens into its full editor -->
-        <button (click)="opened = opened === variable ? null : variable" [attr.aria-expanded]="opened === variable"
+        <button (click)="opened = opened === variable ? null : variable" [attr.data-place]="'variables.row:' + (variable.value.name || 'Unnamed')" [attr.aria-expanded]="opened === variable"
                 [class.invalid]="variable.invalid" class="variable-summary" type="button">
           <mat-icon>{{ opened === variable ? 'expand_more' : 'chevron_right' }}</mat-icon>
           <!-- v0.49: the colour its name has in formulas (whose it is: the game's, or a player's or team's) -->
           <span [attr.title]="variable.value.scope == scopes.Game ? 'The game\'s variable (this colour in formulas)' : variable.value.scope == scopes.Team ? 'A team\'s variable (this colour in formulas)' : 'A player\'s variable (this colour in formulas)'"
                 [class]="variable.value.scope == scopes.Game ? 'owner-dot owner-game' : 'owner-dot owner-player'" aria-hidden="true"></span>
-          <span class="vs-name">{{ variable.value.name || 'Unnamed' }}</span>
+          <span appWholeText class="vs-name">{{ variable.value.name || 'Unnamed' }}</span>
           <span class="vs-facts">{{ summary(variable) }}</span>
           <!-- v0.50: open, the tag sits beside Name (with "It's right"): shown once, not twice -->
           @if (opened !== variable) {
@@ -42,23 +42,23 @@
         <div class="variable-detail">
         <!-- Header: name and delete -->
         <div class="variable-head">
-          <mat-form-field [subscriptSizing]="variable.get('name')?.hasError('taken') ? 'dynamic' : 'fixed'" appearance="fill" class="name">
+          <mat-form-field [subscriptSizing]="variable.get('name')?.hasError('taken') ? 'dynamic' : 'fixed'" appearance="fill" class="name" data-place="variables.name">
             <mat-label>Name</mat-label>
-            <input appNameForm formControlName="name" matInput>
+            <input appWholeText appNameForm formControlName="name" matInput>
             <mat-error>{{ variable.get('name')?.getError('taken') ?? 'Give the variable a name before you apply.' }}</mat-error>
           </mat-form-field>
           <app-made-for-you [approve]="true" kind="variable" [item]="variable.value"></app-made-for-you>
-          <button (click)="duplicateVariable(i)" class="duplicate-btn" mat-icon-button
+          <button (click)="duplicateVariable(i)" class="duplicate-btn" data-place="variables.duplicate" mat-icon-button
                   [matTooltip]="'Duplicate ' + variable.value.name" [attr.aria-label]="'Duplicate ' + variable.value.name">
             <mat-icon>content_copy</mat-icon>
           </button>
-          <button (click)="removeVariable(i)" class="delete-btn" color="warn" mat-icon-button
+          <button (click)="removeVariable(i)" class="delete-btn" color="warn" data-place="variables.delete" mat-icon-button
                   [matTooltip]="'Delete ' + variable.value.name" [attr.aria-label]="'Delete ' + variable.value.name">
             <mat-icon>delete</mat-icon>
           </button>
         </div>
         <!-- v0.50: what players see instead of the name (optional; own line on a phone) -->
-        <div class="field-row shown-as">
+        <div class="field-row shown-as" data-place="variables.shown-as">
           <mat-form-field appearance="fill">
             <mat-label>Shown as</mat-label>
             <input formControlName="shownAs" matInput [placeholder]="shownPlaceholder(variable)">
@@ -69,7 +69,7 @@
 
         <!-- What it is -->
         <div class="field-row">
-          <mat-form-field appearance="fill">
+          <mat-form-field appearance="fill" data-place="variables.type">
             <mat-label>Type</mat-label>
             <mat-select (selectionChange)="onTypeChange(variable)" formControlName="type">
               @for (option of typeOptions; track option.value) {
@@ -79,7 +79,7 @@
           </mat-form-field>
           <!-- Cards and Cell variables always belong to the game -->
           @if (!isPickType(variable)) {
-            <mat-form-field appearance="fill">
+            <mat-form-field appearance="fill" data-place="variables.belongs-to">
               <mat-label>Belongs to</mat-label>
               <mat-select (selectionChange)="onScopeChange(variable)" formControlName="scope">
                 @for (option of scopeOptions; track option.value) {
@@ -102,7 +102,7 @@
           <!-- Each editor has its own field, so the label always sits correctly -->
           @switch (variable.value.type) {
             @case (types.Number) {
-              <mat-form-field appearance="fill">
+              <mat-form-field appearance="fill" data-place="variables.start">
                 <mat-label>Starting value</mat-label>
                 <input formControlName="initialValue" matInput type="number">
                 @if (!isOption(variable)) { <app-formula-switch (switched)="switchStart(variable)" matSuffix [writeTip]="'Write a formula instead, e.g. ' + startExample(variable)"/> }
@@ -171,7 +171,7 @@
 
         <!-- v0.41: options asked when the game starts, and what players may choose for a number -->
         @if (canAskAtStart(variable)) {
-          <mat-checkbox class="ask-start" formControlName="askAtStart">Ask when the game starts</mat-checkbox>
+          <mat-checkbox class="ask-start" data-place="variables.ask" formControlName="askAtStart">Ask when the game starts</mat-checkbox>
         }
         @if (showsLimits(variable)) {
           <div class="field-row limits">
@@ -193,7 +193,7 @@
             <p class="limits-problem" role="alert">{{ problem }}</p>
           }
         } @else if (variable.value.type === types.Number && variable.value.scope !== scopes.Team) {
-          <button (click)="openLimits(variable)" class="limits-open" mat-button type="button">
+          <button (click)="openLimits(variable)" class="limits-open" data-place="variables.limits" mat-button type="button">
             Limit what players can choose
           </button>
         }
@@ -208,7 +208,7 @@
                 <div cdkDrag class="choice" [formGroupName]="o">
                   <mat-icon cdkDragHandle class="drag-handle" matTooltip="Drag to reorder">drag_indicator</mat-icon>
                   <span class="choice-index">{{ o + 1 }}</span>
-                  <input class="choice-name" formControlName="name" [attr.aria-label]="'Choice ' + (o + 1)">
+                  <input appWholeText class="choice-name" formControlName="name" [attr.aria-label]="'Choice ' + (o + 1)">
                   <app-made-for-you [approve]="true" kind="choice" [item]="option.value" [of]="variable.value.name"></app-made-for-you>
                   <app-used-in kind="choice" [thingId]="option.value.id" [of]="cameAs(variable)"></app-used-in>
                   <input class="choice-counts" formControlName="counts" placeholder="counts as" spellcheck="false"
@@ -233,7 +233,7 @@
         }
 
         <!-- Who can see it -->
-        <div class="field-row" formGroupName="visibility">
+        <div class="field-row" data-place="variables.seen-by" formGroupName="visibility">
           <mat-form-field appearance="fill">
             <mat-label>Who can see it</mat-label>
             <mat-select (selectionChange)="onAudiencesChange(variable, $event.value)" formControlName="audiences"
@@ -276,7 +276,7 @@
 </div>
 
 <div class="actions">
-  <button (click)="addVariable()" color="primary" mat-raised-button>
+  <button (click)="addVariable()" color="primary" data-place="variables.add" mat-raised-button>
     <mat-icon>add</mat-icon>
     Add Variable
   </button>

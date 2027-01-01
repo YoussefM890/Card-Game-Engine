@@ -61,6 +61,9 @@ public abstract class GameWalker
     protected bool IsOfTheList(Expressions.NameAt name) =>
         Takes != null && name.Kind == Expressions.NameKindEnum.Word && name.About == null && Appearance.PickedValue.AppWord(Takes, name.Name) != null;
 
+    /// <summary>v0.63: the list of players being read takes teams too (<see cref="ParameterDefinition.TakesTeams"/>).</summary>
+    protected bool TeamsToo { get; private set; }
+
     /// <summary>The names the formula being read may use as they are: a function's inputs and names.</summary>
     protected IReadOnlyList<string> Locals { get; private set; } = Array.Empty<string>();
 
@@ -518,7 +521,7 @@ public abstract class GameWalker
             // "Set Variable: value"; a step with one setting of its own name reads once ("Condition")
             var where = string.Equals(definition.Display, parameter.Display, StringComparison.OrdinalIgnoreCase)
                 ? $"{rule}: {definition.Display}"
-                : $"{rule}: {definition.Display}: {parameter.Display.ToLowerInvariant()}";
+                : $"{rule}: {definition.Display}: {definition.NameOf(parameter).ToLowerInvariant()}";
             var pointer = $"{at}/parameters/{IndexIn(element["parameters"], setting)}";
 
             // The value of a variable follows its type: a Cards or Cell variable's is a cells setting (Set Variable,
@@ -540,7 +543,11 @@ public abstract class GameWalker
             else if (parameter.OptionSource == OptionSources.Timers)
                 Visit(setting, pointer, "value", where, Timer);
             else if (parameter.OptionSource is OptionSources.Players or OptionSources.PlayersOrMe)
+            {
+                TeamsToo = parameter.TakesTeams;
                 Visit(setting, pointer, "value", where, Players);
+                TeamsToo = false;
+            }
             else if (parameter.OptionSource == OptionSources.Teams)
                 Visit(setting, pointer, "value", where, Teams);
             else if (parameter.Type == ParameterTypeEnum.Filter)

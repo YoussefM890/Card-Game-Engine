@@ -11,3 +11,11 @@
 <app-owner-message/>
 <router-outlet></router-outlet>
 <app-card-zoom></app-card-zoom>
+@defer (on idle) { <app-guide-menu/> }
+@if (guide.wanted()) {
+  @defer (on immediate) { <app-guide-panel/> }
+}
+<!-- (he is fetched together with the builder, not after it) -->
+@defer (when signalRService.practice() || samsRoom.here()) {
+  @if (samsRoom.here()) { <app-tutorial/> }
+}

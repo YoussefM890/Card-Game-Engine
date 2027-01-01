@@ -62,9 +62,11 @@
 }
 
 .entry-header {
+  container-type: inline-size;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 0 8px;
   margin-bottom: 8px;
 
   .drag-handle {
@@ -84,6 +86,18 @@
     min-width: 0;
     font-weight: 600;
     font-size: 14px;
+  }
+
+  // v0.63: a narrow line (a phone): its sentence has the whole width, under its number and buttons
+  @container (max-width: 480px) {
+    .index {
+      margin-right: auto;
+    }
+
+    .sentence {
+      order: 1;
+      flex-basis: 100%;
+    }
   }
 }
 

@@ -1,15 +1,17 @@
-<div aria-label="Look and sound" class="tabs" role="tablist">
-  @for (one of tabs; track one.id) {
-    <button (click)="tab.set(one.id)" [attr.aria-selected]="tab() === one.id" [class.on]="tab() === one.id" role="tab" type="button">
-      <mat-icon aria-hidden="true">{{ one.icon }}</mat-icon>
-      @if (one.short) {
-        <span class="wide-only">{{ one.name }}</span><span class="narrow-only">{{ one.short }}</span>
-      } @else {
-        {{ one.name }}
-      }
-    </button>
-  }
-</div>
+@if (more()) {
+  <div aria-label="Look and sound" class="tabs" data-focus="effects" role="tablist">
+    @for (one of tabs; track one.id) {
+      <button (click)="open(one.id)" [attr.aria-selected]="tab() === one.id" [class.on]="tab() === one.id" role="tab" type="button">
+        <mat-icon aria-hidden="true">{{ one.icon }}</mat-icon>
+        @if (one.short) {
+          <span class="wide-only">{{ one.name }}</span><span class="narrow-only">{{ one.short }}</span>
+        } @else {
+          {{ one.name }}
+        }
+      </button>
+    }
+  </div>
+}
 
 @switch (tab()) {
   @case ('table') {
@@ -32,7 +34,7 @@
                 } @else {
                   <span class="own-swatch empty"><mat-icon>image</mat-icon></span>
                 }
-                <span class="own-name">{{ $count === 1 ? 'Your picture' : one.name ?? one.id }}</span>
+                <span appWholeText class="own-name">{{ $count === 1 ? 'Your picture' : one.name ?? one.id }}</span>
               </button>
             } @empty {
               <button (click)="usePicture()" [disabled]="maker.busy()" class="own-option" type="button">
@@ -61,27 +63,31 @@
             </div>
           }
         </app-appearance-picker>
-        <h3 class="big-card">Big card</h3>
-        <mat-checkbox (change)="setLook({cardZoom: $event.checked})" [checked]="look.cardZoom !== false">
-          Show a card big when the mouse rests on it
-        </mat-checkbox>
-        <p class="hint">On a phone: when a finger holds it. Good for cards with words or values to read. Switch it off where it only hides the board: pieces on squares, a game of speed.</p>
+        <details [open]="look.cardZoom === false" class="page-more">
+          <summary>More</summary>
+          <mat-checkbox (change)="setLook({cardZoom: $event.checked})" [checked]="look.cardZoom !== false">
+            Show a card big when the mouse rests on it
+          </mat-checkbox>
+          <p class="hint">On a phone: when a finger holds it. Good for cards with words or values to read. Switch it off where it only hides the board: pieces on squares, a game of speed.</p>
+        </details>
       </section>
 
-      <section class="preview">
+      <section class="preview" data-place="look.preview">
         <h3>Preview</h3>
-        <div [appTableLook]="preview" [tableFiles]="maker.files" class="preview-table">
-          <span class="chip">Round 3</span>
-          <div [class]="'preview-card back-' + preview.cardBack"></div>
-          <div class="preview-card face">
-            <span [class.big-index]="preview.cardFace === 'big-index'" [class.four-colour]="preview.cardFace === 'four-colour'"
-                  class="drawn-face suit-diamonds">
-              <span class="idx">Q@if (preview.cardFace !== 'big-index') {<br>♦}</span>
-              <span class="pip">♦</span>
-            </span>
+        <app-theme-sample [game]="form().get('name')?.value ?? ''" [theme]="preview.theme.id">
+          <div [appTableLook]="preview" [tableFiles]="maker.files" class="preview-table">
+            <span class="chip">Round 3</span>
+            <div [class]="'preview-card back-' + preview.cardBack"></div>
+            <div class="preview-card face">
+              <span [class.big-index]="preview.cardFace === 'big-index'" [class.four-colour]="preview.cardFace === 'four-colour'"
+                    class="drawn-face suit-diamonds">
+                <span class="idx">Q@if (preview.cardFace !== 'big-index') {<br>♦}</span>
+                <span class="pip">♦</span>
+              </span>
+            </div>
+            <span class="words">Discard pile</span>
           </div>
-          <span class="words">Discard pile</span>
-        </div>
+        </app-theme-sample>
         <p class="hint">Theme: {{ preview.theme.name }}. Everyone at the table sees this, except a player who picked a look for themselves.</p>
         @if (tablePicture) {
           <p class="hint">On a phone held upright the sides of a wide picture are cut off, so keep what matters in the middle.</p>
@@ -102,7 +108,7 @@
               <mat-icon>play_arrow</mat-icon>
             </button>
             <div class="about">
-              <input #title (change)="rename(file.id, title)" [value]="file.name" aria-label="The sound's name" class="title" maxlength="60">
+              <input appWholeText #title (change)="rename(file.id, title)" [value]="file.name" aria-label="The sound's name" class="title" maxlength="60">
               <small>{{ aboutSound(file.seconds, file.used) }}@if (!maker.url(file)) {. Its file isn't in this browser: add it again}</small>
               @if (maker.url(file)) {
                 <button (click)="timed.set(timed() === file.id ? null : file.id)" [attr.aria-expanded]="timed() === file.id" class="link small" type="button">
@@ -151,7 +157,7 @@
   }
 
   @case ('music') {
-    <section class="block">
+    <section class="block" data-guide="look-and-sound/music">
       <h3>Music at the table</h3>
       <div class="music-choices" role="radiogroup" aria-label="Music at the table">
         <button (click)="pickMusic('own')" [attr.aria-checked]="musicChoice === 'own'" [class.on]="musicChoice === 'own'" [disabled]="maker.busy()" role="radio" type="button">
@@ -175,7 +181,7 @@
               <mat-icon>{{ playing() ? 'stop' : 'play_arrow' }}</mat-icon>
             </button>
             <div class="about">
-              <input #title (change)="rename(tune.id, title)" [value]="tune.name" aria-label="The tune's name" class="title" maxlength="60">
+              <input appWholeText #title (change)="rename(tune.id, title)" [value]="tune.name" aria-label="The tune's name" class="title" maxlength="60">
               <small>{{ aboutTune(tune) }}@if (!maker.url(tune)) {. Its file isn't in this browser: add it again}</small>
             </div>
             <label class="slider">

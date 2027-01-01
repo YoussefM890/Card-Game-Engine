@@ -11,6 +11,7 @@ import {ActionComponent} from '../action/action.component';
 import {RuleComponent} from './rule.component';
 import {EachRowComponent} from '../each-row/each-row.component';
 import {RuleDragDropService} from './rule-drag-drop.service';
+import {BuilderFeaturesService} from '../../create-game/features/builder-features.service';
 import {FormulaInkDirective} from '../../shared/directives/formula-ink.directive';
 import {copyItemFormGroup, createItemFormGroup} from '../../create-game/import-rules/game-json';
 import {itemKind, renameRowUses, RuleItemKind, rowNameOfPart, settleOtherwise} from './namespace/rule-items';
@@ -65,6 +66,7 @@ export class RuleItemsComponent implements OnInit, OnDestroy {
   private destroyRef = inject(DestroyRef);
   private signalr = inject(SignalRService);
   private actionService = inject(ActionService);
+  readonly features = inject(BuilderFeaturesService);
   readonly rowTableMark = rowTableMark;
   readonly rowNameMark = rowNameMark;
 

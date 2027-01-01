@@ -18,7 +18,7 @@ export const ANIMATION_LINES: AnimationLine[] = [
   {id: 'card.deal', name: 'Cards are dealt', sound: 'card.deal', choices: ['none', 'fast', 'at_once']},
   {id: 'card.swap', name: 'Two cards swap', sound: 'card.swap', choices: ['none', 'fast']},
   {id: 'card.shuffle', name: 'Cards are shuffled', sound: 'card.shuffle', choices: ['none', 'fast']},
-  {id: 'card.turn', name: 'A card turns over', sound: 'card.turn', choices: ['none', 'fast']},
+  {id: 'card.turn', name: 'Change Visibility: a card turns over', sound: 'card.turn', choices: ['none', 'fast']},
   {id: 'card.sort', name: 'Cards are put in order', sound: 'card.sort', choices: ['none', 'fast']},
   {id: 'card.value', name: 'A number on a card changes', sound: 'card.value', choices: ['none', 'fast', 'no_waiting']},
 ];

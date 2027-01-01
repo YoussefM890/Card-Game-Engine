@@ -24,6 +24,7 @@ internal static class RunningChecks
         StartSetsStartingValue(game, variables, rules, checks);
         OnChangeWaitsForStartingValue(game, variables, rules, checks);
         VariableTriggerComparisons(variables, rules, checks);
+        CardCountComparisons(rules, checks);
         EitherOrWithoutOtherwise(game, variables, rules, checks);
         PlayerValues(game, variables, rules, checks);
     }
@@ -117,17 +118,19 @@ internal static class RunningChecks
     /// </summary>
     private static void VariableTriggerComparisons(List<VariableDefinition> variables, List<Rule> rules, List<GameCheck> checks)
     {
-        var compares = new[] { TriggerParameterEnum.EqualTo, TriggerParameterEnum.NotEqualTo, TriggerParameterEnum.LessThan, TriggerParameterEnum.GreaterThan };
         foreach (var (rule, path) in Walk(rules, ""))
         foreach (var trigger in (rule.Triggers ?? new()).Where(t => t.Id == (int)TriggerEnum.Variable))
         {
             var parameters = trigger.Parameters ?? new();
-            if (!int.TryParse(parameters.FirstOrDefault(p => p.Id == (int)TriggerParameterEnum.Variable)?.Value, out var id)
-                || variables.FirstOrDefault(v => v.Id == id) is not { } def)
+            var watched = parameters.FirstOrDefault(p => p.Id == (int)TriggerParameterEnum.Variable)?.Value;
+            if (string.IsNullOrWhiteSpace(watched))
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"{RuleName(rule, path)}: the Variable trigger has no variable, so it never fires. Pick the one it watches."));
+            if (!int.TryParse(watched, out var id) || variables.FirstOrDefault(v => v.Id == id) is not { } def)
                 continue;
             var whenever = parameters.FirstOrDefault(p => p.Id == (int)TriggerParameterEnum.TriggerBehavior)?.Value?.Trim() ==
                            ((int)TriggerBehaviourOptionEnum.WheneverItChanges).ToString();
-            var compared = parameters.Any(p => compares.Contains((TriggerParameterEnum)p.Id) && !string.IsNullOrWhiteSpace(p.Value));
+            var compared = Compared(parameters);
             if (whenever && compared)
                 checks.Add(new(CheckSeverityEnum.Warning,
                     $"{RuleName(rule, path)}: {def.Name} is watched \"whenever it changes\", so its comparison is not used. " +
@@ -138,6 +141,24 @@ internal static class RunningChecks
                     "Add one (Equal To, Less Than...), or choose Whenever It Changes."));
         }
     }
+
+    /// <summary>v0.63: Deck Card Count compares the count with something, else it never fires (its missing cells are said first).</summary>
+    private static void CardCountComparisons(List<Rule> rules, List<GameCheck> checks)
+    {
+        foreach (var (rule, path) in Walk(rules, ""))
+        foreach (var trigger in (rule.Triggers ?? new()).Where(t => t.Id == (int)TriggerEnum.DeckCardCount))
+        {
+            var parameters = trigger.Parameters ?? new();
+            if (!Compared(parameters) && parameters.Any(p => p.Id == (int)TriggerParameterEnum.Positions && !string.IsNullOrWhiteSpace(p.Value)))
+                checks.Add(new(CheckSeverityEnum.Error,
+                    $"{RuleName(rule, path)}: Deck Card Count has no comparison, so it never fires. Add one (Equal To, Less Than...)."));
+        }
+    }
+
+    /// <summary>Whether a trigger compares with something (an empty comparison is not filled in yet).</summary>
+    private static bool Compared(List<Parameter> parameters) => parameters.Any(p =>
+        (TriggerParameterEnum)p.Id is TriggerParameterEnum.EqualTo or TriggerParameterEnum.NotEqualTo or TriggerParameterEnum.LessThan or TriggerParameterEnum.GreaterThan
+        && !string.IsNullOrWhiteSpace(p.Value));
 
     /// <summary>
     /// v0.52: inner rules are checked when they are reached, so two in a row that both check a variable the first

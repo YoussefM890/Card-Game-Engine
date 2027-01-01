@@ -118,7 +118,7 @@ public static partial class CodeNames
         var groups = element.Required.Where(g => g.Length > 0).ToList();
         var inGroups = groups.SelectMany(g => g).ToHashSet();
         return groups.Select(g => element.Parameters.First(p => p.Id == g[0]))
-            .Concat(element.Parameters.Where(p => !inGroups.Contains(p.Id))).ToList();
+            .Concat(element.Fields.Where(p => !inGroups.Contains(p.Id))).ToList();
     }
 
     /// <summary>
@@ -131,7 +131,7 @@ public static partial class CodeNames
 
     /// <summary>The setting of an action or trigger with this name in code; null when none.</summary>
     public static ParameterDefinition? Parameter(ElementDefinition element, string name) =>
-        element.Parameters.FirstOrDefault(p => Spellings(p).Contains(name));
+        element.Fields.FirstOrDefault(p => Spellings(p).Contains(name));
 
     /// <summary>The choice of a setting with this name in code; null when none.</summary>
     public static OptionDefinition? Option(ParameterDefinition parameter, string name) =>

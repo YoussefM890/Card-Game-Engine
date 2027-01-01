@@ -157,11 +157,11 @@ public class CodeReaderTests
     public void Several_cells_need_no_brackets()
     {
         Assert.Equal(Value(Step("    shuffle([P1_Deck, P2_Deck])"), 5), Value(Step("    shuffle(P1_Deck, P2_Deck)"), 5));
-        var turned = Step("    turn_cards(P1_Deck, P2_Deck, P1_Battle, visibility=visible)");
-        Assert.True(JsonNode.DeepEquals(Step("    turn_cards([P1_Deck, P2_Deck, P1_Battle], visibility=visible)")["parameters"], turned["parameters"]));
+        var turned = Step("    change_visibility(P1_Deck, P2_Deck, P1_Battle, visible_to=everyone)");
+        Assert.True(JsonNode.DeepEquals(Step("    change_visibility([P1_Deck, P2_Deck, P1_Battle], visible_to=everyone)")["parameters"], turned["parameters"]));
         // what comes after the cells is still the next setting
-        Assert.True(JsonNode.DeepEquals(Step("    turn_cards(at_positions=P1_Deck, which=this.Rank == 3)")["parameters"],
-            Step("    turn_cards(P1_Deck, this.Rank == 3)")["parameters"]));
+        Assert.True(JsonNode.DeepEquals(Step("    change_visibility(at_positions=P1_Deck, which=this.Rank == 3)")["parameters"],
+            Step("    change_visibility(P1_Deck, this.Rank == 3)")["parameters"]));
     }
 
     [Fact]

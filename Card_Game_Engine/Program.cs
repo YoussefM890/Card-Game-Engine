@@ -55,6 +55,7 @@ builder.Services.AddSingleton(services => new MadeGames(services.GetRequiredServ
 builder.Services.AddHostedService(services => services.GetRequiredService<MadeGames>());
 builder.Services.AddSingleton<AppSwitches>();
 builder.Services.AddSingleton(services => new SavedChats(services.GetRequiredService<StatsStore>(), services.GetRequiredService<AppSwitches>()));
+builder.Services.AddSingleton(services => new AnswerThumbs(services.GetRequiredService<StatsStore>(), services.GetRequiredService<AppSwitches>(), services.GetRequiredService<SavedChats>()));
 builder.Services.AddSingleton(services => new SentNotes(services.GetRequiredService<StatsStore>(), services.GetRequiredService<AppSwitches>()));
 builder.Services.AddHostedService(services => services.GetRequiredService<AppCounts>());
 builder.Services.AddSingleton<WaitingZip>();        // a file of the whole Library, before the owner says yes

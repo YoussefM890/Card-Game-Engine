@@ -58,6 +58,7 @@ import {PickingView} from "./namespace/classes/picking";
 import {ActionStartEnum} from "../create-game/namespace/classes/manual-trigger";
 import {TablePanelDirective, TablePanelsComponent} from "./table-panels/table-panels.component";
 import {HowToPlayComponent} from "./how-to-play/how-to-play.component";
+import {HandedOutService} from '../shared/places/handed-out.service';
 import {TablePanelsService} from "../shared/services/table-panels.service";
 import {VariableScopeEnum, VariableValue} from "../create-game/namespace/classes/variable";
 import {AskFieldComponent} from "./ask-field/ask-field.component";
@@ -188,6 +189,8 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   private installer = inject(InstallService);
   /** v0.40: full screen and where the panels sit (the player's own choice). */
   readonly panels = inject(TablePanelsService);
+  /** (In the tutorial's room only some of the table is there.) */
+  readonly handedOut = inject(HandedOutService);
   /** v0.60: the game's timers. */
   readonly clocks = inject(TableClocksService);
 
@@ -302,7 +305,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
   look: ResolvedAppearance;
 
   /** Recent moves, newest first, for the side panel. */
-  feed: { id: number, text: string }[] = [];
+  feed: { id: number, text: string, plain: string, seat: number | null }[] = [];
   private feedId = 0;
 
   @ViewChild('tableEl') tableEl: ElementRef<HTMLElement>;
@@ -476,6 +479,7 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     this.motionPlayer.finish();
     this.sound.table(false);
     this.resizeObserver?.disconnect();
+    this.dockChanges.disconnect();
     this.bannerObserver?.disconnect();
     this.panels.gameOn.set(false);
     this.panels.letGoOfScreen();
@@ -533,11 +537,11 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     return this.game?.userAssignments?.find(a => a.userId === this.signalrService.connectionId)?.playerId ?? null;
   }
 
-  /** Seats the host can take in one click: theirs, free ones and bot seats (not another person's). */
+  /** Seats the host can take in one click: theirs, free ones and those of bots or of a guest the app plays (not another person's). */
   get playAsSeats(): { id: number, role: string, bot: boolean }[] {
     const me = this.signalrService.connectionId;
     const takenByOthers = new Set((this.game?.userAssignments ?? [])
-      .filter(a => a.userId !== me && a.playerId !== null).map(a => a.playerId));
+      .filter(a => a.userId !== me && a.playerId !== null && !a.byApp).map(a => a.playerId));
     const bots = new Set(this.game?.botPlayerIds ?? []);
     return (this.game?.players ?? []).filter(p => !takenByOthers.has(p.id))
       .map(p => ({id: p.id, role: p.role, bot: bots.has(p.id)}));
@@ -724,6 +728,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
    * settings say (board-size.ts; without them every square is card-shaped, 3 wide by 4 high, as before v0.39).
    */
   positionGrid() {
+    const table = this.tableEl?.nativeElement;
+    const dock = table?.querySelector<HTMLElement>('.dock');
+    const dockAtSide = this.fitDock();
     // Cards are in the air: a board that moves now would leave them flying to where their places were. The same for a
     // card in the hand: another square would slide under the finger (putDown lets the board go)
     if (this.boardHeld || this.dragged) {
@@ -731,7 +738,6 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       return;
     }
     this.sizeWaits = false;
-    const table = this.tableEl?.nativeElement;
     if (!table || !this.cols || !this.rows) {
       this.gridStyles = generateGridDimensionsFromHeight(this.cols, this.rows, 0.8, 1.25, 0.8, 0);
       return;
@@ -743,9 +749,10 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const close = standsClose(gapsOf(this.game?.board).height);
     const gapUnder = rowsWithNamesUnder(this.grid, this.rows, this.cols, names, close, this.showPlates);
     // A button row that wraps (many buttons) takes more height. Buttons standing at the side take none.
-    const dock = table.querySelector('.dock') as HTMLElement | null;
-    if (dock) this.resizeObserver?.observe(dock);
-    const dockAtSide = !!dock && getComputedStyle(dock).flexDirection === 'column';
+    if (dock) {
+      this.resizeObserver?.observe(dock);
+      this.dockChanges.observe(dock, {childList: true, subtree: true, characterData: true});
+    }
     const extraDock = dockAtSide ? 0 : Math.max(0, (dock?.offsetHeight ?? 0) - 42);
     // The board-wrap's padding keeps room for the banner and a one-line button row (or, on a phone held on its side,
     // for the banner and buttons at the sides), and for what this board draws outside itself (v0.42: a name over the
@@ -817,6 +824,28 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
       if (!this.boardHeld) this.settle();
     }, {injector: this.injector});
   }
+
+  /**
+   * On a phone on its side the buttons are a column at the right, under the corner buttons. v0.63: more of them than it holds are
+   * "crowded": two stand side by side where their names are short, and the column scrolls. True: the buttons stand at the side.
+   */
+  private fitDock(): boolean {
+    const table = this.tableEl?.nativeElement, dock = table?.querySelector<HTMLElement>('.dock');
+    if (!dock) return false;
+    const scrolled = dock.classList.contains('crowded') ? dock.scrollTop : 0;
+    dock.classList.remove('crowded'); // (measured as one column, which grows up from the table's bottom)
+    if (getComputedStyle(dock).flexDirection !== 'column') return false;
+    const corner = table!.closest('app-table-panels')?.querySelector('.corner')?.getBoundingClientRect();
+    const top = corner ? Math.ceil(corner.bottom - table!.getBoundingClientRect().top) + 5 : 0; // (5: a finger hits them from there)
+    if (dock.offsetTop >= top) return true;
+    dock.style.setProperty('--dock-top', `${top}px`);
+    dock.classList.add('crowded');
+    dock.scrollTop = this.drafting ? 0 : scrolled; // (Confirm and Cancel stand first)
+    return true;
+  }
+
+  /** v0.63: a button came or went, or has another name: their column is fitted before it is drawn. */
+  private readonly dockChanges = this.zone.runOutsideAngular(() => new MutationObserver(() => this.fitDock()));
 
   get boardEl(): HTMLElement | null {
     return this.tableEl?.nativeElement.querySelector('.board-wrap app-grid') ?? null;
@@ -1363,7 +1392,9 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
     const allowed = this.visibilityOptions.filter(option =>
       target.visibilities === null || target.visibilities.includes(Number(option.value)));
     const real = allowed.filter(option => this.hasTeams || option.value !== play_game.VisibilityEnum.Team);
-    return real.length ? real : allowed;
+    // (in the tutorial a card lies as its cell has it, until Sam brings the other ways)
+    const asTheCell = this.handedOut.has('table.place-as') ? null : real.find(option => option.value === play_game.VisibilityEnum.Cell);
+    return asTheCell ? [asTheCell] : real.length ? real : allowed;
   }
 
   /**
@@ -1858,22 +1889,27 @@ export class PlayGameComponent implements OnInit, OnDestroy, AfterViewInit {
 
   /** Adds the moves to the table log ("Draw pile → Alice's hand · 2 cards"). */
   private logMotions(motions: CardMotion[]) {
-    const lines: string[] = [];
+    const lines: { text: string, plain: string }[] = [];
     // Consecutive identical moves (a deal) collapse into one line.
     for (const motion of motions) {
       if (motion.kind === CardMotionKind.Pause || motion.kind === CardMotionKind.Effect) continue;
-      const text = motion.kind === CardMotionKind.Shuffle
+      const words = (card: (motion: CardMotion) => string | undefined) => motion.kind === CardMotionKind.Shuffle
         ? `Shuffled ${this.cellName(motion.from)}`
         : motion.kind === CardMotionKind.Flip
-        ? `Turned over ${motion.card ? motion.card.name : 'a card'} in ${this.cellName(motion.from)}`
+        ? `Turned over ${card(motion) ?? 'a card'} in ${this.cellName(motion.from)}`
         : motion.kind === CardMotionKind.Peek
         ? `Somebody looked at a card in ${this.cellName(motion.from)}`
         : `${this.cellName(motion.from)} → ${this.cellName(motion.to!)}` +
-        (motion.count > 1 ? ` · ${motion.count} cards` : motion.card ? ` · ${motion.card.name}` : '');
-      if (lines[lines.length - 1] !== text) lines.push(text);
+        (motion.count > 1 ? ` · ${motion.count} cards` : card(motion) ? ` · ${card(motion)}` : '');
+      const line = {text: words(m => m.card?.name), plain: words(() => undefined)};
+      if (lines[lines.length - 1]?.text !== line.text) lines.push(line);
     }
-    if (lines.length > 6) lines.splice(3, lines.length - 5, `… ${lines.length - 5} more moves`);
-    const entries = lines.map(text => ({id: ++this.feedId, text}));
+    if (lines.length > 6) {
+      const more = `… ${lines.length - 5} more moves`;
+      lines.splice(3, lines.length - 5, {text: more, plain: more});
+    }
+    const seat = this.mySeat;
+    const entries = lines.map(line => ({id: ++this.feedId, ...line, seat}));
     this.feed = [...entries.reverse(), ...this.feed].slice(0, 30);
   }
 

@@ -263,7 +263,7 @@ public class ActionFunctions
 
     /// <summary>
     /// Sets who sees a card lying (or landing) in a cell: one of the visibility choices, or the listed players
-    /// and teams, which win over the choice. Shared by Move Cards and Turn Cards.
+    /// and teams, which win over the choice. Shared by Move Cards and Change Visibility.
     /// </summary>
     public void SetVisibility(Card card, VisibilityOptionEnum option, GridItem cell, int? currentPlayerId,
         List<int>? visibleTo, List<int>? visibleToTeams)
@@ -328,6 +328,7 @@ public class ActionFunctions
             var shuffledCards = _room.Chance.Shuffled(gridItem.Cards);
             gridItem.Cards.Clear();
             gridItem.Cards.AddRange(shuffledCards);
+            _room.KnownCards.Shuffled(position);
             gridItem.Spots?.Forget(); // v0.61: a shuffled pile lies anew
             if (shuffledCards.Count > 1)
                 _room.PendingMotions.Add(new RecordedMotion

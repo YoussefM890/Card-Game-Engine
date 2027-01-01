@@ -9,22 +9,22 @@
   @if (!timers.length) {
     <div class="empty">
       <mat-icon>timer</mat-icon>
-      <p>This game has no timer yet. Start from one of these, then change it.</p>
+      <p>This game has no timer yet. <span data-place="timers.examples">Start from one of these, then change it.</span></p>
     </div>
   }
 
   @for (timer of timers; track timer; let i = $index) {
     <section [attr.aria-label]="timer.name || 'New timer'" [attr.data-focus]="'timer:' + i" class="timer-card">
       <div class="head">
-        <input [(ngModel)]="timer.name" [ngModelOptions]="{standalone: true}" appNameForm aria-label="Name of the timer" class="name" placeholder="Turn_Clock"
-               spellcheck="false">
+        <input appWholeText [(ngModel)]="timer.name" [ngModelOptions]="{standalone: true}" appNameForm aria-label="Name of the timer" class="name" data-place="timers.name"
+               placeholder="Turn_Clock" spellcheck="false">
         <app-used-in [name]="timer.name" [thingId]="timer.id" kind="timer"></app-used-in>
         <span class="spacer"></span>
-        <button (click)="duplicate(timer)" aria-label="Duplicate the timer" class="round" matTooltip="Duplicate" type="button"><mat-icon>content_copy</mat-icon></button>
-        <button (click)="move(timer, -1)" [disabled]="i === 0" aria-label="Move up" class="round" matTooltip="Move up" type="button"><mat-icon>arrow_upward</mat-icon></button>
-        <button (click)="move(timer, 1)" [disabled]="i === timers.length - 1" aria-label="Move down" class="round" matTooltip="Move down" type="button">
+        <button (click)="duplicate(timer)" aria-label="Duplicate the timer" class="round" data-place="timers.tools" matTooltip="Duplicate" type="button"><mat-icon>content_copy</mat-icon></button>
+        <button (click)="move(timer, -1)" [disabled]="i === 0" aria-label="Move up" class="round" data-place="timers.tools" matTooltip="Move up" type="button"><mat-icon>arrow_upward</mat-icon></button>
+        <button (click)="move(timer, 1)" [disabled]="i === timers.length - 1" aria-label="Move down" class="round" data-place="timers.tools" matTooltip="Move down" type="button">
           <mat-icon>arrow_downward</mat-icon></button>
-        <button (click)="remove(timer)" aria-label="Remove the timer" class="round" matTooltip="Remove the timer" type="button"><mat-icon>delete</mat-icon></button>
+        <button (click)="remove(timer)" aria-label="Remove the timer" class="round" data-place="timers.remove" matTooltip="Remove the timer" type="button"><mat-icon>delete</mat-icon></button>
       </div>
       @if (nameProblem(timer); as problem) {
         <p class="problem">{{ problem }}</p>
@@ -43,7 +43,7 @@
         </div>
 
         <div class="settings">
-          <div class="line">
+          <div class="line" data-place="timers.time">
             <label [for]="'time-' + timer.id" class="label">How long</label>
             <div class="grow">
               <span class="seconds">
@@ -56,7 +56,7 @@
               }
               <p class="hint">{{ timeSays(timer) }}</p>
               @if (hostHasAWord(timer)) {
-                <mat-checkbox (change)="timer.hostSets = $event.checked ? null : false" [checked]="timer.hostSets !== false"
+                <mat-checkbox (change)="timer.hostSets = $event.checked ? null : false" [checked]="timer.hostSets !== false" data-place="timers.host"
                               [matTooltip]="bySteps(timer) ? 'Among the game\'s options, before it starts' : 'Among the game\'s options, before it starts: another time, or no limit'">
                   {{ bySteps(timer) ? 'The host can choose to play without a limit' : 'The host can choose another time' }}
                 </mat-checkbox>
@@ -64,7 +64,7 @@
             </div>
           </div>
 
-          <div class="line">
+          <div class="line" data-place="timers.whose">
             <span class="label">Whose</span>
             <div aria-label="Whose" class="chips" role="group">
               <button (click)="setEach(timer, false)" [attr.aria-pressed]="!timer.each" class="chip" type="button">One for the game</button>
@@ -73,12 +73,12 @@
             </div>
           </div>
 
-          <div class="line">
+          <div class="line" data-place="timers.where">
             <span class="label">Where</span>
             <div class="grow">
               <div aria-label="Where" class="chips" role="group">
                 @for (place of placesFor(timer); track place.id) {
-                  <button (click)="setPlace(timer, place.id)" [attr.aria-pressed]="placeOf(timer) === place.id" [disabled]="isShort(timer) && place.id !== 'hidden'" class="chip" type="button">{{ place.name }}</button>
+                  <button (click)="setPlace(timer, place.id)" [attr.aria-pressed]="placeOf(timer) === place.id" [attr.data-is]="place.id" [disabled]="isShort(timer) && place.id !== 'hidden'" class="chip" type="button">{{ place.name }}</button>
                 }
                 @if (placeOf(timer) === 'cell') {
                   <button (click)="pickCell(timer)" [class.missing]="timer.cell == null" class="chip pick" type="button"><mat-icon>grid_on</mat-icon>{{ cellSays(timer) }}</button>
@@ -89,7 +89,7 @@
           </div>
 
           @if (placeOf(timer) !== 'hidden') {
-            <div class="line">
+            <div class="line" data-place="timers.look">
               <span class="label">Looks like</span>
               <button (click)="choosing = choosing === timer ? null : timer" [attr.aria-expanded]="choosing === timer" class="chip pick" type="button">
                 {{ lookName(timer) }}<mat-icon>{{ choosing === timer ? 'expand_less' : 'expand_more' }}</mat-icon>
@@ -106,13 +106,13 @@
               </div>
             }
             @if (has(timer, 'shape')) {
-              <app-figure-pick (pick)="timer.shape = $event" [current]="settingsOf(timer).shape" name="Icon"></app-figure-pick>
+              <app-figure-pick (pick)="timer.shape = $event" [current]="settingsOf(timer).shape" data-place="timers.figure" name="Icon"></app-figure-pick>
             }
             @if (has(timer, 'icon')) {
-              <app-figure-pick (pick)="timer.icon = $event" [current]="settingsOf(timer).icon" name="Icon"></app-figure-pick>
+              <app-figure-pick (pick)="timer.icon = $event" [current]="settingsOf(timer).icon" data-place="timers.figure" name="Icon"></app-figure-pick>
             }
             @if (!isColorless(timer)) {
-              <div class="line">
+              <div class="line" data-place="timers.colors">
                 <span class="label">Colors</span>
                 <div class="chips">
                   <button (click)="timer.colors = null" [attr.aria-pressed]="!timer.colors" class="chip" type="button">Usual</button>
@@ -131,7 +131,7 @@
                 </div>
               </div>
             }
-            <div class="line">
+            <div class="line" data-place="timers.size">
               <label [for]="'size-' + timer.id" class="label">Size</label>
               <div class="grow">
                 <span class="seconds">
@@ -146,7 +146,7 @@
           }
 
           @if (!isShort(timer)) {
-            <div class="line">
+            <div class="line" data-place="timers.last">
               <label [for]="'last-' + timer.id" class="label">Its last</label>
               <div class="grow">
                 <span class="seconds">
@@ -169,7 +169,7 @@
             </div>
           }
 
-          <div class="line">
+          <div class="line" data-place="timers.shown-as">
             <label [for]="'shown-' + timer.id" class="label">Shown as</label>
             <span class="field"><input [(ngModel)]="timer.shownAs" [id]="'shown-' + timer.id" [ngModelOptions]="{standalone: true}" maxlength="40"
                                        placeholder="What players read, if not its name"></span>
@@ -177,7 +177,7 @@
 
           @let rules = endsIn(timer);
           @let moments = momentsOf(timer);
-          <p [class.none]="!rules" class="end">
+          <p [class.none]="!rules" class="end" data-place="timers.end">
             <mat-icon>{{ rules ? 'bolt' : 'info' }}</mat-icon>
             <span>
               @if (rules) {
@@ -203,12 +203,12 @@
   }
 
   <div class="add-row">
-    <button (click)="add()" class="pill strong" type="button"><mat-icon>add</mat-icon> New timer</button>
+    <button (click)="add()" class="pill strong" data-place="timers.add" type="button"><mat-icon>add</mat-icon> New timer</button>
     @for (example of examples; track example.name) {
-      <button (click)="add(example.timer)" [matTooltip]="example.about" class="pill" type="button"><mat-icon>add</mat-icon> {{ example.name }}</button>
+      <button (click)="add(example.timer)" [matTooltip]="example.about" class="pill" data-place="timers.examples" type="button"><mat-icon>add</mat-icon> {{ example.name }}</button>
     }
   </div>
-  <p class="hint foot">
+  <p class="hint foot" data-place="timers.formulas">
     Formulas read a timer by its name: <code>game.Turn_Clock.left</code> is the seconds left, <code>game.Turn_Clock.running</code> whether it runs; one that each
     player has is read from the player, <code>me.Time_Bank.left</code>. Its time stands still while cards move and while the game is paused.
   </p>

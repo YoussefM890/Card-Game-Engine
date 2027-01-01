@@ -13,11 +13,11 @@
             {{ source.name }}
           </button>
         }
-        <button (click)="add(null)" class="chip" type="button">
+        <button (click)="add(null)" class="chip" data-place="deck.look-settings" type="button">
           <mat-icon>functions</mat-icon>
           A formula
         </button>
-        <button (click)="addState()" class="chip" type="button">
+        <button (click)="addState()" class="chip" data-place="deck.look-settings" type="button">
           <mat-icon>ac_unit</mat-icon>
           Frozen, asleep, sideways…
         </button>
@@ -25,7 +25,7 @@
     }
   </div>
 } @else {
-  <div aria-label="Values on the card" class="tabs" role="tablist">
+  <div aria-label="Values on the card" class="tabs" data-place="deck.look-settings" role="tablist">
     @for (show of list(); track show.id) {
       <button (click)="select(show.id)" [attr.aria-selected]="show === selected()" [class.on]="show === selected()" class="tab" role="tab"
               type="button">
@@ -66,7 +66,7 @@
     <div class="maker">
       <!-- ---- the card ---- -->
       <div class="card-side">
-        <div #stage [appTableLook]="under()" [class.on-table]="under()" [tableFiles]="tableFiles()" class="stage" data-values-over>
+        <div #stage data-place="deck.on-card" [appTableLook]="under()" [class.on-table]="under()" [tableFiles]="tableFiles()" class="stage" data-values-over>
           <app-card [card]="view()" [lively]="true" [shows]="ready()" class="big"></app-card>
           @for (handle of handles(); track handle.id) {
             <button (keydown)="nudge($event, handle)" (lostpointercapture)="drop()" (pointerdown)="hold($event, handle, stage)"
@@ -84,7 +84,7 @@
           </div>
         }
         @if (!isWord()) {
-          <div class="tries">
+          <div class="tries" data-place="deck.look-settings">
             <span class="label">Try it</span>
             @for (step of tries; track step.name) {
               <button (click)="try(v => v.number! + step.by)" class="try" type="button">{{ step.name }}</button>
@@ -113,7 +113,7 @@
           </p>
         }
 
-        <div class="look-line">
+        <div class="look-line" data-place="deck.change-look">
           <div class="look-text">
             <strong>{{ nameOf(show) === how.name ? how.name : nameOf(show) + ': ' + how.name }}</strong>
             <span>{{ about(how) }}</span>
@@ -129,7 +129,7 @@
         </div>
 
         @if (parts().length > 1) {
-          <div [attr.aria-label]="'Settings of ' + nameOf(show)" class="part-tabs" role="tablist">
+          <div [attr.aria-label]="'Settings of ' + nameOf(show)" class="part-tabs" data-place="deck.look-settings" role="tablist">
             @for (tab of parts(); track tab.id) {
               <button (click)="part.set(tab.id)" [attr.aria-selected]="tab.id === shownPart()" [class.on]="tab.id === shownPart()" class="part-tab" role="tab"
                       type="button">{{ tab.name }}</button>
@@ -137,7 +137,7 @@
           </div>
         }
 
-        <section [attr.aria-label]="partName()" class="part" role="tabpanel">
+        <section [attr.aria-label]="partName()" class="part" data-place="deck.look-settings" role="tabpanel">
           @switch (shownPart()) {
             @case ('shows') {
               @if (how.state) {
@@ -154,7 +154,7 @@
                 }
                 <mat-form-field appearance="fill" subscriptSizing="dynamic">
                   <mat-label>Name</mat-label>
-                  <input #called (change)="write('name', called.value)" [value]="show.name ?? ''" matInput [placeholder]="how.name">
+                  <input appWholeText #called (change)="write('name', called.value)" [value]="show.name ?? ''" matInput [placeholder]="how.name">
                 </mat-form-field>
                 <ng-container [ngTemplateOutlet]="onCards"></ng-container>
               } @else {
@@ -185,7 +185,7 @@
               @if (!source()) {
                 <mat-form-field appearance="fill" subscriptSizing="dynamic">
                   <mat-label>Name</mat-label>
-                  <input #name (change)="write('name', name.value)" [value]="show.name ?? ''" matInput placeholder="Strength">
+                  <input appWholeText #name (change)="write('name', name.value)" [value]="show.name ?? ''" matInput placeholder="Strength">
                   <mat-hint>What players read when they point at the card</mat-hint>
                 </mat-form-field>
               }

@@ -190,8 +190,11 @@ export function roundTable(cells: BoardSquare[], columns: number, rows: number, 
   const above = sides.top.length ? 1 : 0, below = sides.bottom.length ? 1 : 0;
   const beside = Math.max(1, sides.left.length, sides.right.length);
   const seats: SeatPlace[] = [];
+  const along = (side: 'top' | 'bottom') => placesAlong(sides[side].map(hand => hand.x), across);
+  // Two alone, face to face: in the middle of the table, wherever on the board their hands lie
+  const alone = hands.length === 2 && sides.top.length === 1 && sides.bottom.length === 1 && along('top')[0] === along('bottom')[0];
   for (const [side, row] of [['top', 0], ['bottom', 2 * (above + beside)]] as const) {
-    const at = placesAlong(sides[side].map(hand => hand.x), across);
+    const at = alone ? [across - 1] : along(side);
     sides[side].forEach((hand, i) => seats.push({id: hand.id, side, column: at[i], row}));
   }
   for (const [side, column] of [['left', 0], ['right', 2 * across - 2]] as const) {

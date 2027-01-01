@@ -285,6 +285,12 @@
   .composer-tools { margin-top: var(--space-1); }
 }
 
+// v0.63: the phone's keyboard is up and something is said about an answer (answer-thumbs): until it is sent or left, it has the
+// room of the box for the next message
+@media (max-height: 500px) and (pointer: coarse) {
+  .ai-chat-content:has(app-answer-thumbs.open:focus-within) + .composer { display: none !important; }
+}
+
 // On its side the choices stand beside the input instead of under it: one row more for the messages (v0.46)
 @media (max-height: 500px) and (min-width: 700px) {
   .composer { display: flex !important; flex-wrap: wrap; align-items: flex-end; column-gap: var(--space-2); }

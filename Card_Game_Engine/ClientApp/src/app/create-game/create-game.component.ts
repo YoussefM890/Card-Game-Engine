@@ -1,3 +1,4 @@
+import {GuideButtonComponent} from "../guide/guide-button.component";
 import {VariantsBarComponent} from "./variants-bar/variants-bar.component";
 import {GameVariantsService} from "../shared/services/game-variants.service";
 import {BoardPageComponent} from "./board-page/board-page.component";
@@ -54,7 +55,7 @@ import {UserInfo} from "../shared/models/classes/user-info";
 import {SignalRService} from "../shared/services/signalr.service";
 import {NavComponent} from "../_reusable-components/nav/nav.component";
 import {Game} from "./namespace/classes/game";
-import {EditPlayersComponent} from "./edit-players/edit-players.component";
+import {EditPlayersComponent, EditPlayersData} from "./edit-players/edit-players.component";
 import {perspectiveOptions} from "./namespace/constants/perspective-options";
 import {Player} from "./namespace/classes/player";
 import {PerspectiveOption} from "./namespace/classes/perspective-option";
@@ -62,9 +63,7 @@ import {playersColors} from "../shared/models/enums/color.enum";
 import {VisibilityEnum} from "./namespace/enums/visibility.enum";
 import {TestGameComponent, TestGameData} from "./test-game/test-game.component";
 import {GameTest} from "./namespace/classes/game-test";
-import {EditModulesComponent, EditModulesData, EditModulesResult} from "./edit-modules/edit-modules.component";
-import {CatalogService} from "../shared/services/catalog.service";
-import {combineLatest, debounceTime, distinctUntilChanged, map, take} from "rxjs";
+import {combineLatest, debounceTime, distinctUntilChanged, map} from "rxjs";
 import {Team} from "./namespace/classes/team";
 import {CheckSeverityEnum, GameCheckService} from "../shared/services/game-check.service";
 import {GameCards} from "./namespace/classes/decks";
@@ -97,11 +96,19 @@ import {MissingNameService} from "../shared/services/missing-name.service";
 import {EditTimersComponent, EditTimersData, EditTimersResult} from "./edit-timers/edit-timers.component";
 import {BuilderNames} from "./missing-name/builder-names";
 import {dropApprovedTags} from "./namespace/classes/name-creators";
+import {HandedOutService} from "../shared/places/handed-out.service";
+import {BuilderFeaturesService, FeatureVisit} from "./features/builder-features.service";
+import {FeatureKey, featureOf, featureOfPage} from "./features/features";
+import {FeaturesPageComponent} from "./features/features-page.component";
+import {FeatureNoteComponent} from "./features/feature-note.component";
+import {GoalsPageComponent} from "./what-counts/goals-page.component";
+import {WholeTextDirective} from "../shared/directives/whole-text.directive";
+import {NgTemplateOutlet} from "@angular/common";
 
 /** The builder's pages, in menu order. */
 export type BuilderSection =
-  'board' | 'deck' | 'players' | 'variables' | 'tables' | 'functions' | 'permissions' | 'rules' | 'buttons' | 'timers' | 'features' | 'look' |
-  'about' | 'test' | 'checks' | 'map' | 'import';
+  'board' | 'deck' | 'players' | 'variables' | 'tables' | 'functions' | 'permissions' | 'rules' | 'buttons' | 'timers' |
+  'about' | 'look' | 'goals' | 'test' | 'checks' | 'map' | 'import' | 'features';
 
 interface SectionLink {
   id: BuilderSection;
@@ -113,7 +120,7 @@ interface SectionLink {
 @Component({
   selector: 'app-create-game',
   imports: [
-    GamesNoteComponent,
+    WholeTextDirective, NgTemplateOutlet, GuideButtonComponent, GamesNoteComponent,
     BoardPageComponent,
     VariantsBarComponent,
     MatIconButton,
@@ -130,6 +137,9 @@ interface SectionLink {
     AboutPageComponent,
     RulesBoardComponent,
     MissingNameComponent,
+    FeaturesPageComponent,
+    FeatureNoteComponent,
+    GoalsPageComponent,
   ],
   templateUrl: './create-game.component.html',
   styleUrls: ['./create-game.component.scss', './create-game-pages.component.scss', './create-game-narrow.component.scss']
@@ -138,7 +148,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Ends the subscriptions below when this goes away (they'd otherwise keep running for the app's lifetime). */
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
-  private signalrService = inject(SignalRService);
+  protected signalrService = inject(SignalRService);
   private dialog = inject(MatDialog);
   library = inject(LibraryService);
   owner = inject(OwnerService);
@@ -147,7 +157,9 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   private route = inject(ActivatedRoute);
   dragDropService = inject(RuleDragDropService);
   private cdr = inject(ChangeDetectorRef);
-  private catalogService = inject(CatalogService);
+  /** v0.63: what the menu and the pages leave out until it is switched on or used. */
+  readonly features = inject(BuilderFeaturesService);
+  protected readonly handedOut = inject(HandedOutService);
   private checker = inject(GameCheckService);
   private snackBar = inject(MatSnackBar);
   readonly variants = inject(GameVariantsService);
@@ -172,7 +184,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     showPage: section => this.showPage(section as BuilderSection),
     flash: key => this.flash(key),
     changed: () => this.namesChanged(),
-    title: section => [...this.sectionGroups.flatMap(g => g.links), ...this.bottomLinks].find(l => l.id === section)?.label ?? section,
+    title: section => this.menuLinks.find(l => l.id === section)?.label ?? featureOfPage(section)?.name ?? section,
   });
 
   gameForm: FormGroup;
@@ -186,12 +198,6 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   players: Player[] = [];
   playerIds: number[] = [];
   teams: Team[] = [];
-  /** Variables feature on: shows the Variables button. */
-  variablesEnabled = false;
-
-  /** Move Permissions feature on: shows the Permissions button. */
-  permissionsEnabled = false;
-
   /** The page shown in the main area. */
   section: BuilderSection = 'rules';
   /** Data handed to the dialog component shown as the current page (rebuilt after Apply / Discard). */
@@ -212,7 +218,6 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     permissions: EditPermissionsComponent,
     buttons: AddEditManualTriggerComponent,
     timers: EditTimersComponent,
-    features: EditModulesComponent,
     test: TestGameComponent,
     checks: GameChecksDialogComponent,
     map: GameMapComponent,
@@ -246,7 +251,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** The pages with an Apply and Discard bar (the ones that keep edits until Apply). */
-  readonly applyPages: BuilderSection[] = ['players', 'variables', 'tables', 'functions', 'permissions', 'buttons', 'timers', 'features'];
+  readonly applyPages: BuilderSection[] = ['players', 'variables', 'tables', 'functions', 'permissions', 'buttons', 'timers'];
   /** The current page has edits that were not applied. */
   sectionDirty = false;
   /** v0.49: the current page has a name another thing of the game has: Apply waits until it is changed. */
@@ -302,6 +307,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!page || !this.isPage(page)) return;
     const at = params.get('at');
     const show = () => {
+      this.features.openPage(page); // v0.63: asked for by name, so it joins the menu
       if (page !== this.section) this.openSection(page);
       this.focusOn(at);
     };
@@ -310,7 +316,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private isPage(page: string): page is BuilderSection {
-    return [...this.sectionGroups.flatMap(g => g.links), ...this.bottomLinks].some(l => l.id === page) || page === 'import' || page === 'checks';
+    return this.menuLinks.some(l => l.id === page) || !!featureOfPage(page);
   }
 
   /** Opens what holds the place on its page, then scrolls to the deepest element that shows it and lights it up. */
@@ -411,10 +417,10 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** v0.49: opens a page as a step in the history (Back comes here), as a jump to a place does. */
-  private showPage(section: BuilderSection) {
+  private showPage(section: BuilderSection, from: string | null = null) {
     this.afterUnapplied('go there', () => {
       this.markingHere = true;
-      this.setAddress(this.section, null, true).finally(() => {
+      this.setAddress(this.section, from, true).finally(() => {
         this.markingHere = false;
         this.setAddress(section, null, false);
       });
@@ -447,7 +453,10 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** Opens a builder page; dialog-based pages get their data now. */
-  openSection(section: BuilderSection) {
+  openSection(asked: BuilderSection) {
+    // v0.63: the page may belong to something the game now on screen doesn't have (another game was opened)
+    const section = this.features.hasPage(asked) ? asked : this.firstPage;
+    this.features.arrive(section);
     this.section = section;
     this.sectionDirty = false;
     this.sectionBlocked = false;
@@ -510,7 +519,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   onAiClosed(result: unknown) {
     if (result === 'loaded') {
       this.fillDisplay(this.gameForm);
-      this.buildSectionData(this.section);
+      this.openSection(this.section);
       this.refreshChecks();
     }
     // v0.54: the board the AI suggests, opened on the Board page to be changed before the game is built. Where the
@@ -576,13 +585,15 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     this.sectionBlocked = false;
     switch (section) {
       case 'players':
-        this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
-          this.sectionData = {
-            players: this.playersArray.value,
-            teams: this.gameForm.get('teams').value ?? [],
-            teamsEnabled: enabled.has('teams'),
-          };
-        });
+        this.sectionData = {
+          players: this.playersArray.value,
+          teams: this.gameForm.get('teams').value ?? [],
+          teamsEnabled: this.features.isOn('teams'),
+          settings: {
+            allowUndo: !!this.gameForm.get('allowUndo').value,
+            playersChooseSeats: !!this.gameForm.get('playersChooseSeats')?.value,
+          },
+        } as EditPlayersData;
         break;
       case 'deck': {
         const draft = this.gameForm.value;
@@ -598,21 +609,20 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         };
         break;
       }
-      case 'variables':
-        this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
-          const draft = this.gameForm.value;
-          const all: VariableDefinition[] = draft.variables ?? [];
-          this.sectionData = {
-            // Card variables are edited on the Deck page; their ids stay taken.
-            variables: all.filter(v => v.scope !== VariableScopeEnum.Card),
-            takenIds: all.filter(v => v.scope === VariableScopeEnum.Card).map(v => v.id),
-            players: draft.players ?? [],
-            // Only creator-made teams: a player on their own is picked under "Specific players" instead.
-            teams: (draft.teams ?? []).map((t: Team) => ({value: t.id, display: t.name})),
-            teamsEnabled: enabled.has('teams'),
-          } as EditVariablesData;
-        });
+      case 'variables': {
+        const draft = this.gameForm.value;
+        const all: VariableDefinition[] = draft.variables ?? [];
+        this.sectionData = {
+          // Card variables are edited on the Deck page; their ids stay taken.
+          variables: all.filter(v => v.scope !== VariableScopeEnum.Card),
+          takenIds: all.filter(v => v.scope === VariableScopeEnum.Card).map(v => v.id),
+          players: draft.players ?? [],
+          // Only creator-made teams: a player on their own is picked under "Specific players" instead.
+          teams: (draft.teams ?? []).map((t: Team) => ({value: t.id, display: t.name})),
+          teamsEnabled: this.features.isOn('teams'),
+        } as EditVariablesData;
         break;
+      }
       case 'tables': {
         const draft = this.gameForm.value;
         this.sectionData = {
@@ -635,23 +645,23 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         } as EditFunctionsData;
         break;
       }
-      case 'permissions':
-        this.catalogService.enabledModules$.pipe(take(1)).subscribe(enabled => {
-          const draft = this.gameForm.value;
-          const grid = (draft.grid ?? {}) as Record<number, GridItem>;
-          this.sectionData = {
-            permissions: draft.permissions ?? emptyPermissions(),
-            players: draft.players ?? [],
-            teams: (draft.teams ?? []).map((t: Team) => ({value: t.id, display: t.name})),
-            teamsEnabled: enabled.has('teams'),
-            width: draft.width,
-            height: draft.height,
-            labels: this.cellLabels,
-            unusedCells: Object.keys(grid).filter(key => grid[key]?.unused).map(Number),
-            merges: this.cellMerges,
-          } as EditPermissionsData;
-        });
+      case 'permissions': {
+        const draft = this.gameForm.value;
+        const grid = (draft.grid ?? {}) as Record<number, GridItem>;
+        this.sectionData = {
+          permissions: draft.permissions ?? emptyPermissions(),
+          players: draft.players ?? [],
+          teams: (draft.teams ?? []).map((t: Team) => ({value: t.id, display: t.name})),
+          teamsEnabled: this.features.isOn('teams'),
+          width: draft.width,
+          height: draft.height,
+          labels: this.cellLabels,
+          unusedCells: Object.keys(grid).filter(key => grid[key]?.unused).map(Number),
+          merges: this.cellMerges,
+          tables: draft.tables ?? [],
+        } as EditPermissionsData;
         break;
+      }
       case 'buttons':
         this.sectionData = {
           manualTriggers: this.manualTriggersArray.value,
@@ -665,26 +675,6 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         this.sectionData = {timers: draft.timers ?? [], rules: draft.rules ?? [], labels: this.cellLabels} as EditTimersData;
         break;
       }
-      case 'features':
-        combineLatest([this.catalogService.catalog$, this.catalogService.usedModules$]).pipe(take(1))
-          .subscribe(([catalog, used]) => {
-            this.sectionData = {
-              modules: catalog.modules,
-              chosen: this.gameForm.get('modules').value ?? [],
-              used: [...used],
-              allowUndo: !!this.gameForm.get('allowUndo').value,
-              settings: {
-                playersChooseSeats: !!this.gameForm.get('playersChooseSeats')?.value,
-                botGoal: this.gameForm.get('botGoal')?.value ?? '',
-              },
-              game: () => {
-                const game = this.variants.shown(this.gameForm) as Game;
-                game.grid = filterDictBySize<number, GridItem>(game.grid, game.width * game.height);
-                return game;
-              },
-            } as EditModulesData;
-          });
-        break;
       case 'checks':
         this.sectionData = null;
         this.refreshChecks().then(() => {
@@ -791,6 +781,8 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'players':
         this.gameForm.get('teams').setValue(result.teams);
         recreateFormArray(this.playersArray, result.players);
+        this.gameForm.get('allowUndo').setValue(result.settings.allowUndo);
+        this.gameForm.get('playersChooseSeats')?.setValue(result.settings.playersChooseSeats);
         break;
       case 'variables': {
         const r = result as EditVariablesResult;
@@ -821,12 +813,6 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
       }
       case 'timers':
         setTimers(this.gameForm, this.fb, (result as EditTimersResult).timers);
-        break;
-      case 'features':
-        this.gameForm.get('modules').setValue((result as EditModulesResult).modules);
-        this.gameForm.get('allowUndo').setValue((result as EditModulesResult).allowUndo);
-        this.gameForm.get('playersChooseSeats')?.setValue((result as EditModulesResult).settings.playersChooseSeats);
-        this.gameForm.get('botGoal')?.setValue((result as EditModulesResult).settings.botGoal);
         break;
     }
   }
@@ -877,59 +863,84 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     return (this.checks ?? []).some(c => c.severity === 0);
   }
 
-  /** The menu, in two groups, with a short count on each item. */
-  /** Tests written on the Test page (shown beside its link). */
-  get testsCount(): string | undefined {
-    const count = (this.gameForm.get('tests')?.value ?? []).length;
-    return count ? String(count) : undefined;
+  // ---- The menu and the features (v0.63): the basics are always there, the page of a feature while that one is on
+
+  /** The menu's upper part, in two groups, with a short count on each item. */
+  get sectionGroups(): { title: string, links: SectionLink[] }[] {
+    // (in the tutorial only the pages that were handed out)
+    return this.everyGroup.map(group => ({...group, links: group.links.filter(this.isThere)})).filter(group => group.links.length);
   }
 
-  get sectionGroups(): { title: string, links: SectionLink[] }[] {
+  private readonly isThere = (link: SectionLink) => this.handedOut.has('menu:' + link.id);
+
+  private get everyGroup(): { title: string, links: SectionLink[] }[] {
     const draft = this.gameForm.value;
     // Card variables are on the Deck page
     const variables = (draft.variables ?? []).filter((v: VariableDefinition) => v.scope !== VariableScopeEnum.Card).length;
-    const modules = draft.modules?.length ?? 0;
-    const make: SectionLink[] = [];
-    if (this.variablesEnabled) make.push({id: 'variables', label: 'Variables', icon: 'data_object', count: String(variables)});
-    // Tables read like variables (formulas name their columns), so they come with them
-    const tables = (draft.tables ?? []).length;
-    if (this.variablesEnabled || tables) make.push({id: 'tables', label: 'Tables', icon: 'table_chart', count: String(tables)});
-    // A game's own functions (v0.47): questions formulas ask by name, so they come with variables too
-    const functions = (draft.functions ?? []).length;
-    if (this.variablesEnabled || functions) make.push({id: 'functions', label: 'Functions', icon: 'functions', count: String(functions)});
-    if (this.permissionsEnabled) make.push({id: 'permissions', label: 'Move permissions', icon: 'lock_person'});
-    make.push(
-      {id: 'rules', label: 'Rules', icon: 'rule', count: String(this.rules.length)},
-      {id: 'buttons', label: 'Player actions', icon: 'touch_app', count: String(this.manualTriggersArray.length)},
-      {id: 'timers', label: 'Timers', icon: 'timer', count: String((draft.timers ?? []).length)},
-      {id: 'features', label: 'Features', icon: 'extension', count: `${modules} on`},
-    );
     return [
       {
         title: 'Set the table', links: [
           {id: 'board', label: 'Board', icon: 'grid_on', count: `${this.widthControl.value} × ${this.heightControl.value}`},
           {id: 'deck', label: 'Deck', icon: 'style', count: `${this.startingDeckArray.length} cards`},
-          {id: 'players', label: 'Players & teams', icon: 'people', count: String(this.playersArray.length)},
+          {id: 'players', label: this.features.isOn('teams') ? 'Players & teams' : 'Players', icon: 'people', count: String(this.playersArray.length)},
         ]
       },
-      {title: 'Make the rules', links: make},
+      {
+        title: 'Make the rules', links: [
+          ...this.linkOf('variables', variables),
+          ...this.linkOf('tables', (draft.tables ?? []).length),
+          ...this.linkOf('functions', (draft.functions ?? []).length),
+          ...this.linkOf('permissions'),
+          {id: 'rules', label: 'Rules', icon: 'rule', count: String(this.rules.length)},
+          {id: 'buttons', label: 'Player actions', icon: 'touch_app', count: String(this.manualTriggersArray.length)},
+          ...this.linkOf('timers', (draft.timers ?? []).length),
+        ]
+      },
     ];
   }
 
   get bottomLinks(): SectionLink[] {
-    return [
+    const links: SectionLink[] = [
       {id: 'about', label: 'How to play', icon: 'menu_book'},
       {id: 'look', label: 'Look & sound', icon: 'palette'},
-      {id: 'test', label: 'Test', icon: 'science', count: this.testsCount},
+      ...this.linkOf('botGoals'),
+      ...this.linkOf('test', (this.gameForm.get('tests')?.value ?? []).length || undefined),
       {id: 'checks', label: 'Checks', icon: 'fact_check'},
       {id: 'map', label: 'Game map', icon: 'account_tree'},
       {id: 'import', label: 'Import / export', icon: 'swap_vert'},
+      {id: 'features', label: 'More features', icon: 'add_circle_outline'},
     ];
+    return links.filter(this.isThere);
+  }
+
+  /** The page of a feature in the menu, while the feature is on. */
+  private linkOf(key: FeatureKey, count?: number): SectionLink[] {
+    const feature = featureOf(key)!;
+    return this.features.isOn(key)
+      ? [{id: feature.page as BuilderSection, label: feature.name, icon: feature.icon, count: count === undefined ? undefined : String(count)}] : [];
+  }
+
+  private get menuLinks(): SectionLink[] {
+    return [...this.sectionGroups.flatMap(g => g.links), ...this.bottomLinks];
   }
 
   get sectionTitle(): string {
-    const all = [...this.sectionGroups.flatMap(g => g.links), ...this.bottomLinks];
-    return all.find(l => l.id === this.section)?.label ?? '';
+    return this.section === 'features' ? 'Features' : this.menuLinks.find(l => l.id === this.section)?.label ?? '';
+  }
+
+  /** Every game starts with its table: Board for a game with no rules yet, Rules for one that has them (a library copy, an imported game). */
+  private get firstPage(): BuilderSection {
+    const page = this.rules.length === 0 ? 'board' : 'rules', links = this.menuLinks;
+    return links.some(link => link.id === page) ? page : links[0]?.id ?? page;
+  }
+
+  /** A feature was switched on, or "More in Features" was picked in a list: its page, with the part of it lit up. */
+  private visitFeature(visit: FeatureVisit) {
+    if ('list' in visit) return this.showPage('features', visit.at);
+    // Asked for in a step's list, and it lives there: back to that step
+    if (visit.at && sectionOfPlace(visit.at, this.gameForm.value) === visit.feature.page) return this.goToPlace(visit.at);
+    if (visit.feature.page) this.showPage(visit.feature.page as BuilderSection);
+    if (visit.feature.part) this.flash(visit.feature.part);
   }
 
   get nameControl() {
@@ -1011,10 +1022,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit() {
     picturesFrom.set('builder');
     this.library.load(); // also learns whether the owner of the app sits here
-    this.catalogService.enabledModules$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(enabled => {
-      this.variablesEnabled = enabled.has('variables');
-      this.permissionsEnabled = enabled.has('permissions');
-    });
+    this.features.visits$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(visit => this.visitFeature(visit));
     this.listenToPlayers();
     // v0.50: the top-bar check follows every change in the builder (a rule, the board...) shortly after it stops, so
     // one quick edit or a key typed in a formula doesn't send a check each. Before, only Apply on a page refreshed it.
@@ -1023,15 +1031,19 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     this.fillDisplay(this.gameForm);
     this.listenToUserInfo();
     this.refreshChecks();
-    // Back from Play: the page you were on. First visit: Board for a game with no rules yet (every game starts
-    // with its table), Rules for a game that has them (a library copy, an imported game).
-    const start = (this.signalrService.lastBuilderPage() as BuilderSection | null)
-      ?? (this.rules.length === 0 ? 'board' : 'rules');
+    // Back from Play: the page you were on
+    const start = (this.signalrService.lastBuilderPage() as BuilderSection | null) ?? this.firstPage;
     if (start !== this.section) this.openSection(start);
     // v0.48: "used in" asks to go to a place; the address holds the page and the place (Back comes here too)
     this.nameUses.goTo$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(jump => this.goToPlace(jump.pointer, jump.from));
     // v0.49: missing names in formula fields can be made where they are typed
     this.missingNames.attach(this.names);
+    // v0.63: another game was put in the form (a Library game, a step of the tutorial): this page shows it
+    this.signalrService.gamePlaced$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.fillDisplay(this.gameForm);
+      this.openSection(this.section);
+      this.refreshChecks();
+    });
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => this.followAddress(params));
   }
 
@@ -1143,9 +1155,6 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
         const game = await this.library.gameJson(pick.game, pick.play);
         this.signalrService.openGameInRoom({game, play: pick.play, source: 'library', remember: !pick.play, library: {id: pick.game.id, version: pick.game.version}});
         if (pick.play) return;
-        this.fillDisplay(this.gameForm);
-        this.openSection(this.section);
-        this.refreshChecks();
         this.snackBar.open(`${pick.game.title} loaded into the builder.`, '', {duration: 2500});
       } catch (e: any) {
         this.snackBar.open(`Could not open ${pick.game.title}: ${e?.message ?? e}`, '', {duration: 4000});
@@ -1166,7 +1175,7 @@ export class CreateGameComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  /** The small board beside the rules: which cell a position is. The creator can fold it away (kept on this device). */
+  /** The small board beside the rules and Move permissions: which cell a position is. The creator can fold it away (kept on this device). */
   showRulesBoard = localStorage.getItem('cge.rulesBoard') !== 'off';
 
   toggleRulesBoard() {
@@ -1312,7 +1321,7 @@ export function sectionOfPlace(pointer: string, game?: any): BuilderSection | nu
   const [first, index] = pointer.split('/').slice(1);
   if (first === 'variables' && Number(game?.variables?.[Number(index)]?.scope) === VariableScopeEnum.Card) return 'deck';
   const pages: Record<string, BuilderSection> = {
-    botGoal: 'features', rules: 'rules', manualTriggers: 'buttons', permissions: 'permissions', variables: 'variables', tests: 'test',
+    botGoal: 'goals', appearance: 'look', rules: 'rules', manualTriggers: 'buttons', permissions: 'permissions', variables: 'variables', tests: 'test',
     functions: 'functions', timers: 'timers', tables: 'tables', grid: 'board', startingPosition: 'board', players: 'players', teams: 'players',
     cardColumns: 'deck', startingDeck: 'deck', cardShows: 'deck', pictures: 'deck', effects: 'rules',
   };

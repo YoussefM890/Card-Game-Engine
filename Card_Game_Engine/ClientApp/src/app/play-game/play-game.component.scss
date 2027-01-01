@@ -462,12 +462,14 @@
     }
   }
 
+  // The corner controls stand over this column, two by two. It grows up from the table's bottom; with more buttons than fit under
+  // the corner it is .crowded (play-game-phone.scss)
   .dock {
     left: auto;
     right: 10px;
-    top: 14px;
     bottom: 10px;
     width: 96px;
+    min-height: calc(100% - 114px);
     flex-direction: column;
     flex-wrap: nowrap;
     justify-content: flex-end;
@@ -568,11 +570,6 @@
     .table-area {
       height: calc(var(--vh100, 100vh) - 8px);
     }
-  }
-
-  // The corner controls stand at the top right, two by two, over the buttons' column.
-  .dock {
-    top: 104px;
   }
 
   // The table's fixed height is for docked panels (they sit under it, the page scrolls); with the panels over the

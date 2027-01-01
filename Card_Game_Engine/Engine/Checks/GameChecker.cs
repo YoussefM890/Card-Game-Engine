@@ -25,12 +25,16 @@ public enum CheckSeverityEnum
 /// </param>
 /// <param name="Fix">
 /// v0.49: what the person can do from the finding itself: "approve" on a made-for-you warning (GameChecker.MadeForYou.cs).
-/// Null: nothing (as before). A finding with a fix is the person's to settle, so it is never sent to the AI.
+/// Null: nothing (as before). An "approve" is the person's to settle, so it is never sent to the AI. v0.63: "shuffle" on a deck
+/// nobody shuffles (GameChecker.Shuffle.cs): the Deck page makes the rule. The AI may write it as well, so it is told.
 /// </param>
 public record GameCheck(CheckSeverityEnum Severity, string Message, string? At = null, string? Fix = null)
 {
     /// <summary>The <see cref="Fix"/> of a made-for-you warning: the person says it is what they meant.</summary>
     public const string Approve = "approve";
+
+    /// <summary>v0.63: the <see cref="Fix"/> of a deck nobody shuffles: a button of the Deck page adds the rule.</summary>
+    public const string Shuffle = "shuffle";
 
     /// <summary>
     /// v0.53 (n-mark-warning-safe): one of the checker's suspicions (a loop that may not end...), not a certain
@@ -74,6 +78,7 @@ public static partial class GameChecker
             checks.Add(new(CheckSeverityEnum.Error, string.IsNullOrWhiteSpace(twice.Key)
                 ? "A variant has no id. Give each variant a short id of its own (\"3p\", \"teams\")."
                 : $"Two variants share the id \"{twice.Key}\". Give each variant an id of its own."));
+        var ways = new List<CreateGame>();
         foreach (var variant in variants.Where(v => !string.IsNullOrWhiteSpace(v.Id)).DistinctBy(v => v.Id))
         {
             var name = $"Variant \"{(string.IsNullOrWhiteSpace(variant.Name) ? variant.Id : variant.Name)}\"";
@@ -81,10 +86,14 @@ public static partial class GameChecker
             checks.AddRange(problems.Select(p => new GameCheck(CheckSeverityEnum.Error, $"{name}: {p}")));
             checks.AddRange(warnings.Select(w => new GameCheck(CheckSeverityEnum.Warning, $"{name}: {w}")));
             if (variantGame == null) continue;
+            ways.Add(variantGame);
             // No At: it would point into the variant's whole game, which is not the file the builder holds
             checks.AddRange(CheckOne(variantGame).Where(c => !said.Contains(Plain(c.Message)))
                 .Select(c => c with { Message = $"{name}: {c.Message}", At = null, Fix = null }));
         }
+
+        if (checks.Any(c => c.Message.Contains(NotShuffled)) && SomeWayShuffles(game, ways))
+            checks.RemoveAll(c => c.Message.Contains(NotShuffled)); // v0.63
 
         return MarkSafe(game, checks);
     }
@@ -126,6 +135,8 @@ public static partial class GameChecker
         CheckWhoWon(context, checks); // v0.58
         CheckBotGoal(context, checks); // v0.58
         CheckTimers(context, checks); // v0.60
+        CheckShuffle(context, checks); // v0.63
+        CheckSeenByNobody(context, checks); // v0.63
         var words = context.AllRuleWords();
         var around = context.AllRuleWords(around: true);
         foreach (var (rule, path, picks) in context.AllRulesWithPicks())
@@ -167,8 +178,8 @@ public static partial class GameChecker
         CheckOwnEffects(context, checks); // v0.59
         if (context.RepeatedVisibility.Count > 0)
             checks.Add(new(CheckSeverityEnum.Tip,
-                $"{context.RepeatedVisibility.Count} Move Cards actions set the visibility their target cells already " +
-                $"have ({string.Join(", ", context.RepeatedVisibility.Distinct().Take(6))}" +
+                $"{context.RepeatedVisibility.Count} Move Cards steps say \"Visible to\" what their target cells say already " +
+                $"({string.Join(", ", context.RepeatedVisibility.Distinct().Take(6))}" +
                 $"{(context.RepeatedVisibility.Distinct().Count() > 6 ? ", …" : "")}); leave it out."));
         if (context.BracketFormulas > 0)
             checks.Insert(0, new(CheckSeverityEnum.Error,
@@ -831,6 +842,9 @@ public static partial class GameChecker
                 if (behavior == null) continue;
                 var value = trigger.Parameters?.FirstOrDefault(p => p.Id == behavior.Id)?.Value ?? behavior.Default;
                 if (value != "1") continue; // On Change can't loop by itself
+                // (v0.63: nor one that isn't filled in yet: it never fires, and what it misses is told)
+                if (definition.Required.Concat(definition.ComesWith).Concat(NeededNow(definition, trigger.Parameters).Select(n => n.OneOf))
+                    .Any(group => !IsGiven(group, trigger.Parameters))) continue;
 
                 bool canChange;
                 if (trigger.Id == (int)TriggerEnum.DeckCardCount)
@@ -913,18 +927,35 @@ public static partial class GameChecker
         }
     }
 
+    /// <summary>Whether one of these settings has a value.</summary>
+    private static bool IsGiven(int[] group, List<Parameter>? parameters) =>
+        group.Any(id => !string.IsNullOrWhiteSpace(parameters?.FirstOrDefault(p => p.Id == id)?.Value));
+
+    /// <summary>What the choices made in it need besides (Change List on Remove: its Items).</summary>
+    private static IEnumerable<NeededWith> NeededNow(ElementDefinition definition, List<Parameter>? parameters) =>
+        definition.NeedsWith.Where(n => n.Needs(parameters?.FirstOrDefault(p => p.Id == n.Choice)?.Value));
+
     private static void CheckParameters(Context c, string name, ElementDefinition definition, List<Parameter> parameters,
         List<GameCheck> checks)
     {
         // What the action or trigger can't work without (e.g. Move Cards with no target cell).
         foreach (var group in definition.Required)
         {
-            if (group.Any(id => !string.IsNullOrWhiteSpace(parameters?.FirstOrDefault(p => p.Id == id)?.Value)))
-                continue;
+            if (IsGiven(group, parameters)) continue;
             var names = group.Select(id => definition.Parameters.FirstOrDefault(p => p.Id == id)?.Display ?? $"{id}")
                 .Select(n => $"\"{n}\"");
             checks.Add(new(CheckSeverityEnum.Error,
                 $"{name}: {definition.Display} needs {string.Join(" or ", names)}, so it can't run."));
+        }
+
+        // v0.63: the same for what only one of its choices needs
+        foreach (var needed in NeededNow(definition, parameters).Where(n => n.Without != null && !IsGiven(n.OneOf, parameters)))
+        {
+            var chosen = parameters.First(p => p.Id == needed.Choice).Value?.Trim();
+            var choice = definition.Parameters.First(p => p.Id == needed.Choice).Options.FirstOrDefault(o => $"{o.Value}" == chosen)?.Display ?? chosen;
+            var names = needed.OneOf.Select(id => $"\"{definition.Parameters.First(p => p.Id == id).Display}\"");
+            checks.Add(new(CheckSeverityEnum.Error,
+                $"{name}: {definition.Display} with \"{choice}\" needs {string.Join(" or ", names)}, so {needed.Without}."));
         }
 
         foreach (var parameter in parameters ?? new())
@@ -939,7 +970,8 @@ public static partial class GameChecker
 
             var value = parameter.Value?.Trim() ?? "";
             var chance = definition is ActionDefinition; // v0.61: a step's box is worked out once; what starts a rule, again and again
-            if (def.Default != null && value == def.Default && (definition.Key, def.Key) != ("timeLeft", "unit")) // (v0.60: "10 seconds": a unit is said)
+            // (v0.63: a setting that comes with the step is there to be filled in, so saying its default is no extra)
+            if (def.Default != null && value == def.Default && !definition.ComesWith.Any(g => g.Contains(def.Id)) && (definition.Key, def.Key) != ("timeLeft", "unit")) // (v0.60: "10 seconds": a unit is said)
                 c.DefaultValues.Add(string.Join(" ", name.Split(' ').Take(2))); // "Rule 3.1"
 
             // v0.56: a choice there isn't (the engine then does what it does without the setting). End Game's "no one won" says
@@ -947,7 +979,7 @@ public static partial class GameChecker
             if (def.Id != (int)ActionParameterEnum.NoWinner && def is { Type: ParameterTypeEnum.Select, OptionSource: null, Options.Count: > 0 } && value.Length > 0 &&
                 def.Options.All(o => Convert.ToString(o.Value, System.Globalization.CultureInfo.InvariantCulture) != value))
                 checks.Add(new(CheckSeverityEnum.Warning,
-                    $"{name}: {definition.Display}'s \"{def.Display}\" is \"{value}\", which is none of its choices, so it counts as not set. " +
+                    $"{name}: {definition.Display}'s \"{definition.NameOf(def)}\" is \"{value}\", which is none of its choices, so it counts as not set. " +
                     $"Pick one: {string.Join(", ", def.Options.Select(o => $"{o.Value} ({o.Display})"))}."));
 
             // v0.53: a variable picker holding text: a formula giving a variable, where the picker takes one
@@ -999,7 +1031,7 @@ public static partial class GameChecker
             if (swaps || def.Key.Contains("position", StringComparison.OrdinalIgnoreCase))
             {
                 // A rule action's cells can be worked out (v0.38): a Cell variable, from(game.Played), any formula giving
-                // a cell. Move Cards' From and Turn Cards' At also take Cards variables (game.Taken).
+                // a cell. Move Cards' From and Change Visibility's At also take Cards variables (game.Taken).
                 var worksOut = definition is ActionDefinition || def.TakesSeveral;
                 // (v0.51: the cards of Set / Add To on a card variable and of Reset Card Variables too)
                 var takesCards = (definition.Key == "moveCard" && def.Key.StartsWith("from")) || def.Key == "atPositions" || swaps;
@@ -1016,7 +1048,7 @@ public static partial class GameChecker
             }
 
             if (def.OptionSource is OptionSources.Players or OptionSources.PlayersOrMe)
-                CheckPlayers(c, name, def.Display, value, checks, chance);
+                CheckPlayers(c, name, definition.NameOf(def), value, checks, chance, teamsToo: def.TakesTeams);
             if (def.TakesPlayers) CheckSpots(c, name, def.Display, value, checks);
             if (def.Id == (int)ActionParameterEnum.EffectText && definition is ActionDefinition) CheckEffectText(c, name, value, checks);
 
@@ -1083,7 +1115,7 @@ public static partial class GameChecker
                 }
 
                 // v0.50: what the part gives must be a cell (or a number, or a list of them); where cards fit, cards
-                // too (v0.51: moved, changed, cell(3).cards.where(...), as Turn Cards and the card variable steps read them)
+                // too (v0.51: moved, changed, cell(3).cards.where(...), as Change Visibility and the card variable steps read them)
                 var gives = Expression.TypeOf(part, c.Schema, c.FormulaNames, words: c.Words);
                 var one = gives.Kind == FormulaKind.List ? gives.Item ?? FormulaType.Unknown : gives;
                 if (takesCards && one.Kind == FormulaKind.Card) continue;
@@ -1097,11 +1129,12 @@ public static partial class GameChecker
         }
     }
 
-    private static void CheckPlayers(Context c, string name, string label, string value, List<GameCheck> checks, bool chance = false)
+    private static void CheckPlayers(Context c, string name, string label, string value, List<GameCheck> checks, bool chance = false, bool teamsToo = false)
     {
         foreach (var part in PickCells.Parts(value))
         {
-            var known = string.Equals(part, "me", StringComparison.OrdinalIgnoreCase) ||
+            var known = teamsToo && (c.Game.Teams ?? new()).Any(t => Names.OneName.SameWords(t.Name, part)) ||
+                        string.Equals(part, "me", StringComparison.OrdinalIgnoreCase) ||
                         (int.TryParse(part, out var id) && c.Game.Players.Any(p => p.Id == id)) ||
                         c.Game.Players.Any(p => Names.OneName.SameWords(p.Role, part));
             if (known) continue;
@@ -1119,8 +1152,8 @@ public static partial class GameChecker
             // v0.50: what the part gives must be a player (or a list of them)
             var gives = Expression.TypeOf(part, c.Schema, c.FormulaNames, words: c.Words);
             var one = gives.Kind == FormulaKind.List ? gives.Item ?? FormulaType.Unknown : gives;
-            if (one.Kind is not (FormulaKind.Unknown or FormulaKind.Player or FormulaKind.Text))
-                checks.Add(new(CheckSeverityEnum.Error, $"{name}: \"{label}\" takes players, and {part} gives {gives.Words}.", c.PlaceOf(part)));
+            if (one.Kind is not (FormulaKind.Unknown or FormulaKind.Player or FormulaKind.Text) && !(teamsToo && one.Kind == FormulaKind.Team))
+                checks.Add(new(CheckSeverityEnum.Error, $"{name}: \"{label}\" takes players{(teamsToo ? " or teams" : "")}, and {part} gives {gives.Words}.", c.PlaceOf(part)));
         }
     }
 
@@ -1132,6 +1165,7 @@ public static partial class GameChecker
     private static void CheckFormula(Context c, string name, string formula, List<GameCheck> checks,
         bool hereAllowed = false, bool listPlace = false, Tables.GameTable? row = null, bool variableBox = false, bool chance = false)
     {
+        if (string.IsNullOrWhiteSpace(formula)) return; // (v0.63: not written yet; what can't do without it says so)
         if (!chance && Expression.ChanceIn(formula, c.Schema, c.FormulaNames, row) is { } asks)
             checks.Add(new(CheckSeverityEnum.Error, $"{name}: formula \"{formula}\": {Expression.NoChance(asks)}", c.PlaceOf(formula)));
         if (!hereAllowed && Expression.UsesHere(formula))
@@ -1378,8 +1412,7 @@ public static partial class GameChecker
     {
         if (action.IsButton || action.Picks.Count == 0 || action.Picks[0].IsCell) return;
         var settings = c.Game.Permissions;
-        var permissionsOn = settings is { IsEmpty: false } &&
-                            (c.Game.Modules == null || c.Game.Modules.Count == 0 || c.Game.Modules.Contains(Modules.Permissions));
+        var permissionsOn = settings is { IsEmpty: false }; // (written lines count, whatever the list of modules says)
         var cells = action.Picks[0].From.Count > 0
             ? action.Picks[0].From.Where(cell => cell >= 0 && cell < c.CellCount).ToList()
             : Enumerable.Range(0, c.CellCount).Where(cell => !(c.Game.Grid.GetValueOrDefault(cell)?.Unused ?? false)).ToList();

@@ -305,9 +305,15 @@
   gap: 6px 18px;
   margin-bottom: 22px;
 
+  .page-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+
   h1 {
     margin: 0;
-    width: 100%;
     font-family: var(--font-display);
     font-size: 30px;
     font-weight: 700;
@@ -384,7 +390,8 @@
   gap: 22px;
 }
 
-.rules-page {
+.rules-page,
+.rules-layout > .section-page {
   flex: 1 1 0;
   min-width: 0;
   max-width: 1100px;
@@ -486,6 +493,10 @@
 @media (max-width: 1500px) {
   .add-rule-btn {
     margin-bottom: 72px;
+  }
+
+  .rules-layout > .section-page {
+    padding-bottom: 48px;
   }
 }
 

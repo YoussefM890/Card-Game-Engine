@@ -1701,6 +1701,15 @@ public sealed partial class CodeReader
                 definition.Parameters.FirstOrDefault(p => group.Contains(p.Id) && p.Type == ParameterTypeEnum.Positions) is { } several)
                 parameter = several;
             if (!given.Add(parameter.Id)) throw Refuse(value, $"{CodeNames.Of(parameter)} is given twice");
+            // (a choice in quotes is meant as the choice)
+            if (parameter.Field != null && value is PyConst { Kind: PyConstKind.Str } quoted && CodeNames.Option(parameter, quoted.Value) != null)
+                value = new PyName(quoted.Value) { Line = value.Line };
+            if (parameter.Field is { } field && IsPicked(parameter, value))
+            {
+                Picked(definition, field, parameter, value, settings);
+                return;
+            }
+
             // a value that says what the engine does anyway is left out, as the builder leaves it (pause(1))
             if (!inGroups.Contains(parameter.Id) && IsDefaultValue(parameter, value)) return;
             var setting = new JsonObject { ["id"] = parameter.Id };
@@ -1718,7 +1727,7 @@ public sealed partial class CodeReader
         // required setting takes only its first one so (show_message("Hi")): two texts could be either way round
         var order = CodeNames.InOrder(definition).Where(p => !p.Look && !p.NamedOnly).ToList(); // (looks always by name)
         if (definition.Required.All(g => g.Length == 0)) order = order.Take(CodeNames.Unnamed(definition)).ToList();
-        // several cells one after another where a list of them goes: turn_cards(A, B), shuffle(Deck, Discard)
+        // several cells one after another where a list of them goes: change_visibility(A, B), shuffle(Deck, Discard)
         // (not where the second one is a setting of its own: swap_cards(A, B))
         if (args.Count > 1 && order.Count > 0 && order[0].Type == ParameterTypeEnum.Positions && order.ElementAtOrDefault(1)?.Type != ParameterTypeEnum.Positions)
         {
@@ -1732,22 +1741,46 @@ public sealed partial class CodeReader
         {
             if (i >= order.Count)
                 throw Refuse(args[i], order.Count == 0
-                    ? $"{CodeNames.Of(definition)} takes its settings by name: {string.Join(", ", definition.Parameters.Select(p => CodeNames.Of(p) + "="))}"
+                    ? $"{CodeNames.Of(definition)} takes its settings by name: {string.Join(", ", definition.Fields.Select(p => CodeNames.Of(p) + "="))}"
                     : $"{CodeNames.Of(definition)} takes {order.Count} setting{(order.Count == 1 ? "" : "s")} without a name, in this order: " +
                       $"{string.Join(", ", order.Select(CodeNames.Of))}; give the others by name: " +
-                      string.Join(", ", definition.Parameters.Except(order).Select(p => CodeNames.Of(p) + "=")));
+                      string.Join(", ", definition.Fields.Except(order).Select(p => CodeNames.Of(p) + "=")));
             Add(order[i], args[i], unnamed: true);
         }
 
         foreach (var (key, value) in keywords)
         {
             var parameter = CodeNames.Parameter(definition, key)
-                            ?? throw Refuse(value, $"{CodeNames.Of(definition)} has no setting {key}: it has {string.Join(", ", definition.Parameters.Select(CodeNames.Of))}");
+                            ?? throw Refuse(value, $"{CodeNames.Of(definition)} has no setting {key}: it has {string.Join(", ", definition.Fields.Select(CodeNames.Of))}");
             Add(parameter, value);
         }
 
         _ = at;
         return settings;
+    }
+
+    /// <summary>v0.63: a field of several settings is given things picked (a player, a team, a formula, a list), not one of its choices.</summary>
+    private bool IsPicked(ParameterDefinition parameter, PyNode value) =>
+        value is not PyName word || CodeNames.Option(parameter, word.Id) == null && (_players.ContainsKey(word.Id) || _teams.ContainsKey(word.Id) || IsFormulaWord(word.Id)
+            ? true
+            : throw Refuse(value, $"{word.Id} is not a choice of {CodeNames.Of(parameter)}: {string.Join(", ", parameter.Options.Select(CodeNames.Of))}, or players and sides made above: " +
+                                  $"[{string.Join(", ", _players.Keys.Concat(_teams.Keys).Take(6))}]"));
+
+    /// <summary>visible_to=[South, EW, game.Dealer]: the teams go in the setting that lists teams, everything else in the one that takes both.</summary>
+    private void Picked(ElementDefinition definition, OneField field, ParameterDefinition parameter, PyNode value, JsonArray settings)
+    {
+        var items = value is PyList or PyTuple ? Items(value) : new List<PyNode> { value };
+        if (items.Count == 0) throw Refuse(value, $"{CodeNames.Of(parameter)}=[] names nobody: write {CodeNames.Of(parameter.Options.First(o => o.Key == "nobody"))} if that is meant");
+        if (items.OfType<PyName>().FirstOrDefault(n => CodeNames.Option(parameter, n.Id) != null && !_players.ContainsKey(n.Id) && !_teams.ContainsKey(n.Id)) is { } choice)
+            throw Refuse(choice, $"{choice.Id} stands alone: {CodeNames.Of(parameter)}={choice.Id}");
+        foreach (var list in field.Lists.Select(id => definition.Parameters.First(p => p.Id == id)))
+        {
+            var mine = items.Where(item => list.TakesTeams != (item is PyName name && _teams.ContainsKey(name.Id))).ToList();
+            if (mine.Count == 0) continue;
+            var setting = new JsonObject { ["id"] = list.Id };
+            Later(setting, "value", mine.Count == 1 ? mine[0] : new PyList(mine) { Line = value.Line }, asText: true);
+            settings.Add(setting);
+        }
     }
 
     /// <summary>A number, text or choice written as it is that equals the setting's default (pause(1), x += 1).</summary>

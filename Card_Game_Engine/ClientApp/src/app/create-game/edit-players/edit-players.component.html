@@ -2,7 +2,7 @@
 
 <div [formGroup]="form">
   @if (teamsEnabled) {
-    <div class="teams-editor" formArrayName="teams">
+    <div class="teams-editor" data-focus="teams" formArrayName="teams">
       <div class="teams-title">
         <mat-icon>groups</mat-icon>
         <span>Teams</span>
@@ -13,7 +13,7 @@
           <div class="team-item" [formGroupName]="t" [attr.data-focus]="'team:' + t">
             <mat-form-field appearance="fill" class="team-name">
               <mat-label>Team name</mat-label>
-              <input formControlName="name" matInput>
+              <input appWholeText formControlName="name" matInput>
             </mat-form-field>
             <app-used-in kind="team" [thingId]="team.value.id"></app-used-in>
             <button (click)="removeTeam(t)" color="warn" mat-icon-button [attr.aria-label]="'Remove ' + team.value.name">
@@ -37,7 +37,7 @@
       <td *matCellDef="let element; let i = index" mat-cell>
         <mat-form-field appearance="fill">
           <mat-label>Role</mat-label>
-          <input [formControl]="element.get('role')" matInput>
+          <input appWholeText [formControl]="element.get('role')" matInput>
         </mat-form-field>
         <app-used-in kind="player" [thingId]="element.value.id"></app-used-in>
       </td>
@@ -48,7 +48,7 @@
       <td *matCellDef="let element; let i = index" mat-cell>
         <mat-form-field appearance="fill">
           <mat-label>Description</mat-label>
-          <input [formControl]="element.get('description')" matInput>
+          <input appWholeText [formControl]="element.get('description')" matInput>
         </mat-form-field>
       </td>
     </ng-container>
@@ -85,7 +85,7 @@
     <ng-container matColumnDef="delete">
       <th *matHeaderCellDef mat-header-cell> Delete</th>
       <td *matCellDef="let element; let i = index" mat-cell>
-        <button (click)="removePlayer(i)" [disabled]="playersArray.length <= 1" color="warn" mat-icon-button>
+        <button (click)="removePlayer(i)" data-place="players.remove" [disabled]="playersArray.length <= 1" color="warn" mat-icon-button>
           <mat-icon>delete</mat-icon>
         </button>
       </td>
@@ -96,9 +96,20 @@
   </table>
   </div>
   <div class="w-100 d-flex justify-content-between">
-    <button (click)="addPlayer()" [disabled]="playersArray.length >= 6" class="m-3" color="primary" mat-raised-button>
+    <button (click)="addPlayer()" data-place="players.add" [disabled]="playersArray.length >= 6" class="m-3" color="primary" mat-raised-button>
       Add Player
     </button>
     <button (click)="onSubmit()" class="m-3 apply-btn" color="accent" mat-raised-button>Apply</button>
   </div>
+  <details [open]="moreOpen" class="page-more" data-place="players.more">
+    <summary>More</summary>
+    <mat-checkbox (change)="settings.allowUndo = $event.checked" [checked]="settings.allowUndo">
+      Players can undo
+      <small>An Undo button takes back your last move or button press, with everything the rules did because of it. The host can take back anyone's.</small>
+    </mat-checkbox>
+    <mat-checkbox (change)="settings.playersChooseSeats = $event.checked" [checked]="settings.playersChooseSeats">
+      Players may choose their own seat
+      <small>Who joins sits down by themselves, also on a seat a bot plays. The host can switch it on or off for a table, and can always move people.</small>
+    </mat-checkbox>
+  </details>
 </div>

@@ -111,6 +111,65 @@
   }
 }
 
+// A phone on its side: the buttons' column (play-game.component.scss). A button is drawn 36 px high and hit from 42.
+@media (max-height: 500px) and (orientation: landscape) {
+  .dock:not(.crowded) .dock-btn {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -3px 0;
+    }
+  }
+
+  // v0.63: more buttons than one column holds under the corner controls (fitDock): two side by side where their names are short
+  // enough, a longer name has the whole width; what is still too much scrolls and fades at the table's edge.
+  .dock.crowded {
+    flex-flow: row wrap;
+    align-content: flex-start;
+    justify-content: flex-start;
+    gap: 5px 6px;
+    bottom: 0;
+    z-index: 23; // over the side panel's grip, which a finger hits from 28 px: half of a narrow button
+    min-height: 0;
+    max-height: calc(100% - var(--dock-top));
+    padding: 4px 0 10px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    mask-image: linear-gradient(transparent, #000 4px calc(100% - 14px), transparent);
+
+    > * {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+
+    .hint-text {
+      padding-inline: 8px;
+    }
+
+    .dock-btn {
+      min-height: 40px;
+    }
+
+    > .flex-spacer {
+      display: none;
+    }
+
+    > .dock-btn {
+      flex: 1 1 auto;
+      min-width: calc(50% - 3px);
+      padding-inline: 2px;
+      font-size: 12px;
+
+      &.tool .dock-label {
+        display: none;
+      }
+    }
+  }
+}
+
 // Every screen: on the table a double tap or a pinch never zooms the page (taps come at once), and a drag that
 // starts between the cells scrolls the page as anywhere else.
 .play-table {

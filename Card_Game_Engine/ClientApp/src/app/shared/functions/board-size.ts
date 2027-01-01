@@ -115,9 +115,27 @@ export function isAcross(cols: number, rows: number): boolean {
   return cols * 3 > rows * 4;
 }
 
+/** Where a cell lies on the board, as this viewer sees it: 1-based, with the squares it spans. */
+interface Area { row: number, col: number, rows: number, cols: number }
+
+/** Which side of the table a cell lies on: how far off the middle its row and its column are, of the whole board. */
+export function offMiddle(a: Area, rows: number, cols: number): { row: number, col: number } {
+  return {row: (a.row - 1 + a.rows / 2 - rows / 2) / rows, col: (a.col - 1 + a.cols / 2 - cols / 2) / cols};
+}
+
+/**
+ * Whether this cell's cards lie across it (upright) or down it (sideways). A single square has no long side: there a hand lies
+ * as its player holds it, upright at the top and the bottom of the table, and sideways only at its sides (v0.63).
+ */
+export function liesAcross(a: Area, rows: number, cols: number): boolean {
+  if (a.rows > 1 || a.cols > 1) return isAcross(a.cols, a.rows);
+  const off = offMiddle(a, rows, cols);
+  return Math.abs(off.row) >= Math.abs(off.col);
+}
+
 /** What the sizing needs to know of a cell, as this viewer's board places it (1-based rows and columns). */
 export interface SizedCell {
-  area?: { row: number, col: number, rows: number, cols: number };
+  area?: Area;
   /** The game draws this cell's cards bigger on this viewer's screen (its `biggerCards`, worked out by the server). */
   mine?: boolean;
   unused?: boolean;
@@ -150,7 +168,7 @@ export function trackContent(grid: SizedCell[], rows: number, cols: number): Tra
     for (let c = a.col; c < a.col + a.cols; c++) content.emptyCols[c - 1] = false;
     if (!cell.mine) continue;
     // A hand lies along its long side: the rows (or columns) across it get the room for bigger cards
-    if (isAcross(a.cols, a.rows)) {
+    if (liesAcross(a, rows, cols)) {
       for (let r = a.row; r < a.row + a.rows; r++) content.biggerRows[r - 1] = true;
     } else {
       for (let c = a.col; c < a.col + a.cols; c++) content.biggerCols[c - 1] = true;
@@ -384,7 +402,7 @@ export function tableCardHeight(t: BoardTracks, grid: SizedCell[]): number {
     let fits: number;
     if (cell.layout === 'fan' || cell.layout === 'row') {
       // Fans and rows lie along their long side (as the board decides): the short side holds the card
-      const across = isAcross(a.cols, a.rows);
+      const across = liesAcross(a, t.rows.length, t.columns.length);
       const short = across ? height : width, long = across ? width : height;
       fits = Math.min(short, long * 4 / 3) * (cell.layout === 'fan' ? 0.82 : 0.92);
     } else {

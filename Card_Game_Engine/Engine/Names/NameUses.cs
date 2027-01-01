@@ -305,7 +305,7 @@ public sealed class NameUses : GameWalker
             {
                 var trimmed = part.Trim();
                 if (int.TryParse(trimmed, out var number)) Used(_byId.GetValueOrDefault((kind, number)));
-                else if (Named(kind, trimmed) is { } named) Used(named);
+                else if ((Named(kind, trimmed) ?? (TeamsToo ? Named(NameKinds.Team, trimmed) : null)) is { } named) Used(named);
                 else if (Expression.LooksLikeFormula(trimmed)) InFormula(trimmed);
             }
         }

@@ -75,9 +75,11 @@ import {MatTooltip} from "@angular/material/tooltip";
 import {NamedThing} from "../../shared/services/game-variants.service";
 
 import {VariableNameComponent} from "../../shared/components/variable-name/variable-name.component";
+import {BuilderFeaturesService} from "../features/builder-features.service";
+import {WholeTextDirective} from "../../shared/directives/whole-text.directive";
 @Component({
   selector: 'app-add-edit-button',
-  imports: [SelectSearchDirective, UsedInComponent, VariableNameComponent, FormulaInkDirective, FormulaSwitchComponent, GoToNameDirective, MatTooltip, EachRowComponent, MadeForYouComponent, ActionKeysComponent,
+  imports: [WholeTextDirective, SelectSearchDirective, UsedInComponent, VariableNameComponent, FormulaInkDirective, FormulaSwitchComponent, GoToNameDirective, MatTooltip, EachRowComponent, MadeForYouComponent, ActionKeysComponent,
     MatTable,
     ReactiveFormsModule,
     MatFormField,
@@ -117,6 +119,7 @@ export class AddEditManualTriggerComponent implements OnInit, DraftPage {
   private signalrService = inject(SignalRService);
   private dialog = inject(MatDialog);
   private uses = inject(NameUsesService);
+  readonly features = inject(BuilderFeaturesService);
 
   /** The variable a pick fills, as the game knows it (v0.48): where its ↗ and a middle click go. */
   pickedVariable(pick: AbstractControl): NamedThing | undefined {

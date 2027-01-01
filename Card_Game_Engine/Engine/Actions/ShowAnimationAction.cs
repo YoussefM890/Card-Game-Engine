@@ -15,10 +15,16 @@ public class ShowAnimationAction : IActionHandler
     public ActionDefinition Definition { get; } = new()
     {
         Id = (int)ActionEnum.ShowAnimation, Key = "showAnimation", Display = "Show Animation", OnlyTells = true,
+        Feature = BuilderFeatures.Effects,
         Sentence = "Show {animation}[ from {attacker}][ on {targets}][ to {visibleTo}]",
         Description = "Shows something on the table while nothing changes: an arrow, a pulse, a shaking table, a card in front. " +
                       "For a step that changes a value, use its own effect instead (its Looks), so that the number changes at the contact.",
         Required = new() { new[] { (int)P.Animation } },
+        NeedsWith = new()
+        {
+            new((int)P.Animation, (int)P.Targets) { Unless = new() { EffectCatalog.ScreenShake } },
+            new((int)P.Animation, (int)P.EffectFrom) { With = EffectCatalog.All.Where(kind => kind.From).Select(kind => kind.Id).ToList() },
+        },
         Parameters = new List<ParameterDefinition>
         {
             new()

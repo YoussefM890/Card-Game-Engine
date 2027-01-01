@@ -10,7 +10,7 @@ using P = Card_Game_Engine.Models.Global.Enums.ActionParameterEnum;
 namespace Card_Game_Engine.Engine.Actions;
 
 /// <summary>
-/// The cards a step works on (v0.51, shared by Turn Cards and the card variable steps): cells (every card there),
+/// The cards a step works on (v0.51, shared by Change Visibility and the card variable steps): cells (every card there),
 /// Cards variables (game.Played: exactly those cards) or a formula that gives cards (moved, changed), each with the
 /// cell it lies in now, and only those the Which Cards condition holds for (this = the card, here = its cell).
 /// </summary>
@@ -89,6 +89,9 @@ internal static class CardVariables
         AppliesToScopes = new() { VariableScopeEnum.Card }, // v0.53
     };
 
+    /// <summary>v0.63: a card variable's step needs On Cards: else nobody knows whose value changes.</summary>
+    public static NeededWith WhoseChanges => new((int)P.Variable, (int)P.AtPositions);
+
     public static ParameterDefinition Which =>
         ChosenCards.Which("change (card variables only)") with { AppliesToScopes = new() { VariableScopeEnum.Card } };
 
@@ -132,6 +135,7 @@ public class ResetCardVariablesAction : IActionHandler
     public ActionDefinition Definition { get; } = new()
     {
         Id = (int)ActionEnum.ResetCardVariables, Key = "resetCardVariables", Display = "Reset Card Variables",
+        Feature = BuilderFeatures.CardValues,
         Sentence = "Reset[ {variable} of] the cards at {atPositions}[ where {which}]",
         Required = new() { new[] { (int)P.AtPositions } },
         Description = "Gives cards back their own values of the card variables rules changed (all of them, or one).",

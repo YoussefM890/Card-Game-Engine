@@ -22,6 +22,7 @@ internal static class TimerActionParams
     public static ParameterDefinition Limit => new()
     {
         Id = (int)P.TimeLimit, Key = "timeLimit", Code = "timer", Display = "Time limit", Type = ParameterTypeEnum.Select, OptionSource = OptionSources.Timers,
+        Feature = BuilderFeatures.Timers,
         Description = "A timer: when it ends, the default answer counts for whoever hasn't answered, and the rules carry on. One that already runs " +
                       "(a turn clock) goes on, and what is left of it counts; else the question starts it, and takes it away once everyone has answered. " +
                       "Empty: the game waits as long as it takes.",
@@ -81,6 +82,7 @@ public class StartTimerAction : IActionHandler
     public ActionDefinition Definition { get; } = new()
     {
         Id = (int)ActionEnum.StartTimer, Key = "startTimer", Display = "Start Timer",
+        Feature = BuilderFeatures.Timers,
         Sentence = "Start {timer}[ for {player}][, {seconds} second(s)]",
         Required = new() { new[] { (int)P.Timer } },
         Description = "Starts one of the game's timers. One that runs already starts again from the beginning: \"the clock goes to the next " +
@@ -123,8 +125,10 @@ public class ChangeTimerAction : IActionHandler
     public ActionDefinition Definition { get; } = new()
     {
         Id = (int)ActionEnum.ChangeTimer, Key = "changeTimer", Display = "Change Timer",
+        Feature = BuilderFeatures.Timers,
         Sentence = "{timerChange} {timer}[ of {player}][: {seconds} second(s)]",
         Required = new() { new[] { (int)P.Timer }, new[] { (int)P.TimerChange } },
+        NeedsWith = new() { new((int)P.TimerChange, (int)P.Seconds) { With = new() { Add }, Without = "it can't run" } },
         Description = "Pauses a timer, lets it go on, gives it more time (or less), or stops it: then it goes away and its end triggers nothing. " +
                       "A chess clock: a timer each player has; pause mine, continue the other's.",
         Parameters = new()

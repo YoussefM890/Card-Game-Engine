@@ -8,7 +8,7 @@
   <span class="hint">
     @switch (view()) {
       @case ('map') { From the box you write in }
-      @case ('board') { Point at a position to see its cells }
+      @case ('board') { Point at {{ pointAt }} to see its cells }
       @default { Read here, change on Tables }
     }
   </span>
@@ -45,6 +45,7 @@
   [labels]="labels"
   [merges]="merges"
   [rows]="rows"
+  [style.--rows]="rows"
   [unusedCells]="unusedCells"
   class="grid"
 ></app-grid>

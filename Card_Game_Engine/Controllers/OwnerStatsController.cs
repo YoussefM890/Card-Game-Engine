@@ -31,7 +31,7 @@ public class OwnerStatsController : ControllerBase
         var (now, day) = (Unix, from is { } given && given <= Unix && given > Unix - 2 * Day ? given : Unix - Day);
         return new
         {
-            now = _counts.Moment(), rooms = _counts.Rooms(), file = File(), state = _switches.Now, problems = _stats.Read(d => d.OpenProblems()), notes = _stats.Read(d => d.OpenNotes()),
+            now = _counts.Moment(), learning = _counts.Learning(), rooms = _counts.Rooms(), file = File(), state = _switches.Now, problems = _stats.Read(d => d.OpenProblems()), notes = _stats.Read(d => d.OpenNotes()),
             today = new
             {
                 people = _stats.Read(d => d.People(day, now + 1)), rooms = _stats.Read(d => d.RoomsMade(day, now + 1)),
@@ -39,6 +39,15 @@ public class OwnerStatsController : ControllerBase
             },
         };
     }
+
+    // ---- Learn with Sam ----
+
+    /// <summary>Who is in a chapter at this moment, and everybody who learned.</summary>
+    [HttpGet("learners")]
+    public object Learners() => new { here = _counts.LearnHere(), learners = _stats.Read(d => d.Learners()) ?? new(), file = File() };
+
+    [HttpDelete("learners/{id:guid}")]
+    public IActionResult DeleteLearner(Guid id) => Changed(d => d.DeleteLearner(id.ToString()));
 
     // ---- Games people made ----
 
@@ -68,7 +77,7 @@ public class OwnerStatsController : ControllerBase
     public object Chats([FromQuery] int most = 50, [FromQuery] string? ended = null) => new
     {
         chats = _stats.Read(d => d.SavedChats(Math.Clamp(most, 1, MostMade), ended)) ?? new(), all = _stats.Read(d => d.CountChats(ended)), saves = _switches.Now.SavesChats, days = (int)StatsStore.ChatsFor.TotalDays,
-        file = File(),
+        helpful = _stats.Read(d => d.Helpful()) ?? new(), file = File(),
     };
 
     [HttpGet("chats/{id:long}")]
@@ -79,7 +88,7 @@ public class OwnerStatsController : ControllerBase
         {
             id, answers = answers.Select(a => new
             {
-                a.Id, a.At, a.Seconds, a.Phase, a.Provider, a.Payer, a.Usage, end = a.End.ToString(), a.Game, a.Error, a.Said, reply = a.Reply == null ? "" : SqliteFile.Unpack(a.Reply) ?? "(This answer can't be read any more.)",
+                a.Id, a.At, a.Seconds, a.Phase, a.Provider, a.Payer, a.Usage, end = a.End.ToString(), a.Game, a.Error, a.Said, reply = a.Reply == null ? "" : SqliteFile.Unpack(a.Reply) ?? "(This answer can't be read any more.)", a.Thumb,
             }),
         });
     }

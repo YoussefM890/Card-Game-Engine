@@ -200,6 +200,20 @@ public class CodeChangesTests
         Assert.Contains("player.Score", code);
     }
 
+    /// <summary>v0.63: what was switched on in the builder is not in the code, so no answer takes it back or stores it in a way to play.</summary>
+    [Fact]
+    public void What_the_maker_switched_on_stays()
+    {
+        var war = War;
+        war["modules"] = new JsonArray("variables", "timers", "keys");
+        var changed = Ok(Change(war, "game.Extra = Number(0)"));
+        Assert.Equal(new[] { "variables", "timers", "keys" }, changed["modules"]!.AsArray().Select(m => m!.ToString()));
+
+        var file = Ok(Change(war, "way_to_play(\"Quick\")\n@when(game_starts)\ndef shuffle_and_deal_26_cards():\n    shuffle(P1_Deck)"));
+        var changes = file["variants"]!.AsArray().Single()!["changes"]!.AsObject();
+        Assert.Equal(new[] { "rules" }, changes.Select(c => c.Key).ToArray());
+    }
+
     public static IEnumerable<object[]> Ways()
     {
         foreach (var name in new[] { "in-sync", "old-maid" })
@@ -373,7 +387,7 @@ public class CodeChangesTests
         // a step with no required setting takes one without its name: two texts could be either way round
         var two = CodeChanges.Apply(War, "@when(game_starts)\ndef hello():\n    end_game(\"Over\", \"No cards left\")");
         Assert.Contains(two.Problems, p => p.Line == 3 && p.Message.Contains("give the others by name: title="));
-        var tooMany = CodeChanges.Apply(War, "@when(game_starts)\ndef hello():\n    move_cards(P1_Deck, P1_Battle, 1, 0, None, hidden, [Player_1], [], 7)");
+        var tooMany = CodeChanges.Apply(War, "@when(game_starts)\ndef hello():\n    move_cards(P1_Deck, P1_Battle, 1, 0, None, nobody, 7, 8, 9)");
         Assert.Contains(tooMany.Problems, p => p.Line == 3 && p.Message.Contains("in this order: from_position, to_position, count"));
     }
 
